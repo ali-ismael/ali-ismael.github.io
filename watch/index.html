@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة المشاهدة</title>
+<style>
+:root{--bg:#0b0b10;--card:#17171f;--card2:#20202b;--text:#f5f5f7;--muted:#a7a7b3;--accent:#e50914;--accent2:#f5c518;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;padding-bottom:78px}
+button{font-family:inherit;cursor:pointer;border:0}
+input,select{font-family:inherit}
+header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(11,11,16,.97),rgba(11,11,16,.88));backdrop-filter:blur(8px);padding:14px 16px 10px;display:flex;align-items:center;gap:10px}
+.logo{font-size:24px;font-weight:900;color:var(--accent);letter-spacing:.5px}
+.logo span{color:#fff}
+header .sp{flex:1}
+.iconbtn{background:var(--card2);color:var(--text);width:40px;height:40px;border-radius:50%;font-size:18px;display:grid;place-items:center}
+main{max-width:1100px;margin:0 auto}
+.hero{position:relative;height:52vh;min-height:340px;overflow:hidden;background:#111}
+.hero img.bg{width:100%;height:100%;object-fit:cover;opacity:.75}
+.hero .grad{position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 2%,transparent 55%),linear-gradient(90deg,rgba(0,0,0,.55),transparent 60%)}
+.hero .info{position:absolute;bottom:22px;right:16px;left:16px;z-index:2}
+.hero h1{font-size:clamp(28px,7vw,48px);font-weight:900;text-shadow:0 2px 14px #000;margin-bottom:8px}
+.hero p{color:#e8e8ee;max-width:640px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 8px #000}
+.btn{background:var(--accent);color:#fff;font-weight:800;padding:11px 22px;border-radius:10px;font-size:15px}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.btn.dark{background:var(--card2);color:var(--text)}
+.btn:active{transform:scale(.97)}
+.rowbtns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+section.blk{padding:18px 0 4px}
+section.blk h2{font-size:19px;font-weight:800;padding:0 16px;margin-bottom:12px}
+.rail{display:flex;gap:12px;overflow-x:auto;padding:2px 16px 14px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 128px;cursor:pointer}
+.card .poster{width:128px;height:192px;border-radius:var(--radius);overflow:hidden;background:linear-gradient(145deg,#262633,#14141c);position:relative}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .noimg{height:100%;display:grid;place-items:center;font-size:38px;color:#55556a}
+.card .rate{position:absolute;top:7px;right:7px;background:rgba(0,0,0,.72);color:var(--accent2);font-size:12px;font-weight:800;padding:3px 7px;border-radius:20px}
+.card h3{font-size:13.5px;margin-top:8px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.card .sub{color:var(--muted);font-size:12px}
+nav.bottom{position:fixed;bottom:0;right:0;left:0;z-index:40;background:rgba(16,16,22,.97);border-top:1px solid #262633;display:flex}
+nav.bottom button{flex:1;background:none;color:var(--muted);padding:10px 0 12px;font-size:12px;font-weight:700}
+nav.bottom button .ic{display:block;font-size:20px;margin-bottom:2px}
+nav.bottom button.on{color:#fff}
+.view{display:none}.view.on{display:block}
+.pad{padding:16px}
+.searchbar{position:sticky;top:64px;z-index:20;background:var(--bg);padding:10px 16px}
+.searchbar input{width:100%;background:var(--card2);border:1px solid #2e2e3d;color:var(--text);border-radius:12px;padding:14px 16px;font-size:16px;outline:none}
+.searchbar input:focus{border-color:var(--accent)}
+.chips{display:flex;gap:8px;padding:4px 16px 10px;flex-wrap:wrap}
+.chip{background:var(--card2);color:var(--muted);padding:8px 16px;border-radius:20px;font-size:13.5px;font-weight:700}
+.chip.on{background:#fff;color:#000}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px;padding:8px 16px 20px}
+.grid .card{flex:none}.grid .card .poster{width:100%;height:auto;aspect-ratio:2/3}
+.empty{text-align:center;color:var(--muted);padding:60px 24px;line-height:1.9;font-size:15px}
+.empty .big{font-size:46px;display:block;margin-bottom:10px}
+.setup{max-width:520px;margin:0 auto;padding:28px 20px}
+.setup h1{font-size:30px;font-weight:900;margin-bottom:10px}
+.setup h1 b{color:var(--accent)}
+.setup p{color:var(--muted);line-height:1.9;margin-bottom:14px}
+.setup ol{color:var(--muted);line-height:2;padding-right:20px;margin-bottom:18px;font-size:14.5px}
+.setup a{color:#6ab0ff}
+.setup input{width:100%;background:var(--card2);border:1px solid #2e2e3d;color:var(--text);border-radius:12px;padding:14px;font-size:14px;direction:ltr;text-align:left;outline:none;margin-bottom:12px}
+.setup .btn{width:100%;padding:15px;font-size:16px}
+.err{background:rgba(229,9,20,.14);border:1px solid rgba(229,9,20,.5);color:#ffb3b8;border-radius:12px;padding:13px 15px;line-height:1.8;margin-bottom:14px;display:none}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;overflow-y:auto}
+.modal.on{display:block}
+.sheet{background:var(--card);max-width:760px;margin:24px auto;border-radius:20px;overflow:hidden;position:relative}
+@media(max-width:640px){.sheet{margin:0;border-radius:0;min-height:100%}}
+.sheet .close{position:absolute;top:12px;left:12px;z-index:5;background:rgba(0,0,0,.65);color:#fff;width:38px;height:38px;border-radius:50%;font-size:17px}
+.backdrop{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#1c1c26}
+.det{padding:18px}
+.det h1{font-size:26px;font-weight:900;margin-bottom:8px}
+.meta{color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}
+.meta .r{color:var(--accent2);font-weight:800}
+.genres{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.genres span{background:var(--card2);padding:5px 12px;border-radius:16px;font-size:12.5px;color:#d8d8e2}
+.overview{line-height:1.95;color:#e6e6ee;margin-bottom:18px}
+.det h2{font-size:17px;margin:20px 0 12px}
+.cast{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.cast::-webkit-scrollbar{display:none}
+.person{flex:0 0 76px;text-align:center}
+.person img,.person .noimg{width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--card2);display:grid;place-items:center;font-size:26px;color:#55556a}
+.person h4{font-size:12px;margin-top:6px;line-height:1.4}
+.person p{font-size:11px;color:var(--muted)}
+.trailer{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.providers{display:flex;gap:12px;flex-wrap:wrap}
+.prov{text-align:center;width:64px;color:var(--text);text-decoration:none}
+.prov img{width:54px;height:54px;border-radius:13px}
+.prov p{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.35}
+.provkind{color:var(--muted);font-size:13px;margin:12px 0 8px;font-weight:700}
+select.season{background:var(--card2);color:var(--text);border:1px solid #2e2e3d;border-radius:10px;padding:11px 14px;font-size:15px;width:100%;margin-bottom:12px}
+.ep{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #23232f;align-items:flex-start}
+.ep img{width:110px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:var(--card2)}
+.ep h4{font-size:14.5px;margin-bottom:4px}
+.ep p{color:var(--muted);font-size:12.5px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.filters{display:flex;gap:8px;padding:6px 16px;flex-wrap:wrap}
+.filters select{background:var(--card2);color:var(--text);border:1px solid #2e2e3d;border-radius:10px;padding:9px 12px;font-size:13.5px}
+.setrow{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.setrow h3{font-size:15.5px;margin-bottom:6px}
+.setrow p{color:var(--muted);font-size:13.5px;line-height:1.8;margin-bottom:12px}
+.spin{width:38px;height:38px;border:4px solid #2a2a38;border-top-color:var(--accent);border-radius:50%;margin:50px auto;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+footer{text-align:center;color:#5c5c6c;font-size:11.5px;padding:26px 16px 8px;line-height:1.7}
+.toast{position:fixed;bottom:92px;right:50%;transform:translateX(50%);background:#fff;color:#000;font-weight:800;padding:11px 20px;border-radius:24px;z-index:80;display:none;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+
+<div id="setupView" style="display:none">
+  <div class="setup">
+    <h1>🎬 منصة <b>المشاهدة</b></h1>
+    <p>برنامجك الشخصي لاكتشاف الأفلام والمسلسلات العربية والأجنبية: شوف القصة والتقييم والتريلر، واعرف العمل متاح فين بشكل قانوني، واحفظ قايمتك على جهازك.</p>
+    <p>عشان يشتغل، محتاج مفتاح TMDB مجاني خاص بيك (مرة واحدة بس):</p>
+    <ol>
+      <li>ادخل <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> واعمل حساب مجاني.</li>
+      <li>من صورتك فوق اختار <b>Settings</b> ثم <b>API</b>.</li>
+      <li>اطلب مفتاح (Developer) وانسخ <b>API Read Access Token</b> الطويل.</li>
+      <li>الصقه هنا تحت واضغط «ابدأ».</li>
+    </ol>
+    <div class="err" id="setupErr"></div>
+    <input id="tokenInput" type="text" placeholder="الصق الـ API Read Access Token هنا" autocomplete="off" spellcheck="false">
+    <button class="btn" id="startBtn">ابدأ ▶</button>
+  </div>
+</div>
+
+<div id="appView" style="display:none">
+  <header>
+    <div class="logo">منصة <span>المشاهدة</span></div>
+    <div class="sp"></div>
+    <button class="iconbtn" onclick="go('search')" aria-label="بحث">🔍</button>
+  </header>
+  <main>
+    <div class="view" id="view-home">
+      <div id="homeContent"><div class="spin"></div></div>
+    </div>
+    <div class="view" id="view-search">
+      <div class="searchbar"><input id="searchInput" type="search" placeholder="ابحث بالعربي أو الإنجليزي…"></div>
+      <div class="chips">
+        <button class="chip on" data-stype="all">الكل</button>
+        <button class="chip" data-stype="movie">أفلام</button>
+        <button class="chip" data-stype="tv">مسلسلات</button>
+      </div>
+      <div id="searchResults"><div class="empty"><span class="big">🔍</span>اكتب اسم فيلم أو مسلسل وهيظهر على طول</div></div>
+    </div>
+    <div class="view" id="view-list">
+      <div class="pad" style="padding-bottom:4px"><h2 style="font-size:21px">قايمتي ❤️</h2></div>
+      <div class="chips">
+        <button class="chip on" data-ltab="want">عايز أشوفه</button>
+        <button class="chip" data-ltab="watched">شفته</button>
+      </div>
+      <div class="filters">
+        <select id="fType"><option value="">كل الأنواع</option><option value="movie">أفلام</option><option value="tv">مسلسلات</option></select>
+        <select id="fYear"><option value="">كل السنين</option></select>
+        <select id="fGenre"><option value="">كل التصنيفات</option></select>
+      </div>
+      <div id="listResults"></div>
+    </div>
+    <div class="view" id="view-settings">
+      <div class="pad">
+        <h2 style="font-size:21px;margin-bottom:16px">الإعدادات ⚙️</h2>
+        <div class="setrow">
+          <h3>مفتاح TMDB</h3>
+          <p id="keyState"></p>
+          <div class="rowbtns" style="margin:0">
+            <button class="btn dark" onclick="changeKey()">تغيير المفتاح</button>
+            <button class="btn dark" onclick="clearKey()">حذف المفتاح</button>
+          </div>
+        </div>
+        <div class="setrow">
+          <h3>بياناتي</h3>
+          <p>قايمتك محفوظة على جهازك بس، ومحدش يقدر يشوفها.</p>
+          <button class="btn dark" onclick="clearData()">مسح قايمتي وكل البيانات</button>
+        </div>
+      </div>
+    </div>
+    <footer>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+  </main>
+  <nav class="bottom">
+    <button data-nav="home" class="on"><span class="ic">🏠</span>الرئيسية</button>
+    <button data-nav="search"><span class="ic">🔍</span>البحث</button>
+    <button data-nav="list"><span class="ic">❤️</span>قايمتي</button>
+    <button data-nav="settings"><span class="ic">⚙️</span>الإعدادات</button>
+  </nav>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const API="https://api.themoviedb.org/3", IMG="https://image.tmdb.org/t/p/w500", IMG_BG="https://image.tmdb.org/t/p/w1280";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token=localStorage.getItem("tmdb_token")||"";
+let myList=[]; try{myList=JSON.parse(localStorage.getItem("my_list")||"[]")}catch(e){myList=[]}
+const saveList=()=>localStorage.setItem("my_list",JSON.stringify(myList));
+const inList=(id,type)=>myList.find(x=>x.id===id&&x.type===type);
+
+class ApiError extends Error{constructor(kind,msg){super(msg);this.kind=kind}}
+async function api(path,params={}){
+  const u=new URL(API+path);
+  u.searchParams.set("language","ar");
+  for(const[k,v]of Object.entries(params))u.searchParams.set(k,v);
+  let r;
+  try{r=await fetch(u,{headers:{Authorization:"Bearer "+token,accept:"application/json"}})}
+  catch(e){throw new ApiError("offline","مفيش اتصال بالإنترنت. اتأكد من النت وحاول تاني.")}
+  if(r.status===401)throw new ApiError("auth","المفتاح غلط أو مش شغال. اتأكد إنك نسخت الـ API Read Access Token كامل.");
+  if(!r.ok)throw new ApiError("http","حصلت مشكلة ("+r.status+"). حاول تاني.");
+  return r.json();
+}
+const titleOf=x=>x.title||x.name||"بدون عنوان";
+const yearOf=x=>((x.release_date||x.first_air_date||"").slice(0,4))||"—";
+const typeOf=x=>x.media_type||(x.title?"movie":"tv");
+
+function toast(msg){const t=$("#toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200)}
+
+function cardHTML(x){
+  const type=typeOf(x),poster=x.poster_path?`<img loading="lazy" src="${IMG}${x.poster_path}" alt="">`:`<div class="noimg">🎬</div>`;
+  const rate=x.vote_average?`<span class="rate">★ ${x.vote_average.toFixed(1)}</span>`:"";
+  return `<div class="card" onclick="openDetails(${x.id},'${type}')">
+    <div class="poster">${poster}${rate}</div>
+    <h3>${esc(titleOf(x))}</h3>
+    <div class="sub">${yearOf(x)} · ${type==="movie"?"فيلم":"مسلسل"}</div></div>`;
+}
+function railHTML(title,items){
+  if(!items||!items.length)return "";
+  return `<section class="blk"><h2>${title}</h2><div class="rail">${items.map(cardHTML).join("")}</div></section>`;
+}
+function errHTML(e,retryFn){
+  return `<div class="empty"><span class="big">${e.kind==="offline"?"📡":"⚠️"}</span>${esc(e.message)}<br><br>
+  ${e.kind==="auth"?`<button class="btn" onclick="changeKey()">تعديل المفتاح</button>`:`<button class="btn" onclick="${retryFn}">حاول تاني</button>`}</div>`;
+}
+
+/* ---------- setup ---------- */
+function showSetup(errMsg){
+  $("#appView").style.display="none";$("#setupView").style.display="block";
+  const e=$("#setupErr");
+  if(errMsg){e.textContent=errMsg;e.style.display="block"}else e.style.display="none";
+  $("#tokenInput").value=token||"";
+}
+$("#startBtn").onclick=async()=>{
+  const v=$("#tokenInput").value.trim();
+  if(!v){showSetup("الصق المفتاح الأول.");return}
+  token=v;$("#startBtn").textContent="بننتأكد من المفتاح…";$("#startBtn").disabled=true;
+  try{
+    await api("/trending/all/week");
+    localStorage.setItem("tmdb_token",token);
+    $("#setupView").style.display="none";$("#appView").style.display="block";
+    go("home");loadHome();
+  }catch(e){showSetup(e.message)}
+  $("#startBtn").textContent="ابدأ ▶";$("#startBtn").disabled=false;
+};
+function changeKey(){showSetup("")}
+function clearKey(){if(confirm("تحذف المفتاح؟ هتحتاج تدخّله تاني عشان البرنامج يشتغل.")){token="";localStorage.removeItem("tmdb_token");showSetup("")}}
+function clearData(){if(confirm("تمسح قايمتك وكل البيانات المحفوظة؟")){myList=[];saveList();renderList();toast("اتمسحت البيانات")}}
+
+/* ---------- navigation ---------- */
+function go(view){
+  $$(".view").forEach(v=>v.classList.remove("on"));
+  $("#view-"+view).classList.add("on");
+  $$("nav.bottom button").forEach(b=>b.classList.toggle("on",b.dataset.nav===view));
+  window.scrollTo({top:0});
+  if(view==="list")renderList();
+  if(view==="settings")$("#keyState").textContent=token?"المفتاح محفوظ على جهازك وشغال ✅":"مفيش مفتاح محفوظ.";
+  if(view==="search")setTimeout(()=>$("#searchInput").focus(),60);
+}
+$$("nav.bottom button").forEach(b=>b.onclick=()=>go(b.dataset.nav));
+
+/* ---------- home ---------- */
+async function loadHome(){
+  const box=$("#homeContent");box.innerHTML='<div class="spin"></div>';
+  try{
+    const[trending,arMovies,enMovies,tv]=await Promise.all([
+      api("/trending/all/week"),
+      api("/discover/movie",{with_original_language:"ar",sort_by:"popularity.desc"}),
+      api("/discover/movie",{with_original_language:"en",sort_by:"popularity.desc"}),
+      api("/discover/tv",{sort_by:"popularity.desc"})
+    ]);
+    const hero=(trending.results||[]).find(x=>x.backdrop_path)||(trending.results||[])[0];
+    let h="";
+    if(hero){
+      const ht=typeOf(hero);
+      h+=`<div class="hero">${hero.backdrop_path?`<img class="bg" src="${IMG_BG}${hero.backdrop_path}" alt="">`:""}
+        <div class="grad"></div><div class="info">
+        <h1>${esc(titleOf(hero))}</h1><p>${esc(hero.overview||"")}</p>
+        <div class="rowbtns">
+          <button class="btn" onclick="openDetails(${hero.id},'${ht}')">▶ التفاصيل والتريلر</button>
+          <button class="btn ghost" onclick='toggleList(${JSON.stringify({id:hero.id,type:ht,title:titleOf(hero),poster_path:hero.poster_path||null,year:yearOf(hero),vote:hero.vote_average||0,genres:[]}).replace(/'/g,"&#39;")})'>${inList(hero.id,ht)?"✓ في قايمتي":"+ قايمتي"}</button>
+        </div></div></div>`;
+    }
+    h+=railHTML("🔥 الرائج دلوقتي",(trending.results||[]).filter(x=>x.media_type!=="person"));
+    h+=railHTML("🇪🇬 أفلام عربي",arMovies.results);
+    h+=railHTML("🎥 أفلام إنجليزي",enMovies.results);
+    h+=railHTML("📺 مسلسلات",tv.results);
+    box.innerHTML=h||'<div class="empty">مفيش نتائج دلوقتي.</div>';
+  }catch(e){box.innerHTML=errHTML(e,"loadHome()")}
+}
+
+/* ---------- search (instant) ---------- */
+let searchType="all",searchTimer=null,searchSeq=0;
+$$("[data-stype]").forEach(b=>b.onclick=()=>{searchType=b.dataset.stype;$$("[data-stype]").forEach(x=>x.classList.toggle("on",x===b));runSearch()});
+$("#searchInput").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(runSearch,300)});
+async function runSearch(){
+  const q=$("#searchInput").value.trim(),box=$("#searchResults"),seq=++searchSeq;
+  if(!q){box.innerHTML='<div class="empty"><span class="big">🔍</span>اكتب اسم فيلم أو مسلسل وهيظهر على طول</div>';return}
+  box.innerHTML='<div class="spin"></div>';
+  try{
+    const data=await api("/search/multi",{query:q,include_adult:"false"});
+    if(seq!==searchSeq)return;
+    let items=(data.results||[]).filter(x=>x.media_type==="movie"||x.media_type==="tv");
+    if(searchType!=="all")items=items.filter(x=>x.media_type===searchType);
+    box.innerHTML=items.length?`<div class="grid">${items.map(cardHTML).join("")}</div>`
+      :`<div class="empty"><span class="big">😕</span>ملقيناش حاجة باسم «${esc(q)}»<br>جرّب تكتب الاسم بالإنجليزي أو تتأكد من الحروف.</div>`;
+  }catch(e){if(seq===searchSeq)box.innerHTML=errHTML(e,"runSearch()")}
+}
+
+/* ---------- details ---------- */
+function closeModal(){$("#modal").classList.remove("on");$("#sheet").innerHTML="";document.body.style.overflow=""}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+
+async function openDetails(id,type){
+  const modal=$("#modal"),sheet=$("#sheet");
+  modal.classList.add("on");document.body.style.overflow="hidden";
+  sheet.innerHTML='<button class="close" onclick="closeModal()">✕</button><div class="spin"></div>';
+  try{
+    const[d,prov]=await Promise.all([
+      api(`/${type}/${id}`,{append_to_response:"videos,credits"}),
+      api(`/${type}/${id}/watch/providers`).catch(()=>null)
+    ]);
+    let overview=d.overview||"";
+    if(!overview){ // fallback: English overview
+      try{const en=await api(`/${type}/${id}`,{});overview=en.overview||""}catch(e){}
+      if(!overview){
+        try{const u=new URL(API+`/${type}/${id}`);u.searchParams.set("language","en-US");
+          const r=await fetch(u,{headers:{Authorization:"Bearer "+token}});if(r.ok)overview=(await r.json()).overview||"";}catch(e){}
+      }
+    }
+    const trailer=((d.videos&&d.videos.results)||[]).find(v=>v.site==="YouTube"&&(v.type==="Trailer"||v.type==="Teaser"));
+    const cast=((d.credits&&d.credits.cast)||[]).slice(0,12);
+    const genres=(d.genres||[]).map(g=>g.name);
+    const item={id,type,title:titleOf(d),poster_path:d.poster_path||null,year:yearOf(d),vote:d.vote_average||0,genres};
+    const saved=inList(id,type);
+    const runtime=type==="movie"?(d.runtime?d.runtime+" دقيقة":""):(d.number_of_seasons?d.number_of_seasons+" موسم":"");
+
+    let providersHTML="";
+    const regions=prov&&prov.results?prov.results:{};
+    const region=regions.EG||regions.SA||regions.AE||regions.US||Object.values(regions)[0];
+    if(region){
+      const kinds=[["flatrate","اشتراك"],["rent","إيجار"],["buy","شراء"],["ads","بإعلانات"],["free","مجاني"]];
+      for(const[key,label]of kinds){
+        if(region[key]&&region[key].length){
+          providersHTML+=`<div class="provkind">${label}</div><div class="providers">`+
+            region[key].map(p=>`<a class="prov" href="${esc(region.link||"#")}" target="_blank" rel="noopener">
+              ${p.logo_path?`<img src="${IMG}${p.logo_path}" alt="">`:""}<p>${esc(p.provider_name)}</p></a>`).join("")+"</div>";
+        }
+      }
+    }
+    if(!providersHTML)providersHTML='<p style="color:var(--muted);line-height:1.8">مش متاح على منصات مشاهدة قانونية معروفة في منطقتك دلوقتي.</p>';
+
+    let seasonsHTML="";
+    if(type==="tv"&&d.seasons&&d.seasons.length){
+      const seasons=d.seasons.filter(s=>s.season_number>0);
+      seasonsHTML=`<h2>المواسم والحلقات</h2>
+        <select class="season" id="seasonSel" onchange="loadSeason(${id},this.value)">
+          ${seasons.map(s=>`<option value="${s.season_number}">${esc(s.name||("الموسم "+s.season_number))} (${s.episode_count} حلقة)</option>`).join("")}
+        </select><div id="episodes"><div class="spin"></div></div>`;
+    }
+
+    sheet.innerHTML=`
+      <button class="close" onclick="closeModal()">✕</button>
+      ${d.backdrop_path?`<img class="backdrop" src="${IMG_BG}${d.backdrop_path}" alt="">`:(d.poster_path?`<img class="backdrop" src="${IMG}${d.poster_path}" alt="">`:"")}
+      <div class="det">
+        <h1>${esc(titleOf(d))}</h1>
+        <div class="meta"><span class="r">★ ${d.vote_average?d.vote_average.toFixed(1):"—"}</span>
+          <span>${yearOf(d)}</span><span>${type==="movie"?"فيلم":"مسلسل"}</span>${runtime?`<span>${runtime}</span>`:""}</div>
+        ${genres.length?`<div class="genres">${genres.map(g=>`<span>${esc(g)}</span>`).join("")}</div>`:""}
+        <p class="overview">${overview?esc(overview):"مفيش قصة مكتوبة للعمل ده لسه."}</p>
+        <div class="rowbtns" style="margin:0 0 6px">
+          <button class="btn" id="listBtn" onclick='toggleList(${JSON.stringify(item).replace(/'/g,"&#39;")},true)'>${saved?"✓ في قايمتي":"+ أضف لقايمتي"}</button>
+          ${saved?`<button class="btn ghost" onclick="toggleWatched(${id},'${type}')">${saved.status==="watched"?"↩ لسه مشفتوش":"✓ شفته"}</button>`:""}
+        </div>
+        <h2>التريلر</h2>
+        ${trailer?`<iframe class="trailer" src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen loading="lazy" title="Trailer"></iframe>`
+                 :'<p style="color:var(--muted)">مفيش تريلر متاح للعمل ده.</p>'}
+        ${cast.length?`<h2>الأبطال</h2><div class="cast">${cast.map(p=>`
+          <div class="person">${p.profile_path?`<img loading="lazy" src="${IMG}${p.profile_path}" alt="">`:'<div class="noimg">👤</div>'}
+          <h4>${esc(p.name)}</h4><p>${esc(p.character||"")}</p></div>`).join("")}</div>`:""}
+        <h2>متاح فين؟ 📺</h2>${providersHTML}
+        ${seasonsHTML}
+      </div>`;
+    if(type==="tv"&&d.seasons&&d.seasons.some(s=>s.season_number>0)){
+      loadSeason(id,d.seasons.find(s=>s.season_number>0).season_number);
+    }
+  }catch(e){
+    sheet.innerHTML=`<button class="close" onclick="closeModal()">✕</button>`+errHTML(e,`openDetails(${id},'${type}')`);
+  }
+}
+async function loadSeason(tvId,n){
+  const box=$("#episodes");if(!box)return;
+  box.innerHTML='<div class="spin"></div>';
+  try{
+    const s=await api(`/tv/${tvId}/season/${n}`);
+    box.innerHTML=(s.episodes||[]).map(ep=>`
+      <div class="ep">${ep.still_path?`<img loading="lazy" src="${IMG}${ep.still_path}" alt="">`:""}
+        <div><h4>${ep.episode_number}. ${esc(ep.name||"حلقة "+ep.episode_number)}</h4>
+        <p>${esc(ep.overview||"")}</p>
+        <p>${ep.air_date?esc(ep.air_date):""}${ep.vote_average?" · ★ "+ep.vote_average.toFixed(1):""}</p></div></div>`).join("")
+      ||'<p style="color:var(--muted)">مفيش حلقات مسجلة للموسم ده.</p>';
+  }catch(e){box.innerHTML=errHTML(e,`loadSeason(${tvId},${n})`)}
+}
+
+/* ---------- my list ---------- */
+function toggleList(item,refresh){
+  const i=myList.findIndex(x=>x.id===item.id&&x.type===item.type);
+  if(i>=0){myList.splice(i,1);toast("اتشال من قايمتك")}
+  else{myList.unshift({...item,status:"want",addedAt:Date.now()});toast("اتضاف لقايمتك ❤️")}
+  saveList();
+  if(refresh)openDetails(item.id,item.type); else loadHome();
+}
+function toggleWatched(id,type){
+  const x=inList(id,type);if(!x)return;
+  x.status=x.status==="watched"?"want":"watched";saveList();openDetails(id,type);
+}
+let listTab="want";
+$$("[data-ltab]").forEach(b=>b.onclick=()=>{listTab=b.dataset.ltab;$$("[data-ltab]").forEach(x=>x.classList.toggle("on",x===b));renderList()});
+["fType","fYear","fGenre"].forEach(id=>$("#"+id).addEventListener("change",renderList));
+function renderList(){
+  // rebuild filter options from list
+  const years=[...new Set(myList.map(x=>x.year).filter(y=>y&&y!=="—"))].sort().reverse();
+  const genres=[...new Set(myList.flatMap(x=>x.genres||[]))].sort();
+  const fy=$("#fYear"),fg=$("#fGenre"),yv=fy.value,gv=fg.value;
+  fy.innerHTML='<option value="">كل السنين</option>'+years.map(y=>`<option ${y===yv?"selected":""}>${y}</option>`).join("");
+  fg.innerHTML='<option value="">كل التصنيفات</option>'+genres.map(g=>`<option ${g===gv?"selected":""}>${esc(g)}</option>`).join("");
+  let items=myList.filter(x=>(x.status||"want")===listTab);
+  if($("#fType").value)items=items.filter(x=>x.type===$("#fType").value);
+  if(fy.value)items=items.filter(x=>x.year===fy.value);
+  if(fg.value)items=items.filter(x=>(x.genres||[]).includes(fg.value));
+  $("#listResults").innerHTML=items.length
+    ?`<div class="grid">${items.map(x=>cardHTML({id:x.id,media_type:x.type,title:x.title,poster_path:x.poster_path,vote_average:x.vote,release_date:x.year})).join("")}</div>`
+    :`<div class="empty"><span class="big">${listTab==="want"?"🍿":"✅"}</span>${listTab==="want"?"قايمتك فاضية لسه.<br>دوس «+ أضف لقايمتي» على أي فيلم أو مسلسل يعجبك.":"لسه معلّمتش على حاجة إنك شفتها."}</div>`;
+}
+
+/* ---------- boot ---------- */
+if(token){
+  $("#appView").style.display="block";go("home");loadHome();
+}else showSetup("");
+</script>
+</body>
+</html>
