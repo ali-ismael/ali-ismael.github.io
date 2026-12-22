@@ -199,6 +199,36 @@ body.auth-locked #authGate{display:flex}
 .userChip .who{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 @media(max-width:700px){.authCard{padding:24px 18px}.userChip .who{display:none}.userChip{max-width:none}}
 @media print{#authGate{display:none!important}}
+
+/* ===== Header tidy + chat (2026-12-22) ===== */
+.bar{max-width:1320px;padding:8px 14px;gap:8px;flex-wrap:nowrap}
+.logo{font-size:1.05rem;white-space:nowrap;flex:0 0 auto}
+nav#mainNav{flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}
+nav#mainNav::-webkit-scrollbar{display:none}
+nav#mainNav button{flex:0 0 auto;white-space:nowrap;padding:6px 11px;min-height:38px;font-size:.9rem}
+.userChip{flex:0 0 auto;max-width:none;gap:6px}
+.userChip .who{max-width:none;overflow:visible;text-overflow:clip}
+.userChip .btn,.themeBtn{white-space:nowrap;padding:6px 12px;min-height:38px;flex:0 0 auto}
+@media(max-width:1024px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  body.focus{padding-bottom:0}
+  nav#mainNav{position:fixed;inset-inline:0;bottom:0;z-index:60;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(12px);
+    border-top:1px solid var(--border);box-shadow:0 -6px 24px rgba(15,23,42,.10);scrollbar-width:none}
+  nav#mainNav button{flex:1 0 auto;min-height:48px;padding:8px 12px;font-size:.88rem}
+  body.focus nav#mainNav{display:none}
+  .logo{flex:1;min-width:0}
+}
+@media(max-width:700px){.userChip .who{display:inline}.logo{font-size:1rem}}
+.chatBox{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;padding:6px 2px}
+.chatMsg{max-width:88%;padding:10px 14px;border-radius:16px;line-height:1.8;overflow-wrap:anywhere}
+.chatMsg.me{align-self:flex-start;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-end-start-radius:4px}
+.chatMsg.ai{align-self:flex-end;background:var(--surface2);border:1px solid var(--border);border-end-end-radius:4px}
+.chatChips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chatChips .btn{padding:6px 12px;min-height:38px;font-size:.88rem}
+.chatRow{display:flex;gap:8px;align-items:stretch}
+.chatRow input{margin:0;flex:1}
 </style>
 </head>
 <body class="auth-locked">
@@ -319,8 +349,25 @@ body.auth-locked #authGate{display:flex}
       <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
     </div>
     <p class="small muted">✅ جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
-    <div class="aiStatus muted" id="aiStatus"></div>
+    <div class="aiStatus muted" id="aiStatus"></div><div class="row" style="margin-top:6px"><button class="btn danger" type="button" id="aiCancelBtn" style="display:none" onclick="cancelAi()">إلغاء</button><button class="btn primary" type="button" id="aiRetryBtn" style="display:none" onclick="retryAi()">جرّب تاني</button></div>
     <div id="aiResult"></div>
+  </div>
+
+
+  <div class="card" id="chatCard"><h3>💬 اتكلم واسأل</h3>
+    <p class="muted small" id="chatHint">اسأل عن أي جزء مش فاهمه، وهيتشرح لك تاني ببساطة.</p>
+    <div class="chatBox" id="chatBox"></div>
+    <div class="chatChips">
+      <button class="btn" type="button" onclick="sendChat('دي مش فاهمها، عيد شرحها تاني ببساطة')">دي مش فاهمها، عيد شرحها تاني</button>
+      <button class="btn" type="button" onclick="sendChat('اديني مثال على اللي شرحته')">اديني مثال</button>
+      <button class="btn" type="button" onclick="sendChat('لخصها في سطرين')">لخصها في سطرين</button>
+      <button class="btn" type="button" onclick="sendChat('اسألني فيها سؤال واحد واستنى إجابتي')">اسألني فيها</button>
+    </div>
+    <div class="chatRow">
+      <input id="chatInput" placeholder="اكتب سؤالك هنا…" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn primary" type="button" id="chatSendBtn" onclick="sendChat()">ابعت</button>
+      <button class="btn" type="button" onclick="clearChat()">مسح المحادثة</button>
+    </div>
   </div>
 
   <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
@@ -808,22 +855,22 @@ function whyLabel(q){
 /* --- AI batching/retry helpers (pure, testable) --- */
 function batchArray(arr,size){var out=[];size=Math.max(1,size||5);for(var i=0;i<(arr||[]).length;i+=size)out.push(arr.slice(i,i+size));return out;}
 function isTransientAiStatus(st){return [408,429,500,502,503,504,524].indexOf(st)>=0;}
-function aiRetryDelay(attempt,status){var base=status===429?8000:2500;return Math.min(30000,base*Math.pow(2,attempt));}
+function aiRetryDelay(attempt,status){var base=status===429?4000:1500;return Math.min(8000,base*Math.pow(2,attempt));}
 function dedupeQuestions(all){var uniq=[];(all||[]).forEach(function(q){if(q&&!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});return uniq;}
 function arNum(n){try{return Number(n).toLocaleString("ar-EG");}catch(e){return String(n);}}
 if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[]};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:[]};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
+function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -843,7 +890,7 @@ function claimLegacyData(uid){
 function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
-  state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
+  state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.chat=load(userKey(LS.chat),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
   if(authUser&&!state.profile.name)state.profile.name=localStorage.getItem("studyapp_pending_name")||authUser.displayName||String(authUser.email||"").split("@")[0]||"";
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -1016,7 +1063,8 @@ async function runClassic(){
   selectAiMode("classic");
   if(!pendingFiles.length)return toast("ارفع ملفًا أولًا");
   var files=pendingFiles;pendingFiles=[];
-  aiBusy=true;
+  aiBusy=true;aiCancelled=false;lastAiMode=mode;
+  document.getElementById("aiCancelBtn").style.display="";document.getElementById("aiRetryBtn").style.display="none";
   document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=true;});
   try{await classicHandleFiles(files);}
   finally{
@@ -1090,9 +1138,12 @@ async function collectPendingContent(statusEl){
 var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash"];
 /* AI متصل جاهز عبر بروكسي علي — المستخدم مش محتاج مفتاح. لو حط مفتاحه الخاص يبقى هو المستخدم. */
 var AI_PROXY_URL="https://3li-ai-gemini-proxy.ai7516242.workers.dev/chat";
-var AI_PROXY_MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
+var AI_PROXY_MODELS=["gemini-flash-lite-latest","gemini-3.5-flash-lite","gemini-flash-latest"];
 function aiSleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
-var AI_FRIENDLY_BUSY="الخدمة مشغولة دلوقتي — استنى دقيقة وجرّب تاني.";
+var AI_FRIENDLY_BUSY="معلش، ما قدرناش نكمل دلوقتي. دوس «جرّب تاني» وهيشتغل.";
+var aiCancelled=false,aiAbort=null,lastAiMode=null,lastAiContext="";
+function cancelAi(){aiCancelled=true;if(aiAbort)try{aiAbort.abort();}catch(e){}}
+function retryAi(){if(lastAiMode)runAiMode(lastAiMode);}
 async function callGemini(prompt,images,jsonMode,onRetry){
   var key=geminiKey();
   var parts=[{text:prompt}];
@@ -1100,19 +1151,24 @@ async function callGemini(prompt,images,jsonMode,onRetry){
   var body={contents:[{parts:parts}],generationConfig:{temperature:0.3}};
   if(jsonMode)body.generationConfig.responseMimeType="application/json";
   var models=key?GEMINI_MODELS:AI_PROXY_MODELS;
-  var maxAttempts=5;
+  var maxAttempts=4;
   for(var attempt=0;attempt<maxAttempts;attempt++){
     var model=models[attempt%models.length];
+    if(aiCancelled)throw new Error("__cancelled__");
     var res=null,netErr=false;
+    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    aiAbort=ctrl;
+    var killer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},50000):null;
     try{
       if(key){
         res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
-          {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+          {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body),signal:ctrl?ctrl.signal:undefined});
       }else{
         var pbody={model:model,contents:body.contents,generationConfig:body.generationConfig};
-        res=await fetch(AI_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pbody)});
+        res=await fetch(AI_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pbody),signal:ctrl?ctrl.signal:undefined});
       }
-    }catch(e){netErr=true;}
+    }catch(e){netErr=true;if(aiCancelled){if(killer)clearTimeout(killer);throw new Error("__cancelled__");}}
+    if(killer)clearTimeout(killer);
     if(res&&res.ok){
       var data=null;try{data=await res.json();}catch(e){}
       var cand=data&&data.candidates&&data.candidates[0];
@@ -1180,6 +1236,7 @@ async function runAiMode(mode){
   resultEl.innerHTML="";
   try{
     var content=await collectPendingContent(statusEl);
+    lastAiContext=(content.text||"").slice(0,12000);
     var imgBatches=batchArray(content.images,5);
     var textChunks=content.text.trim()?chunkText(content.text,30000):[];
     /* وظائف صغيرة: كل دفعة صور لوحدها، وكل جزء نص لوحده */
@@ -1196,7 +1253,7 @@ async function runAiMode(mode){
       else if(jobs.length>1)statusEl.textContent="يتم معالجة الجزء "+arNum(Math.min(doneImgs+1,jobs.length))+" من "+arNum(jobs.length)+"…";
       else statusEl.textContent=mode==="explain"?"يتم الشرح…":(mode==="generate"?"يتم تجهيز الأسئلة…":"يتم حل الأسئلة واستخراج المهم…");
     }
-    function onRetry(){statusEl.textContent="⏳ الخدمة مشغولة شوية — يتم إعادة المحاولة…";}
+    function onRetry(){progress();}
     if(mode==="explain"){
       var sections=[];
       for(var j=0;j<jobs.length;j++){
@@ -1245,15 +1302,67 @@ async function runAiMode(mode){
       document.getElementById("draftsList").scrollIntoView({behavior:"smooth"});
     }
   }catch(e){
+    if(e&&e.message==="__cancelled__"){statusEl.textContent="اتلغى. تقدر تبدأ تاني في أي وقت.";}
+    else{
     var msg=(e&&e.message)?e.message:"";
     /* ممنوع يظهر للمستخدم أي كود خطأ أو اسم خدمة */
     if(!msg||/\(\d{3}\)|Gemini|Quota|HTTP|fetch/i.test(msg))msg=AI_FRIENDLY_BUSY;
-    statusEl.textContent="⚠️ "+msg;
+    statusEl.textContent="⚠️ "+msg;document.getElementById("aiRetryBtn").style.display="";
+    }
   }finally{
+    document.getElementById("aiCancelBtn").style.display="none";
     aiBusy=false;
     document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
   }
 }
+
+var NAME_AR={ali:"علي",mohamed:"محمد",mohammed:"محمد",ahmed:"أحمد",mahmoud:"محمود",omar:"عمر",youssef:"يوسف",yousef:"يوسف",ibrahim:"إبراهيم",khaled:"خالد",hassan:"حسن",hussein:"حسين",fatma:"فاطمة",mariam:"مريم",nour:"نور",sara:"سارة",mona:"منى",huda:"هدى",amr:"عمرو",tarek:"طارق",karim:"كريم",mostafa:"مصطفى",islam:"إسلام",abdullah:"عبد الله"};
+function firstNameOf(name){
+  var t=String(name||"").trim().split(/\s+/)[0]||"";
+  return NAME_AR[t.toLowerCase()]||t;
+}
+function studentFirstName(){
+  return firstNameOf((state.profile&&state.profile.name)||(authUser&&authUser.displayName)||"")||"يا بطل";
+}
+function renderChat(){
+  var box=document.getElementById("chatBox");if(!box)return;
+  var hint=document.getElementById("chatHint");
+  if(hint)hint.textContent="أهلًا يا "+studentFirstName()+"، اسأل عن أي جزء مش فاهمه وهيتشرح لك تاني ببساطة.";
+  box.innerHTML=(state.chat||[]).map(function(m){
+    return '<div class="chatMsg '+(m.role==="me"?"me":"ai")+'">'+(m.role==="me"?esc(m.text):renderAiText(m.text))+"</div>";
+  }).join("");
+  box.scrollTop=box.scrollHeight;
+}
+var chatBusy=false,lastChatText="";
+async function sendChat(preset){
+  if(chatBusy)return;
+  var inp=document.getElementById("chatInput");
+  var text=String(preset||inp.value||"").trim();
+  if(!text)return;
+  inp.value="";lastChatText=text;
+  state.chat=state.chat||[];state.chat.push({role:"me",text:text});save();renderChat();
+  chatBusy=true;document.getElementById("chatSendBtn").disabled=true;
+  var box=document.getElementById("chatBox");
+  var typing=document.createElement("div");typing.className="chatMsg ai";typing.id="chatTyping";typing.textContent="يتم الرد…";
+  box.appendChild(typing);box.scrollTop=box.scrollHeight;
+  try{
+    var name=studentFirstName();
+    var history=state.chat.slice(-12).map(function(m){return (m.role==="me"?name:"المدرّس")+": "+m.text;}).join("\n");
+    var context=(lastExplanation?("الشرح اللي اتقال:\n"+lastExplanation.body.slice(0,8000)+"\n\n"):"")+(lastAiContext?("المادة:\n"+lastAiContext.slice(0,6000)):"");
+    var prompt="أنت مدرّس عربي ودود بيذاكر مع طالب اسمه "+name+". ناديه باسمه "+name+" طبيعي في كلامك، زي: تمام يا "+name+"، أعيدها لك ببساطة. اشرح ببساطة بالعربي وبأمثلة قصيرة، ورد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
+    var reply=await callGemini(prompt,[],false,null);
+    state.chat.push({role:"ai",text:cleanSourceText(reply).trim()});save();
+  }catch(e){
+    state.chat.push({role:"ai",text:"معلش يا "+studentFirstName()+"، ما قدرتش أرد دلوقتي. دوس «جرّب تاني» تحت."});
+    save();renderChat();
+    var rb=document.createElement("button");rb.className="btn primary";rb.type="button";rb.textContent="جرّب تاني";
+    rb.onclick=function(){state.chat.pop();state.chat.pop();save();sendChat(lastChatText);};
+    box.appendChild(rb);box.scrollTop=box.scrollHeight;
+    chatBusy=false;document.getElementById("chatSendBtn").disabled=false;return;
+  }
+  chatBusy=false;document.getElementById("chatSendBtn").disabled=false;renderChat();
+}
+function clearChat(){state.chat=[];save();renderChat();}
 function saveExplanationNote(){
   if(!lastExplanation)return toast("لا شرح لحفظه");
   var sid=ensureDraftSubject();
@@ -1520,10 +1629,11 @@ function renderAuthUser(){
   var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||"";
   var email=(authUser&&authUser.email)||"";
   if(chip)chip.classList.toggle("show",!!authUser);
-  if(who)who.textContent=name||email;
+  if(who)who.textContent=firstNameOf(name)||email;
   var an=document.getElementById("accountName"),ae=document.getElementById("accountEmail");
   if(an)an.textContent=name||"طالب";
   if(ae)ae.textContent=email||"—";
+  if(typeof renderChat==="function")renderChat();
 }
 function enterApp(user){
   authUser=user;
