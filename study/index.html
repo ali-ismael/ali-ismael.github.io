@@ -48,6 +48,16 @@ html[data-theme="dark"] .opt.correct{background:#123324;color:#bbf7d0}html[data-
 body.focus header nav,body.focus header .themeBtn{display:none}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:start}
 .toast{position:fixed;bottom:18px;inset-inline-start:18px;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90vw}
+
+.aiChoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-top:12px}
+.aiChoice .btn{height:auto;min-height:76px;flex-direction:column;align-items:flex-start;text-align:start;padding:14px;border-radius:14px;white-space:normal}
+.aiChoice .btn small{font-weight:400;opacity:.85}
+.badge.important{background:#fef3c7;color:#92400e;border-color:#fde68a}
+html[data-theme="dark"] .badge.important{background:#3a2a08;color:#fcd34d}
+.qitem.important{border-color:var(--warn);box-shadow:inset 4px 0 0 var(--warn)}
+.aiText{white-space:normal;line-height:1.9;overflow-wrap:anywhere}
+.aiText h3,.aiText h4{margin:.8em 0 .3em}
+.aiStatus{min-height:1.6em}
 @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.view{display:none!important}#view-report.active,#view-library.active{display:block!important}.card,.qitem{box-shadow:none;break-inside:avoid}}
 
 /* ===== Responsive layer: phone / tablet / laptop / desktop (2026-12-22) =====
@@ -185,6 +195,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ بجانب مصدره الأصلي، مع إمكانية الطباعة والتنزيل.</p></div>
+    <div class="card"><h3>🤖 ذكاء اصطناعي (Gemini)</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — بمفتاحك المجاني الخاص.</p></div>
     <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
@@ -220,6 +231,21 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <details><summary>النص المستخرج الخام (للمراجعة)</summary><textarea id="rawText" rows="8" readonly></textarea></details>
   </div>
 
+  <div class="card" id="aiCard" style="display:none"><h3>🤖 عايز البرنامج يعمل إيه بالملفات دي؟</h3>
+    <p class="muted" id="aiFilesInfo"></p>
+    <label>لو عايز شرح جزء معيّن، اكتبه هنا (اختياري)</label>
+    <input id="aiTopic" placeholder="مثال: اشرح قانون نيوتن الثاني / صفحة المعادلات">
+    <div class="aiChoice">
+      <button class="btn" data-ai-btn onclick="runAiMode('explain')">📖 اشرح لي جزء معيّن<small>شرح بسيط بالعربي مع أمثلة من الصور/الملف</small></button>
+      <button class="btn primary" data-ai-btn onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>أسئلة اختيار من متعدد من الشرح، بالإجابة والتعليل</small></button>
+      <button class="btn" data-ai-btn onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
+      <button class="btn" data-ai-btn onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
+    </div>
+    <p class="small muted">أوضاع الذكاء الاصطناعي تحتاج مفتاح Gemini مجاني خاص بيك (يتحفظ على جهازك فقط). <button class="btn" style="min-height:36px;padding:4px 12px" onclick="go('account')">إضافة المفتاح</button></p>
+    <div class="aiStatus muted" id="aiStatus"></div>
+    <div id="aiResult"></div>
+  </div>
+
   <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
     <label>حفظ في مادة</label><select id="draftSubject"></select>
     <div id="draftsList"><p class="muted">لا أسئلة مستخرجة بعد. ارفع ملفًا أو أضف سؤالًا يدويًا بالأسفل.</p></div>
@@ -250,8 +276,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div><label>المادة</label><select id="fSubject" onchange="renderLibrary()"></select></div>
     <div><label>الموضوع</label><select id="fTopic" onchange="renderLibrary()"></select></div>
     <div><label>بحث</label><input id="fSearch" placeholder="ابحث في نص السؤال…" oninput="renderLibrary()"></div>
-    <div><label>الترتيب</label><select id="fSort" onchange="renderLibrary()"><option value="rep">الأكثر تكرارًا</option><option value="diff">الأصعب أولًا</option><option value="new">الأحدث</option></select></div>
+    <div><label>الترتيب</label><select id="fSort" onchange="renderLibrary()"><option value="rep">الأكثر تكرارًا</option><option value="diff">الأصعب أولًا</option><option value="new">الأحدث</option><option value="important">⭐ المهم أولًا</option></select></div>
   </div><div id="libStats" class="muted small"></div><div id="libraryList"></div></div>
+
+  <div class="card"><h3>📝 ملاحظات الشرح المحفوظة</h3><div id="notesList"></div></div>
 
   <div class="card"><h3>🗓️ خطة المراجعة (بالأولوية: التكرار + الصعوبة)</h3>
     <div class="row no-print"><button class="btn primary" onclick="generatePlan()">توليد / تحديث الخطة</button>
@@ -307,6 +335,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>الباقات</h3>
       <p><strong>مجانية محدودة:</strong> كل المزايا المحلية الحالية.</p>
       <p><strong>مدفوعة شهرية:</strong> <span class="badge">غير مفعّلة</span> لا يوجد دفع حقيقي في هذه النسخة؛ العرض للتوضيح فقط.</p>
+    </div>
+    <div class="card"><h3>🤖 مفتاح Gemini (الذكاء الاصطناعي)</h3>
+      <p class="small muted">مفتاحك المجاني الخاص لشرح الصور وحل الأسئلة وتوليدها. يتحفظ على جهازك فقط (localStorage) ولا يتبعت لأي مكان غير Google.</p>
+      <label>API Key</label><input id="geminiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
+      <div class="row"><button class="btn primary" onclick="saveGeminiKey()">حفظ المفتاح</button>
+      <button class="btn danger" onclick="clearGeminiKey()">مسح المفتاح</button></div>
+      <p class="small" id="geminiStatus"></p>
+      <p class="small muted">تجيبه مجانًا من: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio — API Keys</a><br>
+      1) افتح الرابط وسجّل بحساب Google. 2) اضغط Create API key. 3) انسخ المفتاح والصقه هنا واضغط حفظ.</p>
     </div>
     <div class="card"><h3>بياناتي</h3>
       <button class="btn" onclick="exportData()">⬇ تصدير JSON</button>
@@ -378,15 +415,40 @@ function repetitionCounts(questions){
     if(similarity(questions[i].text,questions[j].text)>=0.75){counts[i]++;counts[j]++;}
   return counts;
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc};}
+/* Parse a Gemini text response that should contain JSON (tolerant). */
+function parseGeminiJson(text){
+  var t=String(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  try{return JSON.parse(t);}catch(e){}
+  var starts=[t.indexOf("{"),t.indexOf("[")].filter(function(x){return x>=0;});
+  if(!starts.length)throw new Error("رد الذكاء الاصطناعي مش JSON صالح");
+  var start=Math.min.apply(null,starts),end=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));
+  if(end<=start)throw new Error("رد الذكاء الاصطناعي مش JSON صالح");
+  return JSON.parse(t.slice(start,end+1));
+}
+function normalizeAiQuestions(data,sourceName){
+  var arr=Array.isArray(data)?data:(data&&Array.isArray(data.questions)?data.questions:[]);
+  return arr.map(function(q){
+    var opts=(q.options||q.choices||[]).map(function(o){return String(o==null?"":o);});
+    while(opts.length<4)opts.push("");
+    var correct=q.correct;
+    if(typeof correct==="string")correct=LETTER_IDX[correct.trim()]!=null?LETTER_IDX[correct.trim()]:parseInt(correct,10);
+    if(correct==null||isNaN(correct)||correct<0||correct>3)correct=0;
+    var diff=["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium";
+    return{text:String(q.text||q.question||"").trim(),options:opts.slice(0,4),correct:correct,
+      topic:String(q.topic||"عام"),difficulty:diff,explanation:String(q.explanation||q.solution||""),
+      important:!!(q.important||q.isImportant),importantReason:String(q.importantReason||q.reason||""),
+      source:String(q.source||""),sourceName:sourceName||"ذكاء اصطناعي",page:q.page||null};
+  }).filter(function(q){return q.text&&q.options.some(Boolean);});
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar"};
-var drafts=[],exam=null,timerInt=null;
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[]};
+var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function save(){try{localStorage.setItem(LS.subjects,JSON.stringify(state.subjects));localStorage.setItem(LS.questions,JSON.stringify(state.questions));localStorage.setItem(LS.results,JSON.stringify(state.results));localStorage.setItem(LS.plan,JSON.stringify(state.plan));localStorage.setItem(LS.profile,JSON.stringify(state.profile));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
+function save(){try{localStorage.setItem(LS.subjects,JSON.stringify(state.subjects));localStorage.setItem(LS.questions,JSON.stringify(state.questions));localStorage.setItem(LS.results,JSON.stringify(state.results));localStorage.setItem(LS.plan,JSON.stringify(state.plan));localStorage.setItem(LS.profile,JSON.stringify(state.profile));localStorage.setItem(LS.notes,JSON.stringify(state.notes||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
 function demoSeed(){
   var sid="demo-math";
@@ -409,7 +471,7 @@ function demoSeed(){
 }
 function initState(){
   state.subjects=load(LS.subjects,[]);state.questions=load(LS.questions,[]);state.results=load(LS.results,[]);
-  state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.lang=localStorage.getItem(LS.lang)||"ar";
+  state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.notes=load(LS.notes,[]);state.lang=localStorage.getItem(LS.lang)||"ar";
   if(!localStorage.getItem(LS.seeded)){var d=demoSeed();state.subjects.push(d.subject);state.questions=state.questions.concat(d.questions);localStorage.setItem(LS.seeded,"1");save();}
   document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
 }
@@ -470,7 +532,7 @@ async function extractImage(file,progId){
   var res=await Tesseract.recognize(file,"ara+eng",{logger:function(m){if(m.status==="recognizing text")setProgress(progId,m.progress*100,file.name+" — OCR");}});
   return[{page:null,text:res.data.text}];
 }
-async function handleFiles(files){
+async function classicHandleFiles(files){
   var box=document.getElementById("fileProgress");
   for(var i=0;i<files.length;i++){var file=files[i],pid="fp-"+uid();
     box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');setProgress(pid,2,file.name+" — بدء المعالجة");
@@ -491,12 +553,213 @@ async function handleFiles(files){
     renderDrafts();
   }
 }
+
+function handleFiles(files){
+  pendingFiles=[...files];
+  if(!pendingFiles.length)return;
+  document.getElementById("aiCard").style.display="block";
+  document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+" ملف: "+pendingFiles.map(function(f){return f.name;}).join("، ");
+  document.getElementById("aiStatus").textContent="";
+  document.getElementById("aiResult").innerHTML="";
+  document.getElementById("aiCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function runClassic(){
+  if(!pendingFiles.length)return toast("ارفع ملفًا أولًا");
+  var files=pendingFiles;pendingFiles=[];
+  document.getElementById("aiCard").style.display="none";
+  await classicHandleFiles(files);
+}
+function geminiKey(){return (localStorage.getItem(LS.geminiKey)||"").trim();}
+function saveGeminiKey(){
+  var v=document.getElementById("geminiKey").value.trim();
+  if(!v)return toast("الصق المفتاح أولًا");
+  localStorage.setItem(LS.geminiKey,v);renderGeminiStatus();toast("حُفظ مفتاح Gemini على جهازك ✅");
+}
+function clearGeminiKey(){localStorage.removeItem(LS.geminiKey);document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
+function renderGeminiStatus(){
+  var el=document.getElementById("geminiStatus");if(!el)return;
+  el.textContent=geminiKey()?"✅ المفتاح محفوظ على هذا الجهاز — أوضاع الذكاء الاصطناعي جاهزة.":"⚠️ لسه ما فيش مفتاح — الاستخراج العادي شغال، والذكاء الاصطناعي يحتاج مفتاح.";
+  var inp=document.getElementById("geminiKey");if(inp&&document.activeElement!==inp)inp.value=geminiKey();
+}
+function fileToImagePart(file){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      var max=1600,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      var c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      var dataUrl=c.toDataURL("image/jpeg",0.85);
+      resolve({mimeType:"image/jpeg",data:dataUrl.split(",")[1],name:file.name});
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("تعذّرت قراءة الصورة "+file.name));};
+    img.src=url;
+  });
+}
+async function pdfPagesToImages(file,maxPages){
+  if(typeof pdfjsLib==="undefined")throw new Error("مكتبة pdf.js لم تُحمّل (لا اتصال؟)");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  var pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  var n=Math.min(pdf.numPages,maxPages||6);
+  for(var p=1;p<=n;p++){
+    var page=await pdf.getPage(p),vp=page.getViewport({scale:1.5});
+    var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+    await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    out.push({mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",0.82).split(",")[1],name:file.name+" ص"+p});
+  }
+  return out;
+}
+async function collectPendingContent(statusEl){
+  var texts=[],images=[],names=[];
+  for(var i=0;i<pendingFiles.length;i++){
+    var file=pendingFiles[i];names.push(file.name);
+    statusEl.textContent="⏳ بجهّز الملفات… ("+(i+1)+"/"+pendingFiles.length+") "+file.name;
+    if(/^image\//.test(file.type)){images.push(await fileToImagePart(file));}
+    else if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
+      var pid="ai-fp-"+uid(),box=document.getElementById("fileProgress");
+      box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');
+      var pages=await extractPdf(file,pid);
+      var txt=pages.map(function(p){return "[صفحة "+p.page+"]\n"+p.text;}).join("\n");
+      if(txt.replace(/\s/g,"").length<200){
+        statusEl.textContent="⏳ الـPDF ده صور — بحوّل صفحاته لصور عشان الذكاء الاصطناعي يشوفها…";
+        images=images.concat(await pdfPagesToImages(file,6));
+      }else texts.push("===== "+file.name+" =====\n"+txt);
+      document.getElementById("rawText").value+=("\n===== "+file.name+" =====\n"+txt);
+    }
+    else if(/\.txt$/i.test(file.name)){texts.push("===== "+file.name+" =====\n"+await file.text());}
+    else throw new Error("نوع ملف غير مدعوم: "+file.name);
+  }
+  return{text:texts.join("\n\n"),images:images.slice(0,8),names:names};
+}
+var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash"];
+async function callGemini(prompt,images,jsonMode){
+  var key=geminiKey();
+  if(!key)throw new Error("NO_KEY");
+  var parts=[{text:prompt}];
+  (images||[]).forEach(function(im){parts.push({inlineData:{mimeType:im.mimeType,data:im.data}});});
+  var body={contents:[{parts:parts}],generationConfig:{temperature:0.3}};
+  if(jsonMode)body.generationConfig.responseMimeType="application/json";
+  var lastErr=null;
+  for(var m=0;m<GEMINI_MODELS.length;m++){
+    var res;
+    try{
+      res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODELS[m]+":generateContent",
+        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+    }catch(e){throw new Error("مفيش اتصال بالإنترنت — وصّل النت وجرّب تاني.");}
+    if(res.ok){
+      var data=await res.json();
+      var cand=data&&data.candidates&&data.candidates[0];
+      var txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(x){return x.text||"";}).join(""):"";
+      if(!txt)throw new Error("الذكاء الاصطناعي رجّع رد فاضي — جرّب تاني أو بصورة أوضح.");
+      return txt;
+    }
+    var errText="";try{errText=await res.text();}catch(e){}
+    if(res.status===400||res.status===401||res.status===403)
+      throw new Error("المفتاح غلط أو مش مفعّل — راجعه من Google AI Studio والصقه تاني في الحساب والباقات.");
+    if(res.status===429)
+      throw new Error("وصلت لحد الاستخدام المجاني مؤقتًا (Quota) — استنى شوية وجرّب تاني.");
+    if(res.status===404){lastErr=new Error("الموديل غير متاح");continue;}
+    lastErr=new Error("خطأ من Gemini ("+res.status+") — جرّب تاني بعد شوية.");
+  }
+  throw lastErr||new Error("تعذّر الاتصال بـ Gemini.");
+}
+function chunkText(text,size){
+  var out=[];for(var i=0;i<text.length;i+=size)out.push(text.slice(i,i+size+500));
+  return out.length?out:[""];
+}
+function aiPrompt(mode,topic,contentText){
+  var base="أنت مدرّس عربي شاطر. المحتوى اللي جاي من صور شرح أو ملف طالب (نص مستخرج و/أو صور مرفقة). ";
+  if(mode==="explain"){
+    return base+"اشرح "+(topic?("الجزء ده تحديدًا: «"+topic+"»"):"أهم أفكار المحتوى")+
+    " شرحًا بسيطًا بالعربي (لهجة مصرية خفيفة مقبولة)، بأمثلة عملية، وخطوات مرتبة، وأخطاء شائعة، وفي الآخر ملخص سريع و3 أسئلة تحقق صغيرة بإجاباتها. لو الجزء المطلوب مش موجود في المحتوى قول كده صراحة واشرح أقرب جزء موجود.\n\nالمحتوى:\n"+contentText;
+  }
+  var schema='{"questions":[{"text":"نص السؤال","options":["أ","ب","ج","د"],"correct":0,"topic":"الموضوع","difficulty":"easy|medium|hard","explanation":"شرح الحل","important":true,"importantReason":"ليه مهم","page":null}]}';
+  if(mode==="generate"){
+    return base+"طلّع من الشرح ده 12 سؤال اختيار من متعدد (4 اختيارات، إجابة صحيحة واحدة) يقيسوا الفهم مش الحفظ بس، بمستويات صعوبة متنوعة، مع الإجابة الصحيحة (correct = رقم الاختيار من 0) وشرح الحل والموضوع. علّم important=true على الأسئلة الأهم للامتحان (حوالي الثلث). رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
+  }
+  return base+"الملف ده فيه أسئلة مش محلولة. استخرج كل سؤال زي ما هو، وحلّه: حدد الإجابة الصحيحة (correct = رقم الاختيار من 0؛ لو السؤال مش اختيار من متعدد حوّله لاختيار من متعدد بـ4 اختيارات معقولة)، واكتب شرح الحل خطوة بخطوة في explanation، والموضوع والصعوبة ورقم الصفحة لو معروف. بعد الحل، علّم important=true على الأسئلة المهمة (الأكثر احتمالًا في الامتحان/الأساسية/المتكررة — حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
+}
+function renderAiText(md){
+  var lines=String(md||"").split(/\n/),html="";
+  lines.forEach(function(l){
+    var t=l.trim();if(!t)return;
+    t=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
+    if(/^#{1,3}\s/.test(t))html+="<h3>"+t.replace(/^#{1,3}\s/,"")+"</h3>";
+    else if(/^[-•*]\s/.test(t))html+="<div>• "+t.replace(/^[-•*]\s/,"")+"</div>";
+    else html+="<p>"+t+"</p>";
+  });
+  return html;
+}
+async function runAiMode(mode){
+  if(aiBusy)return;
+  if(!pendingFiles.length)return toast("ارفع ملفًا أو صورًا أولًا");
+  if(!geminiKey()){toast("محتاج مفتاح Gemini المجاني أولًا");go("account");return;}
+  var statusEl=document.getElementById("aiStatus"),resultEl=document.getElementById("aiResult");
+  var topic=document.getElementById("aiTopic").value.trim();
+  aiBusy=true;
+  document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=true;});
+  resultEl.innerHTML="";
+  try{
+    var content=await collectPendingContent(statusEl);
+    var sourceName=content.names.join("، ");
+    if(mode==="explain"){
+      statusEl.textContent="🤖 الذكاء الاصطناعي بيشرح…";
+      var txt=await callGemini(aiPrompt(mode,topic,content.text.slice(0,60000)),content.images,false);
+      lastExplanation={title:topic||("شرح: "+sourceName),body:txt,sourceName:sourceName,date:Date.now()};
+      resultEl.innerHTML='<div class="qitem"><h3>📖 الشرح</h3><div class="aiText">'+renderAiText(txt)+'</div>'+
+        '<button class="btn primary" onclick="saveExplanationNote()">💾 حفظ الشرح في ملاحظات المادة</button></div>';
+      statusEl.textContent="✅ خلص الشرح";
+    }else{
+      statusEl.textContent=mode==="generate"?"🤖 بيطلّع أسئلة من الشرح…":"🤖 بيحل الأسئلة وبيطلّع المهم…";
+      var chunks=content.images.length?[content.text.slice(0,60000)]:chunkText(content.text,40000);
+      var all=[];
+      for(var c=0;c<chunks.length;c++){
+        if(chunks.length>1)statusEl.textContent="🤖 بيعالج الجزء "+(c+1)+" من "+chunks.length+"…";
+        var raw=await callGemini(aiPrompt(mode,topic,chunks[c]),c===0?content.images:[],true);
+        all=all.concat(normalizeAiQuestions(parseGeminiJson(raw),sourceName));
+      }
+      /* dedupe near-identical */
+      var uniq=[];
+      all.forEach(function(q){if(!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});
+      if(!uniq.length)throw new Error("ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.");
+      drafts=drafts.concat(uniq);renderDrafts();
+      var imp=uniq.filter(function(q){return q.important;}).length;
+      resultEl.innerHTML='<div class="qitem"><strong>✅ '+(mode==="generate"?"اتولّد ":"اتحلّ ")+uniq.length+" سؤالًا</strong>"+
+        (imp?' — منها <span class="badge important">⭐ '+imp+" مهم</span>":"")+
+        '<div class="muted small">راجعهم تحت في «مراجعة الأسئلة المستخرجة» وبعدين احفظهم في بنك المادة.</div></div>';
+      statusEl.textContent="✅ خلص — راجع الأسئلة تحت واحفظها";
+      document.getElementById("draftsList").scrollIntoView({behavior:"smooth"});
+    }
+  }catch(e){
+    statusEl.textContent="⚠️ "+(e&&e.message?e.message:e);
+    if(e&&e.message==="NO_KEY")go("account");
+  }finally{
+    aiBusy=false;
+    document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
+  }
+}
+function saveExplanationNote(){
+  if(!lastExplanation)return toast("لا شرح لحفظه");
+  var sid=document.getElementById("draftSubject").value||(state.subjects[0]&&state.subjects[0].id)||"";
+  state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,sourceName:lastExplanation.sourceName,date:Date.now()});
+  save();renderNotes();toast("اتحفظ الشرح في ملاحظات المادة ✅");
+}
+function renderNotes(){
+  var el=document.getElementById("notesList");if(!el)return;
+  el.innerHTML=(state.notes&&state.notes.length)?state.notes.map(function(n){
+    return'<div class="qitem"><strong>'+esc(n.title)+'</strong> <span class="badge">'+esc(subjectName(n.subjectId))+'</span> <span class="badge">'+new Date(n.date).toLocaleDateString("ar-EG")+'</span>'+
+    '<details><summary>عرض الشرح</summary><div class="aiText">'+renderAiText(n.body)+'</div></details>'+
+    '<button class="btn danger" onclick="deleteNote(\''+esc(n.id)+'\')">حذف</button></div>';
+  }).join(""):'<p class="muted">لا ملاحظات شرح بعد — ارفع صور شرح واختر «اشرح لي جزء معيّن».</p>';
+}
+function deleteNote(id){state.notes=state.notes.filter(function(n){return n.id!==id;});save();renderNotes();}
+
 function renderDrafts(){
   document.getElementById("draftCount").textContent=drafts.length;
   var el=document.getElementById("draftsList");
   if(!drafts.length){el.innerHTML='<p class="muted">لا أسئلة مستخرجة بعد.</p>';return;}
   el.innerHTML=drafts.map(function(d,i){
-    return'<div class="qitem"><label>السؤال '+(i+1)+(d.page?" — صفحة "+d.page:"")+(d.sourceName?" — "+esc(d.sourceName):"")+'</label>'+
+    return'<div class="qitem'+(d.important?' important':'')+'"><label>السؤال '+(i+1)+(d.important?' <span class="badge important">⭐ مهم</span>':'')+(d.page?" — صفحة "+d.page:"")+(d.sourceName?" — "+esc(d.sourceName):"")+'</label>'+
     '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(d.text)+"</textarea>"+
     d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="اختيار '+"أبجد"[j]+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join("")+
     '<div class="row"><div><label>الصحيحة</label><select onchange="drafts['+i+'].correct=+this.value">'+
@@ -504,6 +767,9 @@ function renderDrafts(){
     '<div><label>الموضوع</label><input value="'+esc(d.topic)+'" onchange="drafts['+i+'].topic=this.value"></div>'+
     '<div><label>الصعوبة</label><select onchange="drafts['+i+'].difficulty=this.value">'+
       ["easy","medium","hard"].map(function(x){return'<option value="'+x+'"'+(d.difficulty===x?" selected":"")+">"+diffLabel(x)+"</option>";}).join("")+"</select></div>"+
+    '<label><input type="checkbox" style="width:auto" '+(d.important?'checked':'')+' onchange="drafts['+i+'].important=this.checked;renderDrafts()"> ⭐ سؤال مهم</label>'+
+    (d.importantReason?'<div class="small muted">ليه مهم: '+esc(d.importantReason)+'</div>':'')+
+    '<label>الشرح / الحل</label><textarea rows="2" onchange="drafts['+i+'].explanation=this.value">'+esc(d.explanation||"")+'</textarea>'+
     '<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">حذف</button></div></div>';
   }).join("");
 }
@@ -511,7 +777,7 @@ function saveDrafts(){
   var sid=document.getElementById("draftSubject").value;
   if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
   if(!drafts.length)return toast("لا أسئلة للمراجعة");
-  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,options:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,options:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",important:!!d.important,importantReason:d.importantReason||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
   toast("حُفظ "+drafts.length+" سؤالًا في البنك ✅");drafts=[];save();renderAll();
 }
 function addManual(){
@@ -532,11 +798,11 @@ function renderLibrary(){
   var items=state.questions.map(function(x,i){return{q:x,rep:counts[i]};})
     .filter(function(it){return(fs==="all"||it.q.subjectId===fs)&&(ft==="all"||(it.q.topic||"عام")===ft)&&(!q||it.q.text.includes(q));});
   var dw={hard:3,medium:2,easy:1};
-  items.sort(function(a,b){return sort==="diff"?dw[b.q.difficulty]-dw[a.q.difficulty]:sort==="new"?b.q.created-a.q.created:(b.rep-a.rep)||(dw[b.q.difficulty]-dw[a.q.difficulty]);});
+  items.sort(function(a,b){return sort==="important"?((b.q.important?1:0)-(a.q.important?1:0))||(b.rep-a.rep):sort==="diff"?dw[b.q.difficulty]-dw[a.q.difficulty]:sort==="new"?b.q.created-a.q.created:(b.rep-a.rep)||(dw[b.q.difficulty]-dw[a.q.difficulty]);});
   var repeated=items.filter(function(it){return it.rep>1;}).length;
   document.getElementById("libStats").textContent="عرض "+items.length+" من "+state.questions.length+" سؤالًا • منها "+repeated+" مكررة/متشابهة عبر الرفعات";
   document.getElementById("libraryList").innerHTML=items.length?items.map(function(it){var x=it.q;
-    return'<div class="qitem"><strong>'+esc(x.text)+'</strong> '+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
+    return'<div class="qitem'+(x.important?' important':'')+'"><strong>'+esc(x.text)+'</strong> '+(x.important?'<span class="badge important">⭐ مهم</span> ':'')+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
     ' <span class="badge '+esc(x.difficulty)+'">'+diffLabel(x.difficulty)+'</span> <span class="badge">'+esc(subjectName(x.subjectId))+'</span> <span class="badge">'+esc(x.topic||"عام")+"</span>"+
     '<div class="small muted">الإجابة: '+"أبجد"[x.correct]+" — "+esc(x.options[x.correct]||"")+(x.sourceName?" • المصدر: "+esc(x.sourceName)+(x.page?" ص"+x.page:""):"")+"</div>"+
     '<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">حذف</button></div>';
@@ -546,10 +812,10 @@ function renderLibrary(){
 function deleteQuestion(id){state.questions=state.questions.filter(function(q){return q.id!==id;});save();renderAll();}
 function generatePlan(){
   var counts=repetitionCounts(state.questions),dw={hard:3,medium:2,easy:1};
-  var ranked=state.questions.map(function(q,i){return{q:q,score:counts[i]*2+dw[q.difficulty],rep:counts[i]};})
+  var ranked=state.questions.map(function(q,i){return{q:q,score:counts[i]*2+dw[q.difficulty]+(q.important?5:0),rep:counts[i]};})
     .sort(function(a,b){return b.score-a.score;}).slice(0,30);
   state.plan=ranked.map(function(it,i){return{id:uid(),questionId:it.q.id,done:false,
-    text:"اليوم "+(Math.floor(i/6)+1)+": راجع «"+(it.q.topic||"عام")+"» — "+it.q.text+" (تكرار ×"+it.rep+"، "+diffLabel(it.q.difficulty)+")"};});
+    text:"اليوم "+(Math.floor(i/6)+1)+": "+(it.q.important?"⭐ مهم — ":"")+"راجع «"+(it.q.topic||"عام")+"» — "+it.q.text+" (تكرار ×"+it.rep+"، "+diffLabel(it.q.difficulty)+")"};});
   save();renderPlan();toast(state.plan.length?"وُلّدت خطة من "+state.plan.length+" بندًا ✅":"البنك فارغ — ارفع أسئلة أولًا");
 }
 function renderPlan(){
@@ -654,10 +920,10 @@ function toggleLang(){setLang(state.lang==="ar"?"en":"ar");}
 function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;localStorage.setItem(LS.theme,t);}
 function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();toast("حُفظ الملف المحلي ✅");}
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes},null,2),"application/json");}
 function clearData(){if(!confirm("مسح كل البيانات المحلية نهائيًا؟"))return;
   Object.values(LS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
-function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();
+function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();renderNotes();renderGeminiStatus();
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=state.profile.name||"";}
 
 if(typeof document!=="undefined"){
@@ -674,7 +940,7 @@ if(typeof document!=="undefined"){
       var f=ev.target.files[0];if(!f)return;
       try{var d=JSON.parse(await f.text());
         if(!Array.isArray(d.subjects)||!Array.isArray(d.questions))throw new Error("صيغة غير صالحة");
-        state.subjects=d.subjects;state.questions=d.questions;state.results=d.results||[];state.plan=d.plan||[];state.profile=d.profile||{name:""};
+        state.subjects=d.subjects;state.questions=d.questions;state.results=d.results||[];state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
         localStorage.setItem(LS.seeded,"1");save();renderAll();toast("استُوردت البيانات ✅");
       }catch(e){toast("فشل الاستيراد: "+e.message);}
       ev.target.value="";
