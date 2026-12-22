@@ -58,6 +58,12 @@ html[data-theme="dark"] .badge.important{background:#3a2a08;color:#fcd34d}
 .aiText{white-space:normal;line-height:1.9;overflow-wrap:anywhere}
 .aiText h3,.aiText h4{margin:.8em 0 .3em}
 .aiStatus{min-height:1.6em}
+.optList{margin:8px 0}.optList .opt{cursor:default}
+.opt .mark{font-weight:900}
+.why{background:var(--surface2);border-radius:12px;padding:10px 12px;margin:8px 0}
+.badge.tf{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+html[data-theme="dark"] .badge.tf{background:#232a4d;color:#c7d2fe}
+.empty{text-align:center;padding:18px 10px}.empty .btn{margin-top:8px}
 @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.view{display:none!important}#view-report.active,#view-library.active{display:block!important}.card,.qitem{box-shadow:none;break-inside:avoid}}
 
 /* ===== Responsive layer: phone / tablet / laptop / desktop (2026-12-22) =====
@@ -187,20 +193,20 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <h1 data-i18n="heroTitle">حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة</h1>
     <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
     <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
-    <button class="btn" onclick="go('exam')">جرّب الامتحان التجريبي</button>
+    <button class="btn" onclick="go('dashboard')">لوحة التحكم</button>
   </div>
   <div class="grid">
     <div class="card"><h3>📄 استخراج من PDF</h3><p class="muted">قراءة نص PDF صفحة بصفحة داخل المتصفح (pdf.js) وتحويل الأسئلة المرقّمة والاختيارات إلى بنك أسئلة قابل للتحرير.</p></div>
     <div class="card"><h3>🖼️ OCR للصور</h3><p class="muted">تعرف ضوئي على النص العربي والإنجليزي في صور الامتحانات (Tesseract.js) مع شريط تقدم لكل ملف.</p></div>
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
-    <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ بجانب مصدره الأصلي، مع إمكانية الطباعة والتنزيل.</p></div>
+    <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
     <div class="card"><h3>🤖 ذكاء اصطناعي (Gemini)</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — الذكاء الاصطناعي متصل جاهز، من غير أي مفتاح.</p></div>
     <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
   <div class="grid">
-    <div class="card"><h3>مجانية محدودة</h3><p class="stat">0</p><ul><li>مادة تجريبية + بنك أسئلة محلي</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
+    <div class="card"><h3>مجانية محدودة</h3><p class="stat">0</p><ul><li>بنك أسئلة محلي خاص بيك</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
     <div class="card"><h3>مدفوعة شهرية <span class="badge">قريبًا — عرض محلي فقط</span></h3><p class="stat">—</p><ul><li>مزامنة سحابية بين الأجهزة (غير مفعّلة حاليًا)</li><li>حدود رفع أعلى وتحليل أعمق</li><li>دفع حقيقي غير متاح في هذه النسخة المحلية</li></ul><button class="btn" onclick="go('account')">عرض التفاصيل</button></div>
   </div>
 </section>
@@ -237,7 +243,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <input id="aiTopic" placeholder="مثال: اشرح قانون نيوتن الثاني / صفحة المعادلات">
     <div class="aiChoice">
       <button class="btn" data-ai-btn onclick="runAiMode('explain')">📖 اشرح لي جزء معيّن<small>شرح بسيط بالعربي مع أمثلة من الصور/الملف</small></button>
-      <button class="btn primary" data-ai-btn onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>أسئلة اختيار من متعدد من الشرح، بالإجابة والتعليل</small></button>
+      <button class="btn primary" data-ai-btn onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>اختيارات وصح وغلط من الشرح، بالإجابة وسببها</small></button>
       <button class="btn" data-ai-btn onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
       <button class="btn" data-ai-btn onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
     </div>
@@ -254,8 +260,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
   <div class="card"><h3>إضافة سؤال يدويًا</h3>
     <label>المادة</label><select id="mSubject"></select>
+    <label>نوع السؤال</label><select id="mType" onchange="toggleManualType()"><option value="mcq">اختيار من متعدد</option><option value="truefalse">صح وغلط</option></select>
     <label>نص السؤال</label><textarea id="mText" rows="2" placeholder="ما ناتج…؟"></textarea>
-    <div class="grid" style="margin:0">
+    <div class="grid" id="mOpts" style="margin:0">
       <div><label>الاختيار أ</label><input id="mOpt0"></div><div><label>الاختيار ب</label><input id="mOpt1"></div>
       <div><label>الاختيار ج</label><input id="mOpt2"></div><div><label>الاختيار د</label><input id="mOpt3"></div>
     </div>
@@ -374,8 +381,12 @@ function parseQuestions(text,sourceName){
     if(/مفتاح|الإجابات|الاجابات/.test(l)){var m,re=/(\d+)\s*[-–:]\s*([أبجدABCDabcd])/g;while((m=re.exec(l))){keyMap[m[1]]=LETTER_IDX[m[2]];}}
   });
   function push(){if(cur&&cur.text){if(cur.number!=null&&keyMap[cur.number]!=null&&cur.correct==null)cur.correct=keyMap[cur.number];
-    while(cur.options.length<4)cur.options.push("");
-    cur.options=cur.options.slice(0,4);if(cur.correct==null)cur.correct=0;
+    var tfHint=/صح\s*(أم|او|و|\/)\s*(غلط|خطأ)|\(\s*صح\s*\)|true\s*\/\s*false/i.test(cur.text)||
+      (cur.options.filter(Boolean).length===2&&/^(صح|true)$/i.test(cur.options[0]||"")&&/^(غلط|خطأ|false)$/i.test(cur.options[1]||""));
+    if(tfHint&&cur.options.filter(Boolean).length<=2){cur.type="truefalse";cur.options=["صح","غلط"];
+      if(cur.correct==null||cur.correct>1)cur.correct=0;}
+    else{cur.type="mcq";while(cur.options.length<4)cur.options.push("");
+    cur.options=cur.options.slice(0,4);if(cur.correct==null)cur.correct=0;}
     cur.source=cur._src.join("\n");delete cur._src;out.push(cur);}cur=null;}
   function start(num,qtext,line){push();cur={number:num,text:qtext.trim(),options:[],correct:null,topic:topic,difficulty:"medium",explanation:"",sourceName:sourceName||"",_src:[line]};}
   var optRe=/^\(?\s*([أبجدABCDabcd])\s*[\)\.\-:]\s*(.+)$/;
@@ -385,6 +396,7 @@ function parseQuestions(text,sourceName){
     if(/مفتاح الإجابة|مفتاح الاجابة/.test(line))return;
     if((m=line.match(/^(?:الموضوع|الدرس|الوحدة)\s*[:：]\s*(.+)$/))){topic=m[1].trim();return;}
     if((m=line.match(/^(?:الإجابة الصحيحة|الإجابة|الاجابة|الحل)\s*[:：]?\s*\(?([أبجدABCDabcd])\)?\s*$/))){if(cur){cur.correct=LETTER_IDX[m[1]];cur._src.push(line);}return;}
+    if((m=line.match(/^(?:الإجابة الصحيحة|الإجابة|الاجابة|الحل)\s*[:：]?\s*(صح|غلط|خطأ)\s*$/))){if(cur){cur.type="truefalse";cur.options=["صح","غلط"];cur.correct=m[1]==="صح"?0:1;cur._src.push(line);}return;}
     if((m=line.match(/^(?:الشرح|التعليل|التفسير)\s*[:：]\s*(.+)$/))){if(cur){cur.explanation=m[1].trim();cur._src.push(line);}return;}
     if((m=line.match(/^(?:س\s*)?(\d{1,3})\s*[\.\)\-:]\s*(.+)$/))&&!/^\d+\s*[-–]\s*[أبجدABCD]\s*$/.test(line)){
       var rest=m[2];
@@ -425,22 +437,45 @@ function parseGeminiJson(text){
   if(end<=start)throw new Error("رد الذكاء الاصطناعي مش JSON صالح");
   return JSON.parse(t.slice(start,end+1));
 }
+function isTrueFalseType(t){return /truefalse|true_false|true\/false|صح.*غلط|صح.*خطأ/i.test(String(t||""));}
 function normalizeAiQuestions(data,sourceName){
   var arr=Array.isArray(data)?data:(data&&Array.isArray(data.questions)?data.questions:[]);
   return arr.map(function(q){
-    var opts=(q.options||q.choices||[]).map(function(o){return String(o==null?"":o);});
-    while(opts.length<4)opts.push("");
-    var correct=q.correct;
-    if(typeof correct==="string")correct=LETTER_IDX[correct.trim()]!=null?LETTER_IDX[correct.trim()]:parseInt(correct,10);
-    if(correct==null||isNaN(correct)||correct<0||correct>3)correct=0;
+    var rawOpts=(q.options||q.choices||[]).map(function(o){return String(o==null?"":o).trim();}).filter(Boolean);
+    var tf=isTrueFalseType(q.type)||isTrueFalseType(q.kind)||
+      (rawOpts.length===2&&/^(صح|صواب|true)$/i.test(rawOpts[0])&&/^(غلط|خطأ|false)$/i.test(rawOpts[1]));
+    var opts,correct=q.correct;
+    if(tf){
+      opts=["صح","غلط"];
+      if(typeof correct==="boolean")correct=correct?0:1;
+      else if(typeof correct==="string"){var c=correct.trim();
+        if(/^(صح|صواب|true)$/i.test(c))correct=0;
+        else if(/^(غلط|خطأ|false)$/i.test(c))correct=1;
+        else correct=LETTER_IDX[c]!=null?LETTER_IDX[c]:parseInt(c,10);}
+      if(correct==null||isNaN(correct)||correct<0||correct>1)correct=0;
+    }else{
+      opts=rawOpts.slice(0,4);while(opts.length<4)opts.push("");
+      if(typeof correct==="string")correct=LETTER_IDX[correct.trim()]!=null?LETTER_IDX[correct.trim()]:parseInt(correct,10);
+      if(correct==null||isNaN(correct)||correct<0||correct>3)correct=0;
+    }
     var diff=["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium";
-    return{text:String(q.text||q.question||"").trim(),options:opts.slice(0,4),correct:correct,
-      topic:String(q.topic||"عام"),difficulty:diff,explanation:String(q.explanation||q.solution||""),
+    return{text:String(q.text||q.question||"").trim(),type:tf?"truefalse":"mcq",options:opts,correct:correct,
+      topic:String(q.topic||"عام"),difficulty:diff,
+      explanation:String(q.explanation||q.whyCorrect||q.whyWrong||q.solution||""),
       important:!!(q.important||q.isImportant),importantReason:String(q.importantReason||q.reason||""),
-      source:String(q.source||""),sourceName:sourceName||"ذكاء اصطناعي",page:q.page||null};
-  }).filter(function(q){return q.text&&q.options.some(Boolean);});
+      source:String(q.source||""),sourceName:sourceName||"",page:q.page||null};
+  }).filter(function(q){return q.text&&(q.type==="truefalse"||q.options.some(Boolean));});
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions};}
+function answerLabel(q,idx){
+  if(!q||idx==null)return"";
+  if(q.type==="truefalse")return idx===0?"صح":"غلط";
+  return "أبجد"[idx]||"";
+}
+function whyLabel(q){
+  if(q&&q.type==="truefalse")return q.correct===1?"ليه غلط؟":"ليه صح؟";
+  return "ليه دي الإجابة الصح؟";
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
@@ -450,29 +485,19 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function save(){try{localStorage.setItem(LS.subjects,JSON.stringify(state.subjects));localStorage.setItem(LS.questions,JSON.stringify(state.questions));localStorage.setItem(LS.results,JSON.stringify(state.results));localStorage.setItem(LS.plan,JSON.stringify(state.plan));localStorage.setItem(LS.profile,JSON.stringify(state.profile));localStorage.setItem(LS.notes,JSON.stringify(state.notes||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
-function demoSeed(){
-  var sid="demo-math";
-  var qs=[
-   ["ما ناتج 7 × 8؟",["54","56","64","48"],1,"الضرب","easy","7×8=56.","مصدر تجريبي: جدول الضرب"],
-   ["إذا كان س + 5 = 12 فما قيمة س؟",["5","6","7","17"],2,"المعادلات","easy","س=12−5=7.","مصدر تجريبي: معادلات خطية"],
-   ["ما مساحة مربع طول ضلعه 9 سم؟",["18 سم²","36 سم²","81 سم²","90 سم²"],2,"الهندسة","easy","المساحة=الضلع²=81.","مصدر تجريبي: مساحات"],
-   ["ما قيمة 15% من 200؟",["15","20","30","45"],2,"النسب المئوية","medium","200×0.15=30.","مصدر تجريبي: النسب"],
-   ["حل المعادلة: 2س − 4 = 10",["س=3","س=5","س=7","س=14"],2,"المعادلات","medium","2س=14 إذن س=7.","مصدر تجريبي: معادلات خطية"],
-   ["ما محيط دائرة نصف قطرها 7 سم؟ (ط≈22/7)",["22 سم","44 سم","77 سم","154 سم"],1,"الهندسة","medium","المحيط=2×ط×نق=44.","مصدر تجريبي: الدائرة"],
-   ["إذا كانت النسبة بين عددين 3:5 ومجموعهما 40 فما العدد الأكبر؟",["15","20","25","30"],2,"النسب والتناسب","medium","الأجزاء 8، قيمة الجزء 5، الأكبر 25.","مصدر تجريبي: التناسب"],
-   ["ما الجذر التربيعي للعدد 144؟",["11","12","14","16"],1,"الجذور","easy","12²=144.","مصدر تجريبي: الجذور"],
-   ["متتالية: 2، 5، 8، 11، … ما الحد التالي؟",["13","14","15","16"],1,"المتتاليات","medium","الفرق الثابت 3، التالي 14.","مصدر تجريبي: متتاليات حسابية"],
-   ["إذا كان أ=3 وب=4 فما قيمة أ²+ب²؟",["7","12","25","49"],2,"الجبر","medium","9+16=25.","مصدر تجريبي: التعويض"],
-   ["زاويتان متكاملتان إحداهما 65° فما الأخرى؟",["25°","90°","115°","125°"],2,"الهندسة","hard","180−65=115.","مصدر تجريبي: الزوايا"],
-   ["قطار سرعته 60 كم/س قطع 180 كم، كم ساعة استغرق؟",["2","2.5","3","4"],2,"السرعة والمسافة","hard","الزمن=المسافة÷السرعة=3 ساعات.","مصدر تجريبي: الحركة"]
-  ];
-  return {subject:{id:sid,name:"رياضيات — تجريبي",demo:true,created:Date.now()},
-    questions:qs.map(function(q,i){return{id:"demo-q"+(i+1),subjectId:sid,text:q[0],options:q[1],correct:q[2],topic:q[3],difficulty:q[4],explanation:q[5],source:q[6],sourceName:"بيانات تجريبية",page:null,demo:true,created:Date.now()};})};
-}
 function initState(){
   state.subjects=load(LS.subjects,[]);state.questions=load(LS.questions,[]);state.results=load(LS.results,[]);
   state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.notes=load(LS.notes,[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  if(!localStorage.getItem(LS.seeded)){var d=demoSeed();state.subjects.push(d.subject);state.questions=state.questions.concat(d.questions);localStorage.setItem(LS.seeded,"1");save();}
+  /* إزالة أي محتوى تجريبي قديم من أجهزة المستخدمين — من غير لمس بياناتهم */
+  var demoSubjectIds=state.subjects.filter(function(x){return x.demo||x.id==="demo-math"||/تجريبي/.test(x.name||"");}).map(function(x){return x.id;});
+  var before=state.subjects.length+state.questions.length;
+  state.subjects=state.subjects.filter(function(x){return demoSubjectIds.indexOf(x.id)<0;});
+  state.questions=state.questions.filter(function(q){return !q.demo&&!/^demo-q/.test(q.id||"")&&demoSubjectIds.indexOf(q.subjectId)<0;});
+  var liveQ={};state.questions.forEach(function(q){liveQ[q.id]=1;});
+  state.plan=state.plan.filter(function(pl){return !pl.questionId||liveQ[pl.questionId];});
+  state.results=state.results.filter(function(r){return demoSubjectIds.indexOf(r.subjectId)<0;});
+  localStorage.removeItem(LS.seeded);
+  if(before!==state.subjects.length+state.questions.length)save();
   document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
 }
 function subjectName(id){var s=state.subjects.find(function(x){return x.id===id;});return s?s.name:"—";}
@@ -483,7 +508,7 @@ function go(view){
   window.scrollTo({top:0,behavior:"smooth"});renderAll();
 }
 function fillSubjectSelects(){
-  var opts=state.subjects.map(function(s){return'<option value="'+esc(s.id)+'">'+esc(s.name)+(s.demo?" (تجريبي)":"")+"</option>";}).join("");
+  var opts=state.subjects.map(function(s){return'<option value="'+esc(s.id)+'">'+esc(s.name)+"</option>";}).join("");
   ["draftSubject","mSubject","eSubject"].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML=opts||'<option value="">— أضف مادة أولًا —</option>';});
   var f=document.getElementById("fSubject");if(f){var cur=f.value;f.innerHTML='<option value="all">كل المواد</option>'+opts;f.value=cur||"all";}
   var topics=[...new Set(state.questions.map(function(q){return q.topic||"عام";}))];
@@ -499,14 +524,14 @@ function renderDashboard(){
     var qs=state.questions.filter(function(q){return q.subjectId===s.id;});
     var sr=r.filter(function(x){return x.subjectId===s.id;});
     var prog=sr.length?Math.round(sr.reduce(function(a,x){return a+x.score;},0)/sr.length):0;
-    return'<div class="qitem"><div class="row"><strong>'+esc(s.name)+"</strong>"+(s.demo?'<span class="badge">تجريبي — قابل للحذف</span>':"")+
+    return'<div class="qitem"><div class="row"><strong>'+esc(s.name)+"</strong>"+
       '<span class="badge">'+qs.length+' سؤال</span><span class="badge">'+sr.length+' امتحان</span>'+
       '<button class="btn danger" onclick="deleteSubject(\''+esc(s.id)+'\')">حذف المادة</button></div>'+
       '<div class="small muted">تقدّم المادة (متوسط نتائجها): '+prog+'%</div><div class="progress"><i style="width:'+prog+'%"></i></div></div>';
-  }).join(""):'<p class="muted">لا مواد بعد.</p>';
+  }).join(""):'<div class="empty"><p class="muted">لا مواد بعد — أضف أول مادة من فوق، وبعدين ارفع صور الشرح أو ملف الأسئلة.</p><button class="btn primary" onclick="go(\'upload\')">⬆ ارفع ملفك الأول</button></div>';
   document.getElementById("recentResults").innerHTML=r.length?"<table><tr><th>المادة</th><th>النتيجة</th><th>التاريخ</th></tr>"+
     r.slice(-8).reverse().map(function(x){return"<tr><td>"+esc(subjectName(x.subjectId))+"</td><td><strong>"+x.score+"%</strong> ("+x.correct+"/"+x.total+")</td><td>"+new Date(x.date).toLocaleString("ar-EG")+"</td></tr>";}).join("")+"</table>"
-    :'<p class="muted">لا نتائج بعد — جرّب الامتحان التجريبي.</p>';
+    :'<p class="muted">لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.</p>';
 }
 function addSubject(){var v=document.getElementById("newSubject").value.trim();if(!v)return toast("اكتب اسم المادة أولًا");
   state.subjects.push({id:uid(),name:v,created:Date.now()});document.getElementById("newSubject").value="";save();renderAll();toast("أُضيفت المادة ✅");}
@@ -523,19 +548,19 @@ async function extractPdf(file,progId){
   for(var p=1;p<=pdf.numPages;p++){
     var page=await pdf.getPage(p),tc=await page.getTextContent(),lastY=null,txt="";
     tc.items.forEach(function(it){if(lastY!==null&&Math.abs(it.transform[5]-lastY)>2)txt+="\n";txt+=it.str+" ";lastY=it.transform[5];});
-    pages.push({page:p,text:txt});setProgress(progId,p/pdf.numPages*100,file.name+" — صفحة "+p+"/"+pdf.numPages);
+    pages.push({page:p,text:txt});setProgress(progId,p/pdf.numPages*100,"قراءة صفحة "+p+"/"+pdf.numPages);
   }
   return pages;
 }
 async function extractImage(file,progId){
   if(typeof Tesseract==="undefined")throw new Error("مكتبة OCR لم تُحمّل (لا اتصال؟) — أضف الأسئلة يدويًا أو أعد المحاولة.");
-  var res=await Tesseract.recognize(file,"ara+eng",{logger:function(m){if(m.status==="recognizing text")setProgress(progId,m.progress*100,file.name+" — OCR");}});
+  var res=await Tesseract.recognize(file,"ara+eng",{logger:function(m){if(m.status==="recognizing text")setProgress(progId,m.progress*100,"قراءة النص من الصورة");}});
   return[{page:null,text:res.data.text}];
 }
 async function classicHandleFiles(files){
   var box=document.getElementById("fileProgress");
   for(var i=0;i<files.length;i++){var file=files[i],pid="fp-"+uid();
-    box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');setProgress(pid,2,file.name+" — بدء المعالجة");
+    box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');setProgress(pid,2,"بدء المعالجة");
     try{
       var pages;
       if(/\.pdf$/i.test(file.name)||file.type==="application/pdf")pages=await extractPdf(file,pid);
@@ -543,13 +568,13 @@ async function classicHandleFiles(files){
       else if(/\.txt$/i.test(file.name))pages=[{page:null,text:await file.text()}];
       else throw new Error("نوع ملف غير مدعوم");
       var raw=pages.map(function(p){return p.text;}).join("\n");
-      document.getElementById("rawText").value+=("\n===== "+file.name+" =====\n"+raw);
+      document.getElementById("rawText").value+=("\n"+raw);
       var found=[];
       pages.forEach(function(p){parseQuestions(p.text,file.name).forEach(function(q){q.page=p.page;found.push(q);});});
       if(!found.length&&raw.trim().length>20){found=parseQuestions(raw,file.name);}
-      if(!found.length){setProgress(pid,100,file.name+" — لم يُعثر على أسئلة (PDF ممسوح؟ ارفع صفحاته كصور لـ OCR)");}
-      else{drafts=drafts.concat(found);setProgress(pid,100,file.name+" — استُخرج "+found.length+" سؤالًا للمراجعة ✅");}
-    }catch(e){setProgress(pid,100,file.name+" — ⚠️ "+(e&&e.message?e.message:e));}
+      if(!found.length){setProgress(pid,100,"لم يُعثر على أسئلة — جرّب وضع الذكاء الاصطناعي أو ارفع صور أوضح");}
+      else{drafts=drafts.concat(found);setProgress(pid,100,"استُخرج "+found.length+" سؤالًا للمراجعة ✅");}
+    }catch(e){setProgress(pid,100,"⚠️ "+(e&&e.message?e.message:e));}
     renderDrafts();
   }
 }
@@ -558,7 +583,7 @@ function handleFiles(files){
   pendingFiles=[...files];
   if(!pendingFiles.length)return;
   document.getElementById("aiCard").style.display="block";
-  document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+" ملف: "+pendingFiles.map(function(f){return f.name;}).join("، ");
+  document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+(pendingFiles.length===1?" ملف":" ملفات")+" — اختار عايز البرنامج يعمل إيه:";
   document.getElementById("aiStatus").textContent="";
   document.getElementById("aiResult").innerHTML="";
   document.getElementById("aiCard").scrollIntoView({behavior:"smooth",block:"start"});
@@ -592,7 +617,7 @@ function fileToImagePart(file){
       var dataUrl=c.toDataURL("image/jpeg",0.85);
       resolve({mimeType:"image/jpeg",data:dataUrl.split(",")[1],name:file.name});
     };
-    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("تعذّرت قراءة الصورة "+file.name));};
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("تعذّرت قراءة الصورة — جرّب صورة تانية"));};
     img.src=url;
   });
 }
@@ -613,7 +638,7 @@ async function collectPendingContent(statusEl){
   var texts=[],images=[],names=[];
   for(var i=0;i<pendingFiles.length;i++){
     var file=pendingFiles[i];names.push(file.name);
-    statusEl.textContent="⏳ بجهّز الملفات… ("+(i+1)+"/"+pendingFiles.length+") "+file.name;
+    statusEl.textContent="⏳ بجهّز الملفات… ("+(i+1)+"/"+pendingFiles.length+")";
     if(/^image\//.test(file.type)){images.push(await fileToImagePart(file));}
     else if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
       var pid="ai-fp-"+uid(),box=document.getElementById("fileProgress");
@@ -623,11 +648,11 @@ async function collectPendingContent(statusEl){
       if(txt.replace(/\s/g,"").length<200){
         statusEl.textContent="⏳ الـPDF ده صور — بحوّل صفحاته لصور عشان الذكاء الاصطناعي يشوفها…";
         images=images.concat(await pdfPagesToImages(file,6));
-      }else texts.push("===== "+file.name+" =====\n"+txt);
-      document.getElementById("rawText").value+=("\n===== "+file.name+" =====\n"+txt);
+      }else texts.push(txt);
+      document.getElementById("rawText").value+=("\n"+txt);
     }
-    else if(/\.txt$/i.test(file.name)){texts.push("===== "+file.name+" =====\n"+await file.text());}
-    else throw new Error("نوع ملف غير مدعوم: "+file.name);
+    else if(/\.txt$/i.test(file.name)){texts.push(await file.text());}
+    else throw new Error("نوع ملف غير مدعوم — ارفع PDF أو صورة أو TXT.");
   }
   return{text:texts.join("\n\n"),images:images.slice(0,8),names:names};
 }
@@ -681,11 +706,12 @@ function aiPrompt(mode,topic,contentText){
     return base+"اشرح "+(topic?("الجزء ده تحديدًا: «"+topic+"»"):"أهم أفكار المحتوى")+
     " شرحًا بسيطًا بالعربي (لهجة مصرية خفيفة مقبولة)، بأمثلة عملية، وخطوات مرتبة، وأخطاء شائعة، وفي الآخر ملخص سريع و3 أسئلة تحقق صغيرة بإجاباتها. لو الجزء المطلوب مش موجود في المحتوى قول كده صراحة واشرح أقرب جزء موجود.\n\nالمحتوى:\n"+contentText;
   }
-  var schema='{"questions":[{"text":"نص السؤال","options":["أ","ب","ج","د"],"correct":0,"topic":"الموضوع","difficulty":"easy|medium|hard","explanation":"شرح الحل","important":true,"importantReason":"ليه مهم","page":null}]}';
+  var schema='{"questions":[{"text":"نص السؤال","type":"mcq|truefalse","options":["اختيار1","اختيار2","اختيار3","اختيار4"],"correct":0,"topic":"الموضوع","difficulty":"easy|medium|hard","explanation":"ليه الإجابة دي صح (ولو صح وغلط والإجابة غلط: ليه غلط وإيه الصح)","important":true,"importantReason":"ليه مهم","page":null}]}';
+  var typeRules=" قواعد النوع: سؤال الاختيار من متعدد type=mcq وبـ4 اختيارات وcorrect رقم الاختيار الصح من 0. سؤال صح وغلط type=truefalse وoptions=[\"صح\",\"غلط\"] وcorrect=0 لو العبارة صح و1 لو غلط. في explanation اشرح دايمًا ليه الإجابة الصح صح، ولو سؤال صح وغلط وإجابته غلط اشرح ليه العبارة غلط وإيه المعلومة الصح. متذكرش أبدًا إن السؤال جاي من صورة أو ملف معين.";
   if(mode==="generate"){
-    return base+"طلّع من الشرح ده 12 سؤال اختيار من متعدد (4 اختيارات، إجابة صحيحة واحدة) يقيسوا الفهم مش الحفظ بس، بمستويات صعوبة متنوعة، مع الإجابة الصحيحة (correct = رقم الاختيار من 0) وشرح الحل والموضوع. علّم important=true على الأسئلة الأهم للامتحان (حوالي الثلث). رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
+    return base+"طلّع من الشرح ده 12 سؤالًا يقيسوا الفهم مش الحفظ بس: أغلبهم اختيار من متعدد وبعضهم صح وغلط، بمستويات صعوبة متنوعة، مع الإجابة الصحيحة والموضوع."+typeRules+" علّم important=true على الأسئلة الأهم للامتحان (حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
   }
-  return base+"الملف ده فيه أسئلة مش محلولة. استخرج كل سؤال زي ما هو، وحلّه: حدد الإجابة الصحيحة (correct = رقم الاختيار من 0؛ لو السؤال مش اختيار من متعدد حوّله لاختيار من متعدد بـ4 اختيارات معقولة)، واكتب شرح الحل خطوة بخطوة في explanation، والموضوع والصعوبة ورقم الصفحة لو معروف. بعد الحل، علّم important=true على الأسئلة المهمة (الأكثر احتمالًا في الامتحان/الأساسية/المتكررة — حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
+  return base+"الملف ده فيه أسئلة مش محلولة. استخرج كل سؤال زي ما هو وحلّه بنفس نوعه: الاختيارات تفضل باختياراتها الأصلية زي ما هي، وسؤال صح وغلط يفضل صح وغلط. لو سؤال مقالي حوّله لاختيار من متعدد بـ4 اختيارات معقولة. اكتب الموضوع والصعوبة."+typeRules+" بعد الحل، علّم important=true على الأسئلة المهمة (الأكثر احتمالًا في الامتحان/الأساسية/المتكررة — حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
 }
 function renderAiText(md){
   var lines=String(md||"").split(/\n/),html="";
@@ -712,7 +738,7 @@ async function runAiMode(mode){
     if(mode==="explain"){
       statusEl.textContent="🤖 الذكاء الاصطناعي بيشرح…";
       var txt=await callGemini(aiPrompt(mode,topic,content.text.slice(0,60000)),content.images,false);
-      lastExplanation={title:topic||("شرح: "+sourceName),body:txt,sourceName:sourceName,date:Date.now()};
+      lastExplanation={title:topic||"شرح",body:txt,sourceName:"",date:Date.now()};
       resultEl.innerHTML='<div class="qitem"><h3>📖 الشرح</h3><div class="aiText">'+renderAiText(txt)+'</div>'+
         '<button class="btn primary" onclick="saveExplanationNote()">💾 حفظ الشرح في ملاحظات المادة</button></div>';
       statusEl.textContent="✅ خلص الشرح";
@@ -731,9 +757,15 @@ async function runAiMode(mode){
       if(!uniq.length)throw new Error("ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.");
       drafts=drafts.concat(uniq);renderDrafts();
       var imp=uniq.filter(function(q){return q.important;}).length;
+      var preview=uniq.slice().sort(function(a,b){return (b.important?1:0)-(a.important?1:0);});
       resultEl.innerHTML='<div class="qitem"><strong>✅ '+(mode==="generate"?"اتولّد ":"اتحلّ ")+uniq.length+" سؤالًا</strong>"+
         (imp?' — منها <span class="badge important">⭐ '+imp+" مهم</span>":"")+
-        '<div class="muted small">راجعهم تحت في «مراجعة الأسئلة المستخرجة» وبعدين احفظهم في بنك المادة.</div></div>';
+        '<div class="muted small">الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.</div></div>'+
+        preview.map(function(q){return '<div class="qitem'+(q.important?' important':'')+'"><strong>'+esc(q.text)+"</strong> "+typeBadge(q)+
+          (q.important?'<span class="badge important">⭐ مهم</span>':"")+
+          (q.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(q,q.correct)+"</strong></div>":"")+
+          optionsHtml(q)+
+          (q.importantReason?'<div class="small muted">⭐ ليه مهم: '+esc(q.importantReason)+"</div>":"")+"</div>";}).join("");
       statusEl.textContent="✅ خلص — راجع الأسئلة تحت واحفظها";
       document.getElementById("draftsList").scrollIntoView({behavior:"smooth"});
     }
@@ -747,6 +779,7 @@ async function runAiMode(mode){
 function saveExplanationNote(){
   if(!lastExplanation)return toast("لا شرح لحفظه");
   var sid=document.getElementById("draftSubject").value||(state.subjects[0]&&state.subjects[0].id)||"";
+  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم عشان الشرح يتحفظ تحتها");
   state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,sourceName:lastExplanation.sourceName,date:Date.now()});
   save();renderNotes();toast("اتحفظ الشرح في ملاحظات المادة ✅");
 }
@@ -760,39 +793,66 @@ function renderNotes(){
 }
 function deleteNote(id){state.notes=state.notes.filter(function(n){return n.id!==id;});save();renderNotes();}
 
+function optionsHtml(q,opts){
+  opts=opts||{};
+  var list=(q.options||[]).slice(0,q.type==="truefalse"?2:4);
+  return '<div class="optList">'+list.map(function(o,j){
+    var isCorrect=j===q.correct, isYours=opts.yourAnswer===j;
+    var cls="opt"+(isCorrect?" correct":(isYours?" wrong":""));
+    var mark=isCorrect?' <span class="mark">✅ دي الصح</span>':(isYours?' <span class="mark">❌ إجابتك</span>':"");
+    var label=q.type==="truefalse"?"":("أبجد"[j]+") ");
+    return '<div class="'+cls+'">'+label+esc(o)+mark+"</div>";
+  }).join("")+"</div>"+
+  (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+'</strong> '+esc(q.explanation)+"</div>":"");
+}
+function typeBadge(q){return q&&q.type==="truefalse"?'<span class="badge tf">صح وغلط</span> ':'<span class="badge">اختيارات</span> ';}
 function renderDrafts(){
   document.getElementById("draftCount").textContent=drafts.length;
   var el=document.getElementById("draftsList");
-  if(!drafts.length){el.innerHTML='<p class="muted">لا أسئلة مستخرجة بعد.</p>';return;}
+  if(!drafts.length){el.innerHTML='<div class="empty"><p class="muted">لا أسئلة بعد — ارفع صور شرح أو ملف أسئلة من فوق، واختار عايز البرنامج يعمل إيه.</p></div>';return;}
   el.innerHTML=drafts.map(function(d,i){
-    return'<div class="qitem'+(d.important?' important':'')+'"><label>السؤال '+(i+1)+(d.important?' <span class="badge important">⭐ مهم</span>':'')+(d.page?" — صفحة "+d.page:"")+(d.sourceName?" — "+esc(d.sourceName):"")+'</label>'+
+    var tf=d.type==="truefalse";
+    return'<div class="qitem'+(d.important?' important':'')+'"><label>السؤال '+(i+1)+' </label>'+typeBadge(d)+(d.important?'<span class="badge important">⭐ مهم</span>':"")+
     '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(d.text)+"</textarea>"+
-    d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="اختيار '+"أبجد"[j]+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join("")+
-    '<div class="row"><div><label>الصحيحة</label><select onchange="drafts['+i+'].correct=+this.value">'+
-      [0,1,2,3].map(function(j){return'<option value="'+j+'"'+(d.correct===j?" selected":"")+">"+"أبجد"[j]+"</option>";}).join("")+"</select></div>"+
+    (tf?'':d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="اختيار '+"أبجد"[j]+(j===d.correct?" ✅ الصح":"")+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join(""))+
+    '<div class="row"><div><label>'+(tf?"العبارة دي":"الإجابة الصحيحة")+'</label><select onchange="drafts['+i+'].correct=+this.value;renderDrafts()">'+
+      (tf?[0,1]:[0,1,2,3]).map(function(j){return'<option value="'+j+'"'+(d.correct===j?" selected":"")+">"+answerLabel(d,j)+"</option>";}).join("")+"</select></div>"+
     '<div><label>الموضوع</label><input value="'+esc(d.topic)+'" onchange="drafts['+i+'].topic=this.value"></div>'+
     '<div><label>الصعوبة</label><select onchange="drafts['+i+'].difficulty=this.value">'+
-      ["easy","medium","hard"].map(function(x){return'<option value="'+x+'"'+(d.difficulty===x?" selected":"")+">"+diffLabel(x)+"</option>";}).join("")+"</select></div>"+
+      ["easy","medium","hard"].map(function(x){return'<option value="'+x+'"'+(d.difficulty===x?" selected":"")+">"+diffLabel(x)+"</option>";}).join("")+"</select></div></div>"+
+    optionsHtml(d)+
     '<label><input type="checkbox" style="width:auto" '+(d.important?'checked':'')+' onchange="drafts['+i+'].important=this.checked;renderDrafts()"> ⭐ سؤال مهم</label>'+
     (d.importantReason?'<div class="small muted">ليه مهم: '+esc(d.importantReason)+'</div>':'')+
-    '<label>الشرح / الحل</label><textarea rows="2" onchange="drafts['+i+'].explanation=this.value">'+esc(d.explanation||"")+'</textarea>'+
-    '<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">حذف</button></div></div>';
+    '<label>'+whyLabel(d)+'</label><textarea rows="2" onchange="drafts['+i+'].explanation=this.value">'+esc(d.explanation||"")+'</textarea>'+
+    '<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">حذف</button></div>';
   }).join("");
 }
 function saveDrafts(){
   var sid=document.getElementById("draftSubject").value;
   if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
   if(!drafts.length)return toast("لا أسئلة للمراجعة");
-  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,options:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",important:!!d.important,importantReason:d.importantReason||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
+  var bad=drafts.filter(function(d){return !String(d.text||"").trim()||(d.type!=="truefalse"&&d.options.filter(function(o){return String(o||"").trim();}).length<2);});
+  if(bad.length)return toast("في "+bad.length+" سؤال ناقص (نص أو اختيارات) — كمّلهم أو احذفهم قبل الحفظ");
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",important:!!d.important,importantReason:d.importantReason||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
   toast("حُفظ "+drafts.length+" سؤالًا في البنك ✅");drafts=[];save();renderAll();
+}
+function toggleManualType(){
+  var tf=document.getElementById("mType").value==="truefalse";
+  document.getElementById("mOpts").style.display=tf?"none":"";
+  document.getElementById("mCorrect").innerHTML=tf
+    ?'<option value="0">صح</option><option value="1">غلط</option>'
+    :'<option value="0">أ</option><option value="1">ب</option><option value="2">ج</option><option value="3">د</option>';
 }
 function addManual(){
   var sid=document.getElementById("mSubject").value,text=document.getElementById("mText").value.trim();
-  var opts=[0,1,2,3].map(function(i){return document.getElementById("mOpt"+i).value.trim();});
-  if(!sid||!text||opts.some(function(o){return !o;}))return toast("أكمل المادة والسؤال والاختيارات الأربعة");
-  state.questions.push({id:uid(),subjectId:sid,text:text,options:opts,correct:+document.getElementById("mCorrect").value,
+  var tf=document.getElementById("mType").value==="truefalse";
+  var opts=tf?["صح","غلط"]:[0,1,2,3].map(function(i){return document.getElementById("mOpt"+i).value.trim();});
+  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
+  if(!text)return toast("اكتب نص السؤال");
+  if(!tf&&opts.some(function(o){return !o;}))return toast("أكمل الاختيارات الأربعة");
+  state.questions.push({id:uid(),subjectId:sid,text:text,type:tf?"truefalse":"mcq",options:opts,correct:+document.getElementById("mCorrect").value,
     topic:document.getElementById("mTopic").value.trim()||"عام",difficulty:document.getElementById("mDiff").value,
-    explanation:document.getElementById("mExpl").value.trim(),source:"إدخال يدوي",sourceName:"يدوي",page:null,created:Date.now()});
+    explanation:document.getElementById("mExpl").value.trim(),source:"",sourceName:"",page:null,created:Date.now()});
   save();renderAll();toast("أُضيف السؤال ✅");document.getElementById("mText").value="";
 }
 
@@ -808,11 +868,13 @@ function renderLibrary(){
   var repeated=items.filter(function(it){return it.rep>1;}).length;
   document.getElementById("libStats").textContent="عرض "+items.length+" من "+state.questions.length+" سؤالًا • منها "+repeated+" مكررة/متشابهة عبر الرفعات";
   document.getElementById("libraryList").innerHTML=items.length?items.map(function(it){var x=it.q;
-    return'<div class="qitem'+(x.important?' important':'')+'"><strong>'+esc(x.text)+'</strong> '+(x.important?'<span class="badge important">⭐ مهم</span> ':'')+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
+    return'<div class="qitem'+(x.important?' important':'')+'"><strong>'+esc(x.text)+'</strong> '+typeBadge(x)+(x.important?'<span class="badge important">⭐ مهم</span> ':'')+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
     ' <span class="badge '+esc(x.difficulty)+'">'+diffLabel(x.difficulty)+'</span> <span class="badge">'+esc(subjectName(x.subjectId))+'</span> <span class="badge">'+esc(x.topic||"عام")+"</span>"+
-    '<div class="small muted">الإجابة: '+"أبجد"[x.correct]+" — "+esc(x.options[x.correct]||"")+(x.sourceName?" • المصدر: "+esc(x.sourceName)+(x.page?" ص"+x.page:""):"")+"</div>"+
+    (x.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(x,x.correct)+"</strong></div>":"")+
+    optionsHtml(x)+
+    (x.importantReason?'<div class="small muted">⭐ ليه مهم: '+esc(x.importantReason)+"</div>":"")+
     '<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">حذف</button></div>';
-  }).join(""):'<p class="muted">لا أسئلة مطابقة.</p>';
+  }).join(""):(state.questions.length?'<p class="muted">لا أسئلة مطابقة للفلتر — جرّب تغيّر المادة أو البحث.</p>':'<div class="empty"><p class="muted">بنك الأسئلة فاضي — ارفع صور شرح أو ملف أسئلة وهيظهر هنا.</p><button class="btn primary" onclick="go(\'upload\')">⬆ ارفع ملف</button></div>');
   renderPlan();
 }
 function deleteQuestion(id){state.questions=state.questions.filter(function(q){return q.id!==id;});save();renderAll();}
@@ -829,7 +891,7 @@ function renderPlan(){
   el.innerHTML=state.plan.length?state.plan.map(function(p,i){
     return'<div class="qitem row"><label style="flex:1"><input type="checkbox" style="width:auto" '+(p.done?"checked":"")+' onchange="togglePlan('+i+',this.checked)"> '+
       (p.done?"<s>"+esc(p.text)+"</s>":esc(p.text))+'</label><button class="btn danger" onclick="state.plan.splice('+i+',1);save();renderPlan()">حذف</button></div>';
-  }).join(""):'<p class="muted">لا خطة بعد — اضغط «توليد الخطة».</p>';
+  }).join(""):'<p class="muted">لا خطة بعد — بعد ما تضيف أسئلة اضغط «توليد الخطة».</p>';
 }
 function togglePlan(i,v){state.plan[i].done=v;save();renderPlan();}
 function download(name,content,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
@@ -856,12 +918,15 @@ function renderExamQ(){
   if(!exam)return;var q=exam.questions[exam.idx],ans=exam.answers[q.id];
   document.getElementById("examMeta").textContent="سؤال "+(exam.idx+1)+" من "+exam.questions.length+" • "+subjectName(exam.subjectId)+(exam.flags[q.id]?" • 🚩 معلّم":"");
   document.getElementById("examProg").style.width=(Object.keys(exam.answers).length/exam.questions.length*100)+"%";
-  document.getElementById("examQuestion").innerHTML="<h3>"+esc(q.text)+'</h3><span class="badge">'+esc(q.topic||"عام")+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+
-    q.options.map(function(o,j){var cls="opt";if(ans===j)cls+=" sel";
+  document.getElementById("examQuestion").innerHTML="<h3>"+esc(q.text)+'</h3>'+typeBadge(q)+'<span class="badge">'+esc(q.topic||"عام")+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+
+    q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,j){var cls="opt";if(ans===j)cls+=" sel";
       if(exam.instant&&exam.locked[q.id]){if(j===q.correct)cls+=" correct";else if(ans===j)cls+=" wrong";}
-      return'<button class="'+cls+'" onclick="answerQ('+j+')">'+"أبجد"[j]+") "+esc(o)+"</button>";}).join("");
+      var label=q.type==="truefalse"?"":("أبجد"[j]+") ");
+      var mark=(exam.instant&&exam.locked[q.id]&&j===q.correct)?" ✅":"";
+      return'<button class="'+cls+'" onclick="answerQ('+j+')">'+label+esc(o)+mark+"</button>";}).join("");
   document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[q.id])
-    ?'<div class="qitem">'+(ans===q.correct?"✅ إجابة صحيحة":"❌ الإجابة الصحيحة: "+"أبجد"[q.correct]+" — "+esc(q.options[q.correct]))+(q.explanation?"<br>💡 "+esc(q.explanation):"")+"</div>":"";
+    ?'<div class="qitem">'+(ans===q.correct?"✅ إجابة صحيحة":"❌ الصح: "+answerLabel(q,q.correct)+(q.type==="truefalse"?"":" — "+esc(q.options[q.correct])))+
+      (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+esc(q.explanation)+"</div>":"")+"</div>":"";
   document.getElementById("examNav").innerHTML=exam.questions.map(function(x,i){
     return'<button class="'+(exam.answers[x.id]!=null?"answered ":"")+(exam.flags[x.id]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
 }
@@ -874,7 +939,7 @@ function submitExam(auto){
   if(!auto&&Object.keys(exam.answers).length<exam.questions.length&&!confirm("توجد أسئلة بلا إجابة. تسليم الآن؟"))return;
   clearInterval(timerInt);document.body.classList.remove("focus");
   var items=exam.questions.map(function(q){var a=exam.answers[q.id];
-    return{questionId:q.id,text:q.text,options:q.options,correct:q.correct,answer:a==null?null:a,
+    return{questionId:q.id,text:q.text,type:q.type==="truefalse"?"truefalse":"mcq",options:q.options,correct:q.correct,answer:a==null?null:a,
       topic:q.topic,explanation:q.explanation||"",source:q.source||"",sourceName:q.sourceName||"",page:q.page||null};});
   var correct=items.filter(function(x){return x.answer===x.correct;}).length,
       skipped=items.filter(function(x){return x.answer==null;}).length;
@@ -898,19 +963,25 @@ function renderReport(){
     '<button class="btn" onclick="window.print()">🖨 طباعة التقرير</button>'+
     '<button class="btn primary" onclick="go(\'exam\')">امتحان جديد</button></div>'+
     (mistakes.length?"<h4>ملخص الأخطاء ("+mistakes.length+")</h4>":'<p>🎉 لا أخطاء — أحسنت!</p>')+
-    mistakes.map(function(x){return'<div class="qitem"><div class="split"><div><strong>'+esc(x.text)+"</strong>"+
-      "<div>إجابتك: "+(x.answer==null?"(متروك)":"أبجد"[x.answer]+" — "+esc(x.options[x.answer]))+"</div>"+
-      "<div>✅ الصحيحة: "+"أبجد"[x.correct]+" — "+esc(x.options[x.correct])+"</div>"+
-      (x.explanation?"<div>💡 "+esc(x.explanation)+"</div>":"")+'<span class="badge">'+esc(x.topic||"عام")+"</span></div>"+
-      '<div><div class="small muted">المصدر'+(x.sourceName?" — "+esc(x.sourceName):"")+(x.page?" — صفحة "+x.page:"")+'</div><div class="source">'+esc(x.source||"لا يوجد مقتطف مصدر محفوظ لهذا السؤال.")+"</div></div></div></div>";}).join("")+
+    mistakes.map(function(x){return'<div class="qitem"><strong>'+esc(x.text)+"</strong> "+typeBadge(x)+'<span class="badge">'+esc(x.topic||"عام")+"</span>"+
+      "<div>إجابتك: "+(x.answer==null?"(متروك)":answerLabel(x,x.answer)+(x.type==="truefalse"?"":" — "+esc(x.options[x.answer])))+"</div>"+
+      "<div>✅ الصح: "+answerLabel(x,x.correct)+(x.type==="truefalse"?"":" — "+esc(x.options[x.correct]))+"</div>"+
+      optionsHtml(x,{yourAnswer:x.answer})+"</div>";}).join("")+
+    '<details><summary>مراجعة كل أسئلة الامتحان ('+r.items.length+')</summary>'+
+    r.items.map(function(x,i){return '<div class="qitem"><strong>'+(i+1)+". "+esc(x.text)+"</strong> "+typeBadge(x)+
+      (x.answer===x.correct?'<span class="badge">✅ صح</span>':'<span class="badge">❌ '+(x.answer==null?"متروك":"غلط")+"</span>")+
+      optionsHtml(x,{yourAnswer:x.answer})+"</div>";}).join("")+"</details>"+
     "</div>";
 }
 function downloadMistakes(){
   var r=state.results[state.results.length-1];if(!r)return toast("لا تقرير بعد");
   var lines=["تقرير الأخطاء — "+subjectName(r.subjectId)+" — النتيجة "+r.score+"%",""];
   r.items.filter(function(x){return x.answer!==x.correct;}).forEach(function(x,i){
-    lines.push((i+1)+". "+x.text,"   إجابتك: "+(x.answer==null?"متروك":x.options[x.answer]),
-      "   الصحيحة: "+x.options[x.correct],x.explanation?"   الشرح: "+x.explanation:"","   المصدر: "+(x.source||x.sourceName||"—"),"");});
+    lines.push((i+1)+". "+x.text+(x.type==="truefalse"?" (صح وغلط)":""));
+    x.options.slice(0,x.type==="truefalse"?2:4).forEach(function(o,j){
+      lines.push("   "+(j===x.correct?"✅":(j===x.answer?"❌":"  "))+" "+(x.type==="truefalse"?o:("أبجد"[j]+") "+o)));});
+    lines.push("   إجابتك: "+(x.answer==null?"متروك":answerLabel(x,x.answer)),
+      x.explanation?"   "+whyLabel(x)+" "+x.explanation:"","");});
   lines.push("خطة المذاكرة:");state.plan.forEach(function(p,i){lines.push((i+1)+". ["+(p.done?"x":" ")+"] "+p.text);});
   download("mistakes-and-plan.txt",lines.join("\n"));
 }
@@ -946,8 +1017,12 @@ if(typeof document!=="undefined"){
       var f=ev.target.files[0];if(!f)return;
       try{var d=JSON.parse(await f.text());
         if(!Array.isArray(d.subjects)||!Array.isArray(d.questions))throw new Error("صيغة غير صالحة");
-        state.subjects=d.subjects;state.questions=d.questions;state.results=d.results||[];state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
-        localStorage.setItem(LS.seeded,"1");save();renderAll();toast("استُوردت البيانات ✅");
+        var demoIds=d.subjects.filter(function(x){return x.demo||x.id==="demo-math"||/تجريبي/.test(x.name||"");}).map(function(x){return x.id;});
+        state.subjects=d.subjects.filter(function(x){return demoIds.indexOf(x.id)<0;});
+        state.questions=d.questions.filter(function(q){return !q.demo&&!/^demo-q/.test(q.id||"")&&demoIds.indexOf(q.subjectId)<0;});
+        state.results=(d.results||[]).filter(function(r){return demoIds.indexOf(r.subjectId)<0;});
+        state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
+        save();renderAll();toast("استُوردت البيانات ✅");
       }catch(e){toast("فشل الاستيراد: "+e.message);}
       ev.target.value="";
     });
