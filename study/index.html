@@ -203,7 +203,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
-    <div class="card"><h3>🤖 ذكاء اصطناعي (Gemini)</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — الذكاء الاصطناعي متصل جاهز، من غير أي مفتاح.</p></div>
+    <div class="card"><h3>🤖 ذكاء اصطناعي</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — الذكاء الاصطناعي متصل جاهز، من غير أي مفتاح.</p></div>
     <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
@@ -576,9 +576,9 @@ function parseGeminiJson(text){
   var t=String(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
   try{return JSON.parse(t);}catch(e){}
   var starts=[t.indexOf("{"),t.indexOf("[")].filter(function(x){return x>=0;});
-  if(!starts.length)throw new Error("رد الذكاء الاصطناعي مش JSON صالح");
+  if(!starts.length)throw new Error("الرد ما كانش واضح — جرّب تاني.");
   var start=Math.min.apply(null,starts),end=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));
-  if(end<=start)throw new Error("رد الذكاء الاصطناعي مش JSON صالح");
+  if(end<=start)throw new Error("الرد ما كانش واضح — جرّب تاني.");
   return JSON.parse(t.slice(start,end+1));
 }
 function isTrueFalseType(t){return /truefalse|true_false|true\/false|صح.*غلط|صح.*خطأ/i.test(String(t||""));}
@@ -620,7 +620,14 @@ function whyLabel(q){
   if(q&&q.type==="truefalse")return q.correct===1?"ليه غلط؟":"ليه صح؟";
   return "ليه دي الإجابة الصح؟";
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName};}
+
+/* --- AI batching/retry helpers (pure, testable) --- */
+function batchArray(arr,size){var out=[];size=Math.max(1,size||5);for(var i=0;i<(arr||[]).length;i+=size)out.push(arr.slice(i,i+size));return out;}
+function isTransientAiStatus(st){return [408,429,500,502,503,504,524].indexOf(st)>=0;}
+function aiRetryDelay(attempt,status){var base=status===429?8000:2500;return Math.min(30000,base*Math.pow(2,attempt));}
+function dedupeQuestions(all){var uniq=[];(all||[]).forEach(function(q){if(q&&!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});return uniq;}
+function arNum(n){try{return Number(n).toLocaleString("ar-EG");}catch(e){return String(n);}}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
@@ -817,7 +824,7 @@ function geminiKey(){return (localStorage.getItem(LS.geminiKey)||"").trim();}
 function saveGeminiKey(){
   var v=document.getElementById("geminiKey").value.trim();
   if(!v)return toast("الصق المفتاح أولًا");
-  localStorage.setItem(LS.geminiKey,v);renderGeminiStatus();toast("حُفظ مفتاح Gemini على جهازك ✅");
+  localStorage.setItem(LS.geminiKey,v);renderGeminiStatus();toast("حُفظ مفتاحك على جهازك ✅");
 }
 function clearGeminiKey(){localStorage.removeItem(LS.geminiKey);document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
 function renderGeminiStatus(){
@@ -829,11 +836,11 @@ function fileToImagePart(file){
   return new Promise(function(resolve,reject){
     var url=URL.createObjectURL(file),img=new Image();
     img.onload=function(){
-      var max=1600,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      var max=1200,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
       var c=document.createElement("canvas");
       c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      var dataUrl=c.toDataURL("image/jpeg",0.85);
+      var dataUrl=c.toDataURL("image/jpeg",0.7);
       resolve({mimeType:"image/jpeg",data:dataUrl.split(",")[1]});
     };
     img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("تعذّرت قراءة الصورة — جرّب صورة تانية"));};
@@ -846,10 +853,10 @@ async function pdfPagesToImages(file,maxPages){
   var pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
   var n=Math.min(pdf.numPages,maxPages||6);
   for(var p=1;p<=n;p++){
-    var page=await pdf.getPage(p),vp=page.getViewport({scale:1.5});
+    var page=await pdf.getPage(p),vp0=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(1.5,1200/Math.max(vp0.width,vp0.height))});
     var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
     await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-    out.push({mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",0.82).split(",")[1]});
+    out.push({mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",0.7).split(",")[1]});
   }
   return out;
 }
@@ -866,60 +873,75 @@ async function collectPendingContent(statusEl){
       var txt=pages.map(function(p){return "[صفحة "+p.page+"]\n"+p.text;}).join("\n");
       if(txt.replace(/\s/g,"").length<200){
         statusEl.textContent="⏳ الـPDF ده صور — بحوّل صفحاته لصور عشان الذكاء الاصطناعي يشوفها…";
-        images=images.concat(await pdfPagesToImages(file,6));
+        images=images.concat(await pdfPagesToImages(file,30));
       }else texts.push(txt);
       document.getElementById("rawText").value+=("\n"+txt);
     }
     else if(/\.txt$/i.test(file.name)){texts.push(await file.text());}
     else throw new Error("نوع ملف غير مدعوم — ارفع PDF أو صورة أو TXT.");
   }
-  return{text:texts.join("\n\n"),images:images.slice(0,8)};
+  return{text:texts.join("\n\n"),images:images};
 }
 var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash"];
 /* AI متصل جاهز عبر بروكسي علي — المستخدم مش محتاج مفتاح. لو حط مفتاحه الخاص يبقى هو المستخدم. */
 var AI_PROXY_URL="https://3li-ai-gemini-proxy.ai7516242.workers.dev/chat";
 var AI_PROXY_MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
-async function callGemini(prompt,images,jsonMode){
-  var key=geminiKey(); /* اختياري: مفتاح المستخدم الخاص يتجاوز البروكسي */
+function aiSleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+var AI_FRIENDLY_BUSY="الخدمة مشغولة دلوقتي — استنى دقيقة وجرّب تاني.";
+async function callGemini(prompt,images,jsonMode,onRetry){
+  var key=geminiKey();
   var parts=[{text:prompt}];
   (images||[]).forEach(function(im){parts.push({inlineData:{mimeType:im.mimeType,data:im.data}});});
   var body={contents:[{parts:parts}],generationConfig:{temperature:0.3}};
   if(jsonMode)body.generationConfig.responseMimeType="application/json";
-  var lastErr=null;
   var models=key?GEMINI_MODELS:AI_PROXY_MODELS;
-  for(var m=0;m<models.length;m++){
-    var res;
+  var maxAttempts=5;
+  for(var attempt=0;attempt<maxAttempts;attempt++){
+    var model=models[attempt%models.length];
+    var res=null,netErr=false;
     try{
       if(key){
-        res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+models[m]+":generateContent",
+        res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
           {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
       }else{
-        var pbody={model:models[m],contents:body.contents,generationConfig:body.generationConfig};
+        var pbody={model:model,contents:body.contents,generationConfig:body.generationConfig};
         res=await fetch(AI_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pbody)});
       }
-    }catch(e){throw new Error("مفيش اتصال بالإنترنت — وصّل النت وجرّب تاني.");}
-    if(res.ok){
-      var data=await res.json();
+    }catch(e){netErr=true;}
+    if(res&&res.ok){
+      var data=null;try{data=await res.json();}catch(e){}
       var cand=data&&data.candidates&&data.candidates[0];
       var txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(x){return x.text||"";}).join(""):"";
-      if(!txt)throw new Error("الذكاء الاصطناعي رجّع رد فاضي — جرّب تاني أو بصورة أوضح.");
-      return txt;
+      if(txt)return txt;
+      /* empty reply: transient, retry below */
+    }else if(res&&(res.status===400||res.status===401||res.status===403)){
+      throw new Error(key?"المفتاح مش شغال — راجعه والصقه تاني في الحساب والباقات.":AI_FRIENDLY_BUSY);
     }
-    var errText="";try{errText=await res.text();}catch(e){}
-    if(res.status===400||res.status===401||res.status===403)
-      throw new Error(key?"المفتاح غلط أو مش مفعّل — راجعه من Google AI Studio والصقه تاني في الحساب والباقات.":"خدمة الذكاء الاصطناعي مش متاحة دلوقتي — جرّب تاني بعد شوية.");
-    if(res.status===429)
-      throw new Error("وصلت لحد الاستخدام المجاني مؤقتًا (Quota) — استنى شوية وجرّب تاني.");
-    if(res.status===404||res.status===503){lastErr=new Error("الموديل مشغول أو غير متاح — جرّب تاني بعد شوية.");continue;}
-    lastErr=new Error("خطأ من Gemini ("+res.status+") — جرّب تاني بعد شوية.");
+    if(attempt<maxAttempts-1){
+      if(onRetry)onRetry(attempt+1);
+      await aiSleep(aiRetryDelay(attempt,res?res.status:0));
+    }
   }
-  throw lastErr||new Error("تعذّر الاتصال بـ Gemini.");
+  throw new Error(AI_FRIENDLY_BUSY);
+}
+/* لو دفعة فشلت بعد كل المحاولات، نقسّمها نصين ونجرب كل نص لوحده */
+async function callAiWithSplit(prompt,images,jsonMode,onRetry){
+  try{return [await callGemini(prompt,images,jsonMode,onRetry)];}
+  catch(e){
+    if(images&&images.length>1){
+      var mid=Math.ceil(images.length/2),out=[];
+      out=out.concat(await callAiWithSplit(prompt,images.slice(0,mid),jsonMode,onRetry));
+      out=out.concat(await callAiWithSplit(prompt,images.slice(mid),jsonMode,onRetry));
+      return out;
+    }
+    throw e;
+  }
 }
 function chunkText(text,size){
   var out=[];for(var i=0;i<text.length;i+=size)out.push(text.slice(i,i+size+500));
   return out.length?out:[""];
 }
-function aiPrompt(mode,topic,contentText){
+function aiPrompt(mode,topic,contentText,count){
   var base="أنت مدرّس عربي شاطر. المحتوى اللي جاي من صور شرح أو ملف طالب (نص مستخرج و/أو صور مرفقة). ";
   if(mode==="explain"){
     return base+"اشرح "+(topic?("الجزء ده تحديدًا: «"+topic+"»"):"أهم أفكار المحتوى")+
@@ -928,7 +950,7 @@ function aiPrompt(mode,topic,contentText){
   var schema='{"questions":[{"text":"نص السؤال","type":"mcq|truefalse","options":["اختيار1","اختيار2","اختيار3","اختيار4"],"correct":0,"topic":"الموضوع","difficulty":"easy|medium|hard","explanation":"ليه الإجابة دي صح (ولو صح وغلط والإجابة غلط: ليه غلط وإيه الصح)","important":true,"importantReason":"ليه مهم","page":null}]}';
   var typeRules=" قواعد النوع: سؤال الاختيار من متعدد type=mcq وبـ4 اختيارات وcorrect رقم الاختيار الصح من 0. سؤال صح وغلط type=truefalse وoptions=[\"صح\",\"غلط\"] وcorrect=0 لو العبارة صح و1 لو غلط. في explanation اشرح دايمًا ليه الإجابة الصح صح، ولو سؤال صح وغلط وإجابته غلط اشرح ليه العبارة غلط وإيه المعلومة الصح. متذكرش أبدًا إن السؤال جاي من صورة أو ملف معين.";
   if(mode==="generate"){
-    return base+"طلّع من الشرح ده 12 سؤالًا يقيسوا الفهم مش الحفظ بس: أغلبهم اختيار من متعدد وبعضهم صح وغلط، بمستويات صعوبة متنوعة، مع الإجابة الصحيحة والموضوع."+typeRules+" علّم important=true على الأسئلة الأهم للامتحان (حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
+    return base+"طلّع من الشرح ده "+(count||12)+" سؤالًا يقيسوا الفهم مش الحفظ بس: أغلبهم اختيار من متعدد وبعضهم صح وغلط، بمستويات صعوبة متنوعة، مع الإجابة الصحيحة والموضوع."+typeRules+" علّم important=true على الأسئلة الأهم للامتحان (حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
   }
   return base+"الملف ده فيه أسئلة مش محلولة. استخرج كل سؤال زي ما هو وحلّه بنفس نوعه: الاختيارات تفضل باختياراتها الأصلية زي ما هي، وسؤال صح وغلط يفضل صح وغلط. لو سؤال مقالي حوّله لاختيار من متعدد بـ4 اختيارات معقولة. اكتب الموضوع والصعوبة."+typeRules+" بعد الحل، علّم important=true على الأسئلة المهمة (الأكثر احتمالًا في الامتحان/الأساسية/المتكررة — حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
 }
@@ -954,32 +976,62 @@ async function runAiMode(mode){
   resultEl.innerHTML="";
   try{
     var content=await collectPendingContent(statusEl);
+    var imgBatches=batchArray(content.images,5);
+    var textChunks=content.text.trim()?chunkText(content.text,30000):[];
+    /* وظائف صغيرة: كل دفعة صور لوحدها، وكل جزء نص لوحده */
+    var jobs=[];
+    imgBatches.forEach(function(batch,i){
+      jobs.push({images:batch,text:i===0&&textChunks.length?textChunks[0]:"",imgCount:batch.length});
+    });
+    var startChunk=imgBatches.length&&textChunks.length?1:0;
+    for(var ci=startChunk;ci<textChunks.length;ci++)jobs.push({images:[],text:textChunks[ci],imgCount:0});
+    if(!jobs.length)jobs.push({images:[],text:"",imgCount:0});
+    var totalImgs=content.images.length,doneImgs=0,failed=0;
+    function progress(){
+      if(totalImgs)statusEl.textContent="🤖 بيعالج الصور "+arNum(Math.min(doneImgs,totalImgs))+" من "+arNum(totalImgs)+"…";
+      else if(jobs.length>1)statusEl.textContent="🤖 بيعالج الجزء "+arNum(Math.min(doneImgs+1,jobs.length))+" من "+arNum(jobs.length)+"…";
+      else statusEl.textContent=mode==="explain"?"🤖 الذكاء الاصطناعي بيشرح…":(mode==="generate"?"🤖 بيطلّع أسئلة من الشرح…":"🤖 بيحل الأسئلة وبيطلّع المهم…");
+    }
+    function onRetry(){statusEl.textContent="⏳ الخدمة مشغولة شوية — بيحاول تاني لوحده…";}
     if(mode==="explain"){
-      statusEl.textContent="🤖 الذكاء الاصطناعي بيشرح…";
-      var txt=await callGemini(aiPrompt(mode,topic,content.text.slice(0,60000)),content.images,false);
-      lastExplanation={title:topic||"شرح",body:cleanSourceText(txt),date:Date.now()};
+      var sections=[];
+      for(var j=0;j<jobs.length;j++){
+        progress();
+        try{
+          var raws=await callAiWithSplit(aiPrompt(mode,topic,jobs[j].text),jobs[j].images,false,onRetry);
+          raws.forEach(function(r){if(r&&r.trim())sections.push(cleanSourceText(r));});
+        }catch(e){failed++;}
+        doneImgs+=jobs[j].imgCount||1;
+      }
+      if(!sections.length)throw new Error(AI_FRIENDLY_BUSY);
+      var txt=sections.join("\n\n");
+      lastExplanation={title:topic||"شرح",body:txt,date:Date.now()};
       resultEl.innerHTML='<div class="qitem"><h3>📖 الشرح</h3><div class="aiText">'+renderAiText(txt)+'</div>'+
+        (failed?'<p class="muted small">في صور ما اتعالجتش، جرّب ترفعها لوحدها.</p>':"")+
         '<button class="btn primary" onclick="saveExplanationNote()">💾 حفظ الشرح في ملاحظات المادة</button></div>';
       statusEl.textContent="✅ خلص الشرح";
     }else{
-      statusEl.textContent=mode==="generate"?"🤖 بيطلّع أسئلة من الشرح…":"🤖 بيحل الأسئلة وبيطلّع المهم…";
-      var chunks=content.images.length?[content.text.slice(0,60000)]:chunkText(content.text,40000);
       var all=[];
-      for(var c=0;c<chunks.length;c++){
-        if(chunks.length>1)statusEl.textContent="🤖 بيعالج الجزء "+(c+1)+" من "+chunks.length+"…";
-        var raw=await callGemini(aiPrompt(mode,topic,chunks[c]),c===0?content.images:[],true);
-        all=all.concat(normalizeAiQuestions(parseGeminiJson(raw)));
+      for(var k=0;k<jobs.length;k++){
+        progress();
+        var perBatch=jobs.length>1?8:12;
+        try{
+          var raws2=await callAiWithSplit(aiPrompt(mode,topic,jobs[k].text,perBatch),jobs[k].images,true,onRetry);
+          raws2.forEach(function(raw){
+            try{all=all.concat(normalizeAiQuestions(parseGeminiJson(raw)));}catch(e){}
+          });
+        }catch(e){failed++;}
+        doneImgs+=jobs[k].imgCount||1;
       }
-      /* dedupe near-identical */
-      var uniq=[];
-      all.forEach(function(q){if(!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});
-      if(!uniq.length)throw new Error("ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.");
+      var uniq=dedupeQuestions(all);
+      if(!uniq.length)throw new Error(failed?AI_FRIENDLY_BUSY:"ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.");
       drafts=drafts.concat(uniq);renderDrafts();
       var imp=uniq.filter(function(q){return q.important;}).length;
       var preview=uniq.slice().sort(function(a,b){return (b.important?1:0)-(a.important?1:0);});
       resultEl.innerHTML='<div class="qitem"><strong>✅ '+(mode==="generate"?"اتولّد ":"اتحلّ ")+uniq.length+" سؤالًا</strong>"+
         (imp?' — منها <span class="badge important">⭐ '+imp+" مهم</span>":"")+
-        '<div class="muted small">الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.</div></div>'+
+        '<div class="muted small">الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.</div>'+
+        (failed?'<div class="muted small">في صور ما اتعالجتش، جرّب ترفعها لوحدها.</div>':"")+"</div>"+
         preview.map(function(q){return '<div class="qitem'+(q.important?' important':'')+'"><strong>'+esc(q.text)+"</strong> "+typeBadge(q)+
           (q.important?'<span class="badge important">⭐ مهم</span>':"")+
           (q.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(q,q.correct)+"</strong></div>":"")+
@@ -989,7 +1041,10 @@ async function runAiMode(mode){
       document.getElementById("draftsList").scrollIntoView({behavior:"smooth"});
     }
   }catch(e){
-    statusEl.textContent="⚠️ "+(e&&e.message?e.message:e);
+    var msg=(e&&e.message)?e.message:"";
+    /* ممنوع يظهر للمستخدم أي كود خطأ أو اسم خدمة */
+    if(!msg||/\(\d{3}\)|Gemini|Quota|HTTP|fetch/i.test(msg))msg=AI_FRIENDLY_BUSY;
+    statusEl.textContent="⚠️ "+msg;
   }finally{
     aiBusy=false;
     document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
