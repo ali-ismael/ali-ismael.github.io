@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
 <title>مساعد المذاكرة الذكي</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -48,6 +49,108 @@ body.focus header nav,body.focus header .themeBtn{display:none}
 table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:start}
 .toast{position:fixed;bottom:18px;inset-inline-start:18px;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90vw}
 @media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.view{display:none!important}#view-report.active,#view-library.active{display:block!important}.card,.qitem{box-shadow:none;break-inside:avoid}}
+
+/* ===== Responsive layer: phone / tablet / laptop / desktop (2026-12-22) =====
+   Breakpoints audited: 320, 375, 430 (phone) · 768 (tablet) ·
+   1024, 1366, 1920 (laptop/desktop). RTL + dark/light preserved. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
+body{overflow-x:hidden;font-size:clamp(15px,.55vw + 13.5px,17px)}
+img,video,iframe,canvas,svg{max-width:100%;height:auto}
+h2{font-size:clamp(1.35rem,2.6vw,1.8rem);line-height:1.35}
+h3{font-size:clamp(1.05rem,1.8vw,1.25rem);line-height:1.45}
+.card,.qitem,.hero,.drop,.source{overflow-wrap:anywhere;min-width:0}
+.bar,main{width:100%}
+nav button,.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+input,select,textarea{min-height:44px;font-size:16px;max-width:100%} /* 16px stops iOS focus zoom */
+input[type="checkbox"],input[type="radio"]{width:22px;height:22px;min-height:22px;vertical-align:middle;accent-color:var(--accent)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.row>*{min-width:0}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.opt{min-height:48px;line-height:1.6}
+.navpanel{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.navpanel button{width:100%;min-width:44px;height:44px}
+table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+th,td{white-space:normal;overflow-wrap:anywhere}
+.toast{inset-inline:16px;max-width:min(520px,calc(100vw - 32px));bottom:calc(16px + env(safe-area-inset-bottom))}
+.drop{touch-action:manipulation}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+
+/* Large desktop: use the extra width, keep readable line lengths */
+@media(min-width:1600px){
+  .bar,main{max-width:1320px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .hero{padding:56px 44px}
+}
+/* Laptop / small desktop: nav stays in the top bar, scrolls if tight */
+@media(max-width:1100px){
+  nav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:0 0 auto;white-space:nowrap}
+  .logo{flex:0 0 auto}
+}
+/* Tablet */
+@media(max-width:860px){
+  main{padding:18px 14px 56px}
+  .hero{padding:32px 22px;border-radius:20px}
+  .card{padding:16px}
+  .split{grid-template-columns:1fr}
+}
+/* Phone: bottom navigation bar, single column, full-width actions */
+@media(max-width:700px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  body.focus{padding-bottom:0}
+  .bar{padding:10px 12px;gap:8px;flex-wrap:nowrap}
+  .logo{font-size:1.05rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .themeBtn{flex:0 0 auto;min-width:44px;padding:8px 10px}
+  nav#mainNav{position:fixed;inset-inline:0;bottom:0;z-index:60;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(12px);
+    border-top:1px solid var(--border);box-shadow:0 -6px 24px rgba(15,23,42,.10);
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
+  nav#mainNav::-webkit-scrollbar{display:none}
+  nav#mainNav button{flex:1 0 auto;min-height:48px;padding:8px 12px;font-size:.86rem;white-space:nowrap;scroll-snap-align:start}
+  body.focus nav#mainNav{display:none}
+  main{padding:16px 12px 40px}
+  .hero{padding:26px 18px;border-radius:18px}
+  .hero h1{font-size:clamp(1.55rem,7vw,2.1rem)}
+  .hero p{font-size:1rem}
+  .hero .btn{display:flex;width:100%;margin:8px 0 0}
+  .grid{grid-template-columns:1fr;gap:12px;margin-top:14px}
+  .card{padding:15px 14px;border-radius:14px}
+  .row{flex-direction:column;align-items:stretch;gap:8px}
+  .row>*{flex:none;width:100%}
+  .row .btn{flex:none;width:100%}
+  /* keep paired exam prev/next side by side */
+  #examArea .row.no-print{flex-direction:row}
+  #examArea .row.no-print .btn{flex:1;width:auto}
+  .drop{padding:28px 14px}
+  .qitem{padding:13px 12px}
+  .timer{font-size:1.45rem;text-align:center}
+  #examMeta{text-align:center}
+  .stat{font-size:1.7rem}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  ul{padding-inline-start:20px}
+}
+/* Very small phones (320px) */
+@media(max-width:360px){
+  main{padding-inline:10px}
+  .bar{padding-inline:10px}
+  .logo{font-size:.98rem}
+  .card{padding:13px 11px}
+  .hero{padding:22px 14px}
+  nav#mainNav button{padding:8px 9px;font-size:.8rem}
+  .badge{font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .view.active{animation:none}
+  .progress>i{transition:none}
+}
+@media print{
+  body{padding-bottom:0}
+  nav#mainNav{display:none!important}
+}
 </style>
 </head>
 <body>
