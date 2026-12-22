@@ -203,7 +203,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
-    <div class="card"><h3>🤖 ذكاء اصطناعي</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — الذكاء الاصطناعي متصل جاهز، من غير أي مفتاح.</p></div>
+    <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — جاهز — ارفع واشتغل على طول، من غير أي مفتاح.</p></div>
     <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
@@ -249,7 +249,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <button class="btn" data-ai-btn data-ai-mode="solve" aria-pressed="false" onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
       <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
     </div>
-    <p class="small muted">✅ الذكاء الاصطناعي متصل جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
+    <p class="small muted">✅ جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
     <div class="aiStatus muted" id="aiStatus"></div>
     <div id="aiResult"></div>
   </div>
@@ -347,7 +347,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <p><strong>مجانية محدودة:</strong> كل المزايا المحلية الحالية.</p>
       <p><strong>مدفوعة شهرية:</strong> <span class="badge">غير مفعّلة</span> لا يوجد دفع حقيقي في هذه النسخة؛ العرض للتوضيح فقط.</p>
     </div>
-    <div class="card"><h3>🤖 الذكاء الاصطناعي — متصل ✅</h3>
+    <div class="card"><h3>✅ جاهز للعمل</h3>
       <p class="small muted">مفتاحك المجاني الخاص لشرح الصور وحل الأسئلة وتوليدها. يتحفظ على جهازك فقط (localStorage) ولا يتبعت لأي مكان غير Google.</p>
       <label>API Key</label><input id="geminiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
       <div class="row"><button class="btn primary" onclick="saveGeminiKey()">حفظ المفتاح</button>
@@ -781,7 +781,7 @@ async function classicHandleFiles(files){
       var found=[];
       pages.forEach(function(p){parseQuestions(p.text).forEach(function(q){found.push(q);});});
       if(!found.length&&raw.trim().length>20){found=parseQuestions(raw);}
-      if(!found.length){setProgress(pid,100,"لم يُعثر على أسئلة — جرّب وضع الذكاء الاصطناعي أو ارفع صور أوضح");}
+      if(!found.length){setProgress(pid,100,"لم يُعثر على أسئلة — جرّب وضع الشرح أو الأسئلة أو ارفع صور أوضح");}
       else{drafts=drafts.concat(found);setProgress(pid,100,"استُخرج "+found.length+" سؤالًا للمراجعة ✅");}
     }catch(e){setProgress(pid,100,"⚠️ "+(e&&e.message?e.message:e));}
     renderDrafts();
@@ -829,7 +829,7 @@ function saveGeminiKey(){
 function clearGeminiKey(){localStorage.removeItem(LS.geminiKey);document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
 function renderGeminiStatus(){
   var el=document.getElementById("geminiStatus");if(!el)return;
-  el.textContent=geminiKey()?"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.":"✅ الذكاء الاصطناعي متصل جاهز من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)";
+  el.textContent=geminiKey()?"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.":"✅ جاهز — ارفع واشتغل على طول، من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)";
   var inp=document.getElementById("geminiKey");if(inp&&document.activeElement!==inp)inp.value=geminiKey();
 }
 function fileToImagePart(file){
@@ -872,7 +872,7 @@ async function collectPendingContent(statusEl){
       var pages=await extractPdf(file,pid);
       var txt=pages.map(function(p){return "[صفحة "+p.page+"]\n"+p.text;}).join("\n");
       if(txt.replace(/\s/g,"").length<200){
-        statusEl.textContent="⏳ الـPDF ده صور — بحوّل صفحاته لصور عشان الذكاء الاصطناعي يشوفها…";
+        statusEl.textContent="⏳ الـPDF ده صور — يتم تجهيز صفحاته…";
         images=images.concat(await pdfPagesToImages(file,30));
       }else texts.push(txt);
       document.getElementById("rawText").value+=("\n"+txt);
@@ -988,11 +988,11 @@ async function runAiMode(mode){
     if(!jobs.length)jobs.push({images:[],text:"",imgCount:0});
     var totalImgs=content.images.length,doneImgs=0,failed=0;
     function progress(){
-      if(totalImgs)statusEl.textContent="🤖 بيعالج الصور "+arNum(Math.min(doneImgs,totalImgs))+" من "+arNum(totalImgs)+"…";
-      else if(jobs.length>1)statusEl.textContent="🤖 بيعالج الجزء "+arNum(Math.min(doneImgs+1,jobs.length))+" من "+arNum(jobs.length)+"…";
-      else statusEl.textContent=mode==="explain"?"🤖 الذكاء الاصطناعي بيشرح…":(mode==="generate"?"🤖 بيطلّع أسئلة من الشرح…":"🤖 بيحل الأسئلة وبيطلّع المهم…");
+      if(totalImgs)statusEl.textContent="يتم معالجة الصور "+arNum(Math.min(doneImgs,totalImgs))+" من "+arNum(totalImgs)+"…";
+      else if(jobs.length>1)statusEl.textContent="يتم معالجة الجزء "+arNum(Math.min(doneImgs+1,jobs.length))+" من "+arNum(jobs.length)+"…";
+      else statusEl.textContent=mode==="explain"?"يتم الشرح…":(mode==="generate"?"يتم تجهيز الأسئلة…":"يتم حل الأسئلة واستخراج المهم…");
     }
-    function onRetry(){statusEl.textContent="⏳ الخدمة مشغولة شوية — بيحاول تاني لوحده…";}
+    function onRetry(){statusEl.textContent="⏳ الخدمة مشغولة شوية — يتم إعادة المحاولة…";}
     if(mode==="explain"){
       var sections=[];
       for(var j=0;j<jobs.length;j++){
