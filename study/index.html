@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مساعد المذاكرة الذكي</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#f4f6fb;--surface:#fff;--surface2:#eef2ff;--text:#172033;--muted:#64748b;--border:#dbe2ef;--accent:#4f46e5;--accent2:#06b6d4;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--shadow:0 10px 30px rgba(15,23,42,.08);--radius:16px}
+html[data-theme="dark"]{--bg:#0b1220;--surface:#131c2e;--surface2:#1b2740;--text:#e8eef9;--muted:#9fb0c7;--border:#263650;--accent:#818cf8;--accent2:#22d3ee;--shadow:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+a{color:var(--accent)}button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.bar{max-width:1180px;margin:auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:900;font-size:1.25rem}.logo span{color:var(--accent)}
+nav{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+nav button,.btn{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700}
+nav button.active,.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.btn.danger{background:#fee2e2;color:#991b1b;border-color:#fecaca}.btn.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+html[data-theme="dark"] .btn.danger{background:#3b1620;color:#fca5a5}html[data-theme="dark"] .btn.ok{background:#123324;color:#86efac}
+main{max-width:1180px;margin:auto;padding:22px 16px 60px}
+.view{display:none}.view.active{display:block;animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:24px;padding:42px 28px;box-shadow:var(--shadow)}
+.hero h1{font-size:clamp(1.9rem,5vw,3.2rem);margin:.2em 0;line-height:1.25}.hero p{max-width:720px;font-size:1.08rem}
+.hero .btn{background:#fff;color:#3730a3;border:0;font-size:1.05rem;padding:12px 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card h3{margin-top:0}.muted{color:var(--muted)}.small{font-size:.88rem}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin:4px 0 12px}
+label{font-weight:700;font-size:.92rem}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .btn{flex:0 0 auto}
+.progress{height:12px;background:var(--surface2);border-radius:999px;overflow:hidden}.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.stat{font-size:2rem;font-weight:900}.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:.82rem;font-weight:700}
+.badge.easy{color:var(--ok)}.badge.medium{color:var(--warn)}.badge.hard{color:var(--bad)}
+.drop{border:2px dashed var(--accent);border-radius:var(--radius);padding:36px 18px;text-align:center;background:var(--surface);cursor:pointer}
+.drop.over{background:var(--surface2)}
+.qitem{border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface)}
+.opt{display:block;width:100%;text-align:start;margin:8px 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
+.opt.sel{border-color:var(--accent);background:var(--surface2);font-weight:800}
+.opt.correct{border-color:var(--ok);background:#dcfce7;color:#14532d}.opt.wrong{border-color:var(--bad);background:#fee2e2;color:#7f1d1d}
+html[data-theme="dark"] .opt.correct{background:#123324;color:#bbf7d0}html[data-theme="dark"] .opt.wrong{background:#3b1620;color:#fecaca}
+.navpanel{display:flex;gap:6px;flex-wrap:wrap}.navpanel button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:800}
+.navpanel button.answered{background:var(--accent);color:#fff}.navpanel button.flagged{outline:3px solid var(--warn)}.navpanel button.current{outline:3px solid var(--accent2)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.split{grid-template-columns:1fr}.hero{padding:28px 18px}}
+.source{background:var(--surface2);border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word}
+.timer{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
+body.focus header nav,body.focus header .themeBtn{display:none}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--border);text-align:start}
+.toast{position:fixed;bottom:18px;inset-inline-start:18px;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90vw}
+@media print{header,.no-print{display:none!important}body{background:#fff;color:#000}.view{display:none!important}#view-report.active,#view-library.active{display:block!important}.card,.qitem{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">🎓 <span data-i18n="app">مساعد المذاكرة الذكي</span></div>
+  <nav id="mainNav">
+    <button data-view="landing" class="active" data-i18n="home">الرئيسية</button>
+    <button data-view="dashboard" data-i18n="dashboard">لوحة التحكم</button>
+    <button data-view="upload" data-i18n="upload">الرفع والتحليل</button>
+    <button data-view="library" data-i18n="library">المكتبة والخطة</button>
+    <button data-view="exam" data-i18n="exam">الامتحان</button>
+    <button data-view="report" data-i18n="report">التقرير</button>
+    <button data-view="account" data-i18n="account">الحساب والباقات</button>
+  </nav>
+  <button class="btn themeBtn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
+  <button class="btn themeBtn" onclick="toggleLang()" id="langBtn">EN</button>
+</div></header>
+
+<main>
+<!-- 1 LANDING -->
+<section class="view active" id="view-landing">
+  <div class="hero">
+    <div class="badge">يعمل بالكامل على جهازك • بدون خادم</div>
+    <h1 data-i18n="heroTitle">حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة</h1>
+    <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
+    <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
+    <button class="btn" onclick="go('exam')">جرّب الامتحان التجريبي</button>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>📄 استخراج من PDF</h3><p class="muted">قراءة نص PDF صفحة بصفحة داخل المتصفح (pdf.js) وتحويل الأسئلة المرقّمة والاختيارات إلى بنك أسئلة قابل للتحرير.</p></div>
+    <div class="card"><h3>🖼️ OCR للصور</h3><p class="muted">تعرف ضوئي على النص العربي والإنجليزي في صور الامتحانات (Tesseract.js) مع شريط تقدم لكل ملف.</p></div>
+    <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
+    <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
+    <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ بجانب مصدره الأصلي، مع إمكانية الطباعة والتنزيل.</p></div>
+    <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
+  </div>
+  <h2 data-i18n="packages">الباقات</h2>
+  <div class="grid">
+    <div class="card"><h3>مجانية محدودة</h3><p class="stat">0</p><ul><li>مادة تجريبية + بنك أسئلة محلي</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
+    <div class="card"><h3>مدفوعة شهرية <span class="badge">قريبًا — عرض محلي فقط</span></h3><p class="stat">—</p><ul><li>مزامنة سحابية بين الأجهزة (غير مفعّلة حاليًا)</li><li>حدود رفع أعلى وتحليل أعمق</li><li>دفع حقيقي غير متاح في هذه النسخة المحلية</li></ul><button class="btn" onclick="go('account')">عرض التفاصيل</button></div>
+  </div>
+</section>
+
+<!-- 2 DASHBOARD -->
+<section class="view" id="view-dashboard">
+  <h2 data-i18n="dashboard">لوحة التحكم</h2>
+  <div class="grid" id="dashStats"></div>
+  <div class="card"><h3>موادي</h3>
+    <div class="row"><input id="newSubject" placeholder="اسم مادة جديدة… مثال: فيزياء" style="margin:0"><button class="btn primary" onclick="addSubject()">+ إضافة مادة</button>
+    <button class="btn" onclick="go('upload')">⬆ رفع ملف جديد</button></div>
+    <div id="subjectsList"></div>
+  </div>
+  <div class="card"><h3>أحدث النتائج</h3><div id="recentResults"></div></div>
+</section>
+
+<!-- 3 UPLOAD -->
+<section class="view" id="view-upload">
+  <h2 data-i18n="upload">مركز الرفع والتحليل</h2>
+  <div class="card">
+    <div class="drop" id="dropZone">
+      <p style="font-size:2rem;margin:0">📥</p>
+      <p><strong>اسحب ملفات PDF كبيرة أو صورًا متعددة هنا</strong><br><span class="muted">أو انقر للاختيار — يمكن رفع دفعة واحدة (PDF / PNG / JPG / TXT)</span></p>
+      <input type="file" id="fileInput" multiple accept=".pdf,image/*,.txt" hidden>
+    </div>
+    <p class="small muted">ملحوظة صادقة: PDF الممسوح ضوئيًا (صور) لا يحتوي نصًا قابلًا للاستخراج — حوّل صفحاته لصور وارفعها ليعالجها OCR. جودة OCR العربي تتفاوت، وخط اليد ضعيف عادة.</p>
+    <div id="fileProgress"></div>
+    <details><summary>النص المستخرج الخام (للمراجعة)</summary><textarea id="rawText" rows="8" readonly></textarea></details>
+  </div>
+
+  <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
+    <label>حفظ في مادة</label><select id="draftSubject"></select>
+    <div id="draftsList"><p class="muted">لا أسئلة مستخرجة بعد. ارفع ملفًا أو أضف سؤالًا يدويًا بالأسفل.</p></div>
+    <button class="btn primary" onclick="saveDrafts()">💾 حفظ كل الأسئلة المراجَعة في البنك</button>
+  </div>
+
+  <div class="card"><h3>إضافة سؤال يدويًا</h3>
+    <label>المادة</label><select id="mSubject"></select>
+    <label>نص السؤال</label><textarea id="mText" rows="2" placeholder="ما ناتج…؟"></textarea>
+    <div class="grid" style="margin:0">
+      <div><label>الاختيار أ</label><input id="mOpt0"></div><div><label>الاختيار ب</label><input id="mOpt1"></div>
+      <div><label>الاختيار ج</label><input id="mOpt2"></div><div><label>الاختيار د</label><input id="mOpt3"></div>
+    </div>
+    <div class="row">
+      <div><label>الإجابة الصحيحة</label><select id="mCorrect"><option value="0">أ</option><option value="1">ب</option><option value="2">ج</option><option value="3">د</option></select></div>
+      <div><label>الموضوع / الدرس</label><input id="mTopic" placeholder="مثال: المعادلات"></div>
+      <div><label>الصعوبة</label><select id="mDiff"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select></div>
+    </div>
+    <label>الشرح</label><textarea id="mExpl" rows="2"></textarea>
+    <button class="btn primary" onclick="addManual()">+ إضافة إلى البنك</button>
+  </div>
+</section>
+
+<!-- 4 LIBRARY & PLAN -->
+<section class="view" id="view-library">
+  <h2 data-i18n="library">مكتبة الأسئلة وخطة المذاكرة</h2>
+  <div class="card"><div class="row">
+    <div><label>المادة</label><select id="fSubject" onchange="renderLibrary()"></select></div>
+    <div><label>الموضوع</label><select id="fTopic" onchange="renderLibrary()"></select></div>
+    <div><label>بحث</label><input id="fSearch" placeholder="ابحث في نص السؤال…" oninput="renderLibrary()"></div>
+    <div><label>الترتيب</label><select id="fSort" onchange="renderLibrary()"><option value="rep">الأكثر تكرارًا</option><option value="diff">الأصعب أولًا</option><option value="new">الأحدث</option></select></div>
+  </div><div id="libStats" class="muted small"></div><div id="libraryList"></div></div>
+
+  <div class="card"><h3>🗓️ خطة المراجعة (بالأولوية: التكرار + الصعوبة)</h3>
+    <div class="row no-print"><button class="btn primary" onclick="generatePlan()">توليد / تحديث الخطة</button>
+    <button class="btn" onclick="downloadPlan()">⬇ تنزيل الخطة</button>
+    <button class="btn" onclick="window.print()">🖨 طباعة</button></div>
+    <div id="planList"></div>
+  </div>
+</section>
+
+<!-- 5 EXAM -->
+<section class="view" id="view-exam">
+  <h2 data-i18n="exam">الامتحان التفاعلي</h2>
+  <div class="card" id="examSetup"><h3>إعداد الامتحان</h3>
+    <div class="row">
+      <div><label>المادة</label><select id="eSubject"></select></div>
+      <div><label>عدد الأسئلة</label><input id="eCount" type="number" value="10" min="1" max="100"></div>
+      <div><label>الصعوبة</label><select id="eDiff"><option value="all">الكل</option><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option></select></div>
+      <div><label>الوقت (دقائق)</label><input id="eMinutes" type="number" value="15" min="1" max="300"></div>
+    </div>
+    <label><input type="checkbox" id="eInstant" style="width:auto"> تصحيح فوري مع الشرح بعد كل إجابة</label><br><br>
+    <button class="btn primary" onclick="startExam()">▶ ابدأ الامتحان (وضع التركيز)</button>
+  </div>
+  <div class="card" id="examArea" style="display:none">
+    <div class="row"><div class="timer" id="examTimer">--:--</div><div class="muted" id="examMeta"></div>
+      <button class="btn" onclick="toggleFlag()">🚩 تعليم للمراجعة</button>
+      <button class="btn danger" onclick="submitExam(false)">تسليم الامتحان</button></div>
+    <div class="progress"><i id="examProg" style="width:0%"></i></div>
+    <div id="examQuestion"></div>
+    <div id="examFeedback"></div>
+    <div class="row no-print"><button class="btn" onclick="moveQ(-1)">→ السابق</button><button class="btn primary" onclick="moveQ(1)">التالي ←</button></div>
+    <h4>لوحة التنقّل</h4><div class="navpanel" id="examNav"></div>
+    <p class="small muted">الأزرق = تمت إجابته • إطار برتقالي = معلّم للمراجعة</p>
+  </div>
+</section>
+
+<!-- 6 REPORT -->
+<section class="view" id="view-report">
+  <h2 data-i18n="report">تقرير النتيجة والأخطاء</h2>
+  <div id="reportArea"><div class="card"><p class="muted">لا نتائج بعد — ابدأ امتحانًا أولًا.</p><button class="btn primary" onclick="go('exam')">إلى الامتحان</button></div></div>
+</section>
+
+<!-- 7 ACCOUNT -->
+<section class="view" id="view-account">
+  <h2 data-i18n="account">الحساب والباقات (محلي)</h2>
+  <div class="grid">
+    <div class="card"><h3>الملف المحلي</h3>
+      <label>اسمك</label><input id="profileName" placeholder="اسم الطالب">
+      <button class="btn primary" onclick="saveProfile()">حفظ</button>
+      <p class="small muted">هذا ملف محلي على هذا المتصفح فقط — لا يوجد تسجيل دخول حقيقي ولا مزامنة خادم.</p>
+      <label>لغة الواجهة / UI language</label>
+      <div class="row"><button class="btn" onclick="setLang('ar')">العربية</button><button class="btn" onclick="setLang('en')">English</button></div>
+    </div>
+    <div class="card"><h3>الباقات</h3>
+      <p><strong>مجانية محدودة:</strong> كل المزايا المحلية الحالية.</p>
+      <p><strong>مدفوعة شهرية:</strong> <span class="badge">غير مفعّلة</span> لا يوجد دفع حقيقي في هذه النسخة؛ العرض للتوضيح فقط.</p>
+    </div>
+    <div class="card"><h3>بياناتي</h3>
+      <button class="btn" onclick="exportData()">⬇ تصدير JSON</button>
+      <label style="display:block;margin-top:12px">استيراد JSON</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <button class="btn danger" onclick="clearData()">🗑 مسح كل البيانات المحلية</button>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- pure helpers (testable in Node) ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var LETTER_IDX={"أ":0,"ا":0,"ب":1,"ج":2,"د":3,"A":0,"B":1,"C":2,"D":3,"a":0,"b":1,"c":2,"d":3};
+function normalizeText(s){return String(s||"").replace(/[ً-ٰٟ]/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim().toLowerCase();}
+function similarity(a,b){var A=new Set(normalizeText(a).split(" ").filter(Boolean)),B=new Set(normalizeText(b).split(" ").filter(Boolean));if(!A.size||!B.size)return 0;var inter=0;A.forEach(function(w){if(B.has(w))inter++;});return inter/Math.max(A.size,B.size);}
+/* Parse exam text into draft questions.
+   Handles: numbered items, lines ending ؟/?, MCQ options أ/ب/ج/د or A-D
+   (own line or inline), answer keys (الإجابة: ب / مفتاح الإجابة: 1-ب 2-أ),
+   topic lines (الموضوع:/الدرس:), explanation lines (الشرح:/التعليل:). */
+function parseQuestions(text,sourceName){
+  var lines=String(text||"").split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+  var keyMap={},out=[],cur=null,topic="عام";
+  lines.forEach(function(l){
+    if(/مفتاح|الإجابات|الاجابات/.test(l)){var m,re=/(\d+)\s*[-–:]\s*([أبجدABCDabcd])/g;while((m=re.exec(l))){keyMap[m[1]]=LETTER_IDX[m[2]];}}
+  });
+  function push(){if(cur&&cur.text){if(cur.number!=null&&keyMap[cur.number]!=null&&cur.correct==null)cur.correct=keyMap[cur.number];
+    while(cur.options.length<4)cur.options.push("");
+    cur.options=cur.options.slice(0,4);if(cur.correct==null)cur.correct=0;
+    cur.source=cur._src.join("\n");delete cur._src;out.push(cur);}cur=null;}
+  function start(num,qtext,line){push();cur={number:num,text:qtext.trim(),options:[],correct:null,topic:topic,difficulty:"medium",explanation:"",sourceName:sourceName||"",_src:[line]};}
+  var optRe=/^\(?\s*([أبجدABCDabcd])\s*[\)\.\-:]\s*(.+)$/;
+  var inlineRe=/([أبجدABCD])\s*[\)\.]\s*([^أبجدABCD]+?)(?=\s+[أبجدABCD]\s*[\)\.]|$)/g;
+  lines.forEach(function(line){
+    var m;
+    if(/مفتاح الإجابة|مفتاح الاجابة/.test(line))return;
+    if((m=line.match(/^(?:الموضوع|الدرس|الوحدة)\s*[:：]\s*(.+)$/))){topic=m[1].trim();return;}
+    if((m=line.match(/^(?:الإجابة الصحيحة|الإجابة|الاجابة|الحل)\s*[:：]?\s*\(?([أبجدABCDabcd])\)?\s*$/))){if(cur){cur.correct=LETTER_IDX[m[1]];cur._src.push(line);}return;}
+    if((m=line.match(/^(?:الشرح|التعليل|التفسير)\s*[:：]\s*(.+)$/))){if(cur){cur.explanation=m[1].trim();cur._src.push(line);}return;}
+    if((m=line.match(/^(?:س\s*)?(\d{1,3})\s*[\.\)\-:]\s*(.+)$/))&&!/^\d+\s*[-–]\s*[أبجدABCD]\s*$/.test(line)){
+      var rest=m[2];
+      /* inline options inside the question line */
+      var parts=rest.split(/\s+(?=[أبجدABCD]\s*[\)\.]\s)/);
+      start(parseInt(m[1],10),parts[0],line);
+      for(var i=1;i<parts.length;i++){var om=parts[i].match(optRe);if(om)cur.options[LETTER_IDX[om[1]]]=om[2].trim();}
+      return;
+    }
+    if((m=line.match(optRe))&&cur&&(cur.options.filter(Boolean).length<4)){
+      cur.options[LETTER_IDX[m[1]]]=m[2].trim();cur._src.push(line);return;
+    }
+    /* a line containing several inline options */
+    if(cur&&/[أبجدABCD]\s*[\)\.]/.test(line)&&(line.match(/[أبجدABCD]\s*[\)\.]/g)||[]).length>=2){
+      var im,found=false;inlineRe.lastIndex=0;
+      while((im=inlineRe.exec(line))){cur.options[LETTER_IDX[im[1]]]=im[2].trim();found=true;}
+      if(found){cur._src.push(line);return;}
+    }
+    if(/[؟?]\s*$/.test(line)&&line.length>4){start(null,line,line);return;}
+    if(cur&&!cur.options.some(Boolean)){cur.text+=" "+line;cur._src.push(line);}
+  });
+  push();
+  return out;
+}
+function repetitionCounts(questions){
+  var counts=questions.map(function(){return 1;});
+  for(var i=0;i<questions.length;i++)for(var j=i+1;j<questions.length;j++)
+    if(similarity(questions[i].text,questions[j].text)>=0.75){counts[i]++;counts[j]++;}
+  return counts;
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc};}
+
+/* ---------- app state (browser only) ---------- */
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar"};
+var drafts=[],exam=null,timerInt=null;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function save(){try{localStorage.setItem(LS.subjects,JSON.stringify(state.subjects));localStorage.setItem(LS.questions,JSON.stringify(state.questions));localStorage.setItem(LS.results,JSON.stringify(state.results));localStorage.setItem(LS.plan,JSON.stringify(state.plan));localStorage.setItem(LS.profile,JSON.stringify(state.profile));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
+function demoSeed(){
+  var sid="demo-math";
+  var qs=[
+   ["ما ناتج 7 × 8؟",["54","56","64","48"],1,"الضرب","easy","7×8=56.","مصدر تجريبي: جدول الضرب"],
+   ["إذا كان س + 5 = 12 فما قيمة س؟",["5","6","7","17"],2,"المعادلات","easy","س=12−5=7.","مصدر تجريبي: معادلات خطية"],
+   ["ما مساحة مربع طول ضلعه 9 سم؟",["18 سم²","36 سم²","81 سم²","90 سم²"],2,"الهندسة","easy","المساحة=الضلع²=81.","مصدر تجريبي: مساحات"],
+   ["ما قيمة 15% من 200؟",["15","20","30","45"],2,"النسب المئوية","medium","200×0.15=30.","مصدر تجريبي: النسب"],
+   ["حل المعادلة: 2س − 4 = 10",["س=3","س=5","س=7","س=14"],2,"المعادلات","medium","2س=14 إذن س=7.","مصدر تجريبي: معادلات خطية"],
+   ["ما محيط دائرة نصف قطرها 7 سم؟ (ط≈22/7)",["22 سم","44 سم","77 سم","154 سم"],1,"الهندسة","medium","المحيط=2×ط×نق=44.","مصدر تجريبي: الدائرة"],
+   ["إذا كانت النسبة بين عددين 3:5 ومجموعهما 40 فما العدد الأكبر؟",["15","20","25","30"],2,"النسب والتناسب","medium","الأجزاء 8، قيمة الجزء 5، الأكبر 25.","مصدر تجريبي: التناسب"],
+   ["ما الجذر التربيعي للعدد 144؟",["11","12","14","16"],1,"الجذور","easy","12²=144.","مصدر تجريبي: الجذور"],
+   ["متتالية: 2، 5، 8، 11، … ما الحد التالي؟",["13","14","15","16"],1,"المتتاليات","medium","الفرق الثابت 3، التالي 14.","مصدر تجريبي: متتاليات حسابية"],
+   ["إذا كان أ=3 وب=4 فما قيمة أ²+ب²؟",["7","12","25","49"],2,"الجبر","medium","9+16=25.","مصدر تجريبي: التعويض"],
+   ["زاويتان متكاملتان إحداهما 65° فما الأخرى؟",["25°","90°","115°","125°"],2,"الهندسة","hard","180−65=115.","مصدر تجريبي: الزوايا"],
+   ["قطار سرعته 60 كم/س قطع 180 كم، كم ساعة استغرق؟",["2","2.5","3","4"],2,"السرعة والمسافة","hard","الزمن=المسافة÷السرعة=3 ساعات.","مصدر تجريبي: الحركة"]
+  ];
+  return {subject:{id:sid,name:"رياضيات — تجريبي",demo:true,created:Date.now()},
+    questions:qs.map(function(q,i){return{id:"demo-q"+(i+1),subjectId:sid,text:q[0],options:q[1],correct:q[2],topic:q[3],difficulty:q[4],explanation:q[5],source:q[6],sourceName:"بيانات تجريبية",page:null,demo:true,created:Date.now()};})};
+}
+function initState(){
+  state.subjects=load(LS.subjects,[]);state.questions=load(LS.questions,[]);state.results=load(LS.results,[]);
+  state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.lang=localStorage.getItem(LS.lang)||"ar";
+  if(!localStorage.getItem(LS.seeded)){var d=demoSeed();state.subjects.push(d.subject);state.questions=state.questions.concat(d.questions);localStorage.setItem(LS.seeded,"1");save();}
+  document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
+}
+function subjectName(id){var s=state.subjects.find(function(x){return x.id===id;});return s?s.name:"—";}
+function diffLabel(d){return{easy:"سهل",medium:"متوسط",hard:"صعب"}[d]||d;}
+function go(view){
+  document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+view);});
+  document.querySelectorAll("#mainNav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view);});
+  window.scrollTo({top:0,behavior:"smooth"});renderAll();
+}
+function fillSubjectSelects(){
+  var opts=state.subjects.map(function(s){return'<option value="'+esc(s.id)+'">'+esc(s.name)+(s.demo?" (تجريبي)":"")+"</option>";}).join("");
+  ["draftSubject","mSubject","eSubject"].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML=opts||'<option value="">— أضف مادة أولًا —</option>';});
+  var f=document.getElementById("fSubject");if(f){var cur=f.value;f.innerHTML='<option value="all">كل المواد</option>'+opts;f.value=cur||"all";}
+  var topics=[...new Set(state.questions.map(function(q){return q.topic||"عام";}))];
+  var ft=document.getElementById("fTopic");if(ft){var c2=ft.value;ft.innerHTML='<option value="all">كل المواضيع</option>'+topics.map(function(t){return'<option>'+esc(t)+"</option>";}).join("");ft.value=c2||"all";}
+}
+function renderDashboard(){
+  var r=state.results,avg=r.length?Math.round(r.reduce(function(a,x){return a+x.score;},0)/r.length):0,
+      best=r.length?Math.max.apply(null,r.map(function(x){return x.score;})):0;
+  document.getElementById("dashStats").innerHTML=
+    [["📚 المواد",state.subjects.length],["❓ بنك الأسئلة",state.questions.length],["📝 امتحانات سابقة",r.length],["📈 متوسط الدرجات",avg+"%"],["🏆 أفضل نتيجة",best+"%"]]
+    .map(function(s){return'<div class="card"><div class="muted">'+s[0]+'</div><div class="stat">'+s[1]+"</div></div>";}).join("");
+  document.getElementById("subjectsList").innerHTML=state.subjects.length?state.subjects.map(function(s){
+    var qs=state.questions.filter(function(q){return q.subjectId===s.id;});
+    var sr=r.filter(function(x){return x.subjectId===s.id;});
+    var prog=sr.length?Math.round(sr.reduce(function(a,x){return a+x.score;},0)/sr.length):0;
+    return'<div class="qitem"><div class="row"><strong>'+esc(s.name)+"</strong>"+(s.demo?'<span class="badge">تجريبي — قابل للحذف</span>':"")+
+      '<span class="badge">'+qs.length+' سؤال</span><span class="badge">'+sr.length+' امتحان</span>'+
+      '<button class="btn danger" onclick="deleteSubject(\''+esc(s.id)+'\')">حذف المادة</button></div>'+
+      '<div class="small muted">تقدّم المادة (متوسط نتائجها): '+prog+'%</div><div class="progress"><i style="width:'+prog+'%"></i></div></div>';
+  }).join(""):'<p class="muted">لا مواد بعد.</p>';
+  document.getElementById("recentResults").innerHTML=r.length?"<table><tr><th>المادة</th><th>النتيجة</th><th>التاريخ</th></tr>"+
+    r.slice(-8).reverse().map(function(x){return"<tr><td>"+esc(subjectName(x.subjectId))+"</td><td><strong>"+x.score+"%</strong> ("+x.correct+"/"+x.total+")</td><td>"+new Date(x.date).toLocaleString("ar-EG")+"</td></tr>";}).join("")+"</table>"
+    :'<p class="muted">لا نتائج بعد — جرّب الامتحان التجريبي.</p>';
+}
+function addSubject(){var v=document.getElementById("newSubject").value.trim();if(!v)return toast("اكتب اسم المادة أولًا");
+  state.subjects.push({id:uid(),name:v,created:Date.now()});document.getElementById("newSubject").value="";save();renderAll();toast("أُضيفت المادة ✅");}
+function deleteSubject(id){if(!confirm("حذف المادة وكل أسئلتها؟"))return;
+  state.subjects=state.subjects.filter(function(s){return s.id!==id;});
+  state.questions=state.questions.filter(function(q){return q.subjectId!==id;});save();renderAll();toast("حُذفت المادة");}
+
+/* ---- upload & extraction ---- */
+function setProgress(id,pct,label){var el=document.getElementById(id);if(el)el.innerHTML='<div class="small">'+esc(label)+" — "+Math.round(pct)+'%</div><div class="progress"><i style="width:'+pct+'%"></i></div>';}
+async function extractPdf(file,progId){
+  if(typeof pdfjsLib==="undefined")throw new Error("مكتبة pdf.js لم تُحمّل (لا اتصال؟) — جرّب لاحقًا أو ارفع صورًا.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  var buf=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf}).promise,pages=[];
+  for(var p=1;p<=pdf.numPages;p++){
+    var page=await pdf.getPage(p),tc=await page.getTextContent(),lastY=null,txt="";
+    tc.items.forEach(function(it){if(lastY!==null&&Math.abs(it.transform[5]-lastY)>2)txt+="\n";txt+=it.str+" ";lastY=it.transform[5];});
+    pages.push({page:p,text:txt});setProgress(progId,p/pdf.numPages*100,file.name+" — صفحة "+p+"/"+pdf.numPages);
+  }
+  return pages;
+}
+async function extractImage(file,progId){
+  if(typeof Tesseract==="undefined")throw new Error("مكتبة OCR لم تُحمّل (لا اتصال؟) — أضف الأسئلة يدويًا أو أعد المحاولة.");
+  var res=await Tesseract.recognize(file,"ara+eng",{logger:function(m){if(m.status==="recognizing text")setProgress(progId,m.progress*100,file.name+" — OCR");}});
+  return[{page:null,text:res.data.text}];
+}
+async function handleFiles(files){
+  var box=document.getElementById("fileProgress");
+  for(var i=0;i<files.length;i++){var file=files[i],pid="fp-"+uid();
+    box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');setProgress(pid,2,file.name+" — بدء المعالجة");
+    try{
+      var pages;
+      if(/\.pdf$/i.test(file.name)||file.type==="application/pdf")pages=await extractPdf(file,pid);
+      else if(/^image\//.test(file.type))pages=await extractImage(file,pid);
+      else if(/\.txt$/i.test(file.name))pages=[{page:null,text:await file.text()}];
+      else throw new Error("نوع ملف غير مدعوم");
+      var raw=pages.map(function(p){return p.text;}).join("\n");
+      document.getElementById("rawText").value+=("\n===== "+file.name+" =====\n"+raw);
+      var found=[];
+      pages.forEach(function(p){parseQuestions(p.text,file.name).forEach(function(q){q.page=p.page;found.push(q);});});
+      if(!found.length&&raw.trim().length>20){found=parseQuestions(raw,file.name);}
+      if(!found.length){setProgress(pid,100,file.name+" — لم يُعثر على أسئلة (PDF ممسوح؟ ارفع صفحاته كصور لـ OCR)");}
+      else{drafts=drafts.concat(found);setProgress(pid,100,file.name+" — استُخرج "+found.length+" سؤالًا للمراجعة ✅");}
+    }catch(e){setProgress(pid,100,file.name+" — ⚠️ "+(e&&e.message?e.message:e));}
+    renderDrafts();
+  }
+}
+function renderDrafts(){
+  document.getElementById("draftCount").textContent=drafts.length;
+  var el=document.getElementById("draftsList");
+  if(!drafts.length){el.innerHTML='<p class="muted">لا أسئلة مستخرجة بعد.</p>';return;}
+  el.innerHTML=drafts.map(function(d,i){
+    return'<div class="qitem"><label>السؤال '+(i+1)+(d.page?" — صفحة "+d.page:"")+(d.sourceName?" — "+esc(d.sourceName):"")+'</label>'+
+    '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(d.text)+"</textarea>"+
+    d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="اختيار '+"أبجد"[j]+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join("")+
+    '<div class="row"><div><label>الصحيحة</label><select onchange="drafts['+i+'].correct=+this.value">'+
+      [0,1,2,3].map(function(j){return'<option value="'+j+'"'+(d.correct===j?" selected":"")+">"+"أبجد"[j]+"</option>";}).join("")+"</select></div>"+
+    '<div><label>الموضوع</label><input value="'+esc(d.topic)+'" onchange="drafts['+i+'].topic=this.value"></div>'+
+    '<div><label>الصعوبة</label><select onchange="drafts['+i+'].difficulty=this.value">'+
+      ["easy","medium","hard"].map(function(x){return'<option value="'+x+'"'+(d.difficulty===x?" selected":"")+">"+diffLabel(x)+"</option>";}).join("")+"</select></div>"+
+    '<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">حذف</button></div></div>';
+  }).join("");
+}
+function saveDrafts(){
+  var sid=document.getElementById("draftSubject").value;
+  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
+  if(!drafts.length)return toast("لا أسئلة للمراجعة");
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,options:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
+  toast("حُفظ "+drafts.length+" سؤالًا في البنك ✅");drafts=[];save();renderAll();
+}
+function addManual(){
+  var sid=document.getElementById("mSubject").value,text=document.getElementById("mText").value.trim();
+  var opts=[0,1,2,3].map(function(i){return document.getElementById("mOpt"+i).value.trim();});
+  if(!sid||!text||opts.some(function(o){return !o;}))return toast("أكمل المادة والسؤال والاختيارات الأربعة");
+  state.questions.push({id:uid(),subjectId:sid,text:text,options:opts,correct:+document.getElementById("mCorrect").value,
+    topic:document.getElementById("mTopic").value.trim()||"عام",difficulty:document.getElementById("mDiff").value,
+    explanation:document.getElementById("mExpl").value.trim(),source:"إدخال يدوي",sourceName:"يدوي",page:null,created:Date.now()});
+  save();renderAll();toast("أُضيف السؤال ✅");document.getElementById("mText").value="";
+}
+
+/* ---- library & plan ---- */
+function renderLibrary(){
+  var fs=document.getElementById("fSubject").value||"all",ft=document.getElementById("fTopic").value||"all",
+      q=(document.getElementById("fSearch").value||"").trim(),sort=document.getElementById("fSort").value;
+  var counts=repetitionCounts(state.questions);
+  var items=state.questions.map(function(x,i){return{q:x,rep:counts[i]};})
+    .filter(function(it){return(fs==="all"||it.q.subjectId===fs)&&(ft==="all"||(it.q.topic||"عام")===ft)&&(!q||it.q.text.includes(q));});
+  var dw={hard:3,medium:2,easy:1};
+  items.sort(function(a,b){return sort==="diff"?dw[b.q.difficulty]-dw[a.q.difficulty]:sort==="new"?b.q.created-a.q.created:(b.rep-a.rep)||(dw[b.q.difficulty]-dw[a.q.difficulty]);});
+  var repeated=items.filter(function(it){return it.rep>1;}).length;
+  document.getElementById("libStats").textContent="عرض "+items.length+" من "+state.questions.length+" سؤالًا • منها "+repeated+" مكررة/متشابهة عبر الرفعات";
+  document.getElementById("libraryList").innerHTML=items.length?items.map(function(it){var x=it.q;
+    return'<div class="qitem"><strong>'+esc(x.text)+'</strong> '+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
+    ' <span class="badge '+esc(x.difficulty)+'">'+diffLabel(x.difficulty)+'</span> <span class="badge">'+esc(subjectName(x.subjectId))+'</span> <span class="badge">'+esc(x.topic||"عام")+"</span>"+
+    '<div class="small muted">الإجابة: '+"أبجد"[x.correct]+" — "+esc(x.options[x.correct]||"")+(x.sourceName?" • المصدر: "+esc(x.sourceName)+(x.page?" ص"+x.page:""):"")+"</div>"+
+    '<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">حذف</button></div>';
+  }).join(""):'<p class="muted">لا أسئلة مطابقة.</p>';
+  renderPlan();
+}
+function deleteQuestion(id){state.questions=state.questions.filter(function(q){return q.id!==id;});save();renderAll();}
+function generatePlan(){
+  var counts=repetitionCounts(state.questions),dw={hard:3,medium:2,easy:1};
+  var ranked=state.questions.map(function(q,i){return{q:q,score:counts[i]*2+dw[q.difficulty],rep:counts[i]};})
+    .sort(function(a,b){return b.score-a.score;}).slice(0,30);
+  state.plan=ranked.map(function(it,i){return{id:uid(),questionId:it.q.id,done:false,
+    text:"اليوم "+(Math.floor(i/6)+1)+": راجع «"+(it.q.topic||"عام")+"» — "+it.q.text+" (تكرار ×"+it.rep+"، "+diffLabel(it.q.difficulty)+")"};});
+  save();renderPlan();toast(state.plan.length?"وُلّدت خطة من "+state.plan.length+" بندًا ✅":"البنك فارغ — ارفع أسئلة أولًا");
+}
+function renderPlan(){
+  var el=document.getElementById("planList");if(!el)return;
+  el.innerHTML=state.plan.length?state.plan.map(function(p,i){
+    return'<div class="qitem row"><label style="flex:1"><input type="checkbox" style="width:auto" '+(p.done?"checked":"")+' onchange="togglePlan('+i+',this.checked)"> '+
+      (p.done?"<s>"+esc(p.text)+"</s>":esc(p.text))+'</label><button class="btn danger" onclick="state.plan.splice('+i+',1);save();renderPlan()">حذف</button></div>';
+  }).join(""):'<p class="muted">لا خطة بعد — اضغط «توليد الخطة».</p>';
+}
+function togglePlan(i,v){state.plan[i].done=v;save();renderPlan();}
+function download(name,content,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function downloadPlan(){if(!state.plan.length)return toast("ولّد الخطة أولًا");
+  download("study-plan.txt","خطة المذاكرة\n\n"+state.plan.map(function(p,i){return(i+1)+". ["+(p.done?"x":" ")+"] "+p.text;}).join("\n"));}
+
+/* ---- exam ---- */
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function startExam(){
+  var sid=document.getElementById("eSubject").value,diff=document.getElementById("eDiff").value,
+      count=Math.max(1,+document.getElementById("eCount").value||10),mins=Math.max(1,+document.getElementById("eMinutes").value||15);
+  var pool=state.questions.filter(function(q){return q.subjectId===sid&&(diff==="all"||q.difficulty===diff);});
+  if(!pool.length)return toast("لا أسئلة في هذه المادة/الصعوبة — ارفع أو أضف أسئلة");
+  exam={subjectId:sid,questions:shuffle(pool).slice(0,count),answers:{},flags:{},idx:0,
+        instant:document.getElementById("eInstant").checked,endsAt:Date.now()+mins*60000,locked:{}};
+  document.body.classList.add("focus");
+  document.getElementById("examSetup").style.display="none";document.getElementById("examArea").style.display="block";
+  clearInterval(timerInt);timerInt=setInterval(tickTimer,500);tickTimer();renderExamQ();
+}
+function tickTimer(){if(!exam)return;var left=Math.max(0,exam.endsAt-Date.now()),s=Math.ceil(left/1000);
+  var el=document.getElementById("examTimer");el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  el.classList.toggle("low",s<60);if(left<=0){toast("انتهى الوقت ⏰");submitExam(true);}}
+function renderExamQ(){
+  if(!exam)return;var q=exam.questions[exam.idx],ans=exam.answers[q.id];
+  document.getElementById("examMeta").textContent="سؤال "+(exam.idx+1)+" من "+exam.questions.length+" • "+subjectName(exam.subjectId)+(exam.flags[q.id]?" • 🚩 معلّم":"");
+  document.getElementById("examProg").style.width=(Object.keys(exam.answers).length/exam.questions.length*100)+"%";
+  document.getElementById("examQuestion").innerHTML="<h3>"+esc(q.text)+'</h3><span class="badge">'+esc(q.topic||"عام")+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+
+    q.options.map(function(o,j){var cls="opt";if(ans===j)cls+=" sel";
+      if(exam.instant&&exam.locked[q.id]){if(j===q.correct)cls+=" correct";else if(ans===j)cls+=" wrong";}
+      return'<button class="'+cls+'" onclick="answerQ('+j+')">'+"أبجد"[j]+") "+esc(o)+"</button>";}).join("");
+  document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[q.id])
+    ?'<div class="qitem">'+(ans===q.correct?"✅ إجابة صحيحة":"❌ الإجابة الصحيحة: "+"أبجد"[q.correct]+" — "+esc(q.options[q.correct]))+(q.explanation?"<br>💡 "+esc(q.explanation):"")+"</div>":"";
+  document.getElementById("examNav").innerHTML=exam.questions.map(function(x,i){
+    return'<button class="'+(exam.answers[x.id]!=null?"answered ":"")+(exam.flags[x.id]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
+}
+function answerQ(j){var q=exam.questions[exam.idx];if(exam.instant&&exam.locked[q.id])return;
+  exam.answers[q.id]=j;if(exam.instant)exam.locked[q.id]=true;renderExamQ();}
+function toggleFlag(){var q=exam.questions[exam.idx];exam.flags[q.id]=!exam.flags[q.id];renderExamQ();}
+function moveQ(d){exam.idx=Math.min(exam.questions.length-1,Math.max(0,exam.idx+d));renderExamQ();}
+function submitExam(auto){
+  if(!exam)return;
+  if(!auto&&Object.keys(exam.answers).length<exam.questions.length&&!confirm("توجد أسئلة بلا إجابة. تسليم الآن؟"))return;
+  clearInterval(timerInt);document.body.classList.remove("focus");
+  var items=exam.questions.map(function(q){var a=exam.answers[q.id];
+    return{questionId:q.id,text:q.text,options:q.options,correct:q.correct,answer:a==null?null:a,
+      topic:q.topic,explanation:q.explanation||"",source:q.source||"",sourceName:q.sourceName||"",page:q.page||null};});
+  var correct=items.filter(function(x){return x.answer===x.correct;}).length,
+      skipped=items.filter(function(x){return x.answer==null;}).length;
+  var result={id:uid(),subjectId:exam.subjectId,date:Date.now(),total:items.length,correct:correct,
+    wrong:items.length-correct-skipped,skipped:skipped,score:Math.round(correct/items.length*100),items:items};
+  state.results.push(result);save();exam=null;
+  document.getElementById("examSetup").style.display="block";document.getElementById("examArea").style.display="none";
+  go("report");
+}
+
+/* ---- report ---- */
+function renderReport(){
+  var el=document.getElementById("reportArea"),r=state.results[state.results.length-1];
+  if(!r){el.innerHTML='<div class="card"><p class="muted">لا نتائج بعد — ابدأ امتحانًا أولًا.</p><button class="btn primary" onclick="go(\'exam\')">إلى الامتحان</button></div>';return;}
+  var mistakes=r.items.filter(function(x){return x.answer!==x.correct;});
+  el.innerHTML='<div class="grid">'+
+    [["النتيجة",r.score+"%"],["✅ صحيح",r.correct],["❌ خطأ",r.wrong],["⏭️ متروك",r.skipped]]
+    .map(function(s){return'<div class="card"><div class="muted">'+s[0]+'</div><div class="stat">'+s[1]+"</div></div>";}).join("")+"</div>"+
+    '<div class="card"><h3>'+esc(subjectName(r.subjectId))+" — "+new Date(r.date).toLocaleString("ar-EG")+"</h3>"+
+    '<div class="row no-print"><button class="btn" onclick="downloadMistakes()">⬇ تنزيل الأخطاء + الخطة</button>'+
+    '<button class="btn" onclick="window.print()">🖨 طباعة التقرير</button>'+
+    '<button class="btn primary" onclick="go(\'exam\')">امتحان جديد</button></div>'+
+    (mistakes.length?"<h4>ملخص الأخطاء ("+mistakes.length+")</h4>":'<p>🎉 لا أخطاء — أحسنت!</p>')+
+    mistakes.map(function(x){return'<div class="qitem"><div class="split"><div><strong>'+esc(x.text)+"</strong>"+
+      "<div>إجابتك: "+(x.answer==null?"(متروك)":"أبجد"[x.answer]+" — "+esc(x.options[x.answer]))+"</div>"+
+      "<div>✅ الصحيحة: "+"أبجد"[x.correct]+" — "+esc(x.options[x.correct])+"</div>"+
+      (x.explanation?"<div>💡 "+esc(x.explanation)+"</div>":"")+'<span class="badge">'+esc(x.topic||"عام")+"</span></div>"+
+      '<div><div class="small muted">المصدر'+(x.sourceName?" — "+esc(x.sourceName):"")+(x.page?" — صفحة "+x.page:"")+'</div><div class="source">'+esc(x.source||"لا يوجد مقتطف مصدر محفوظ لهذا السؤال.")+"</div></div></div></div>";}).join("")+
+    "</div>";
+}
+function downloadMistakes(){
+  var r=state.results[state.results.length-1];if(!r)return toast("لا تقرير بعد");
+  var lines=["تقرير الأخطاء — "+subjectName(r.subjectId)+" — النتيجة "+r.score+"%",""];
+  r.items.filter(function(x){return x.answer!==x.correct;}).forEach(function(x,i){
+    lines.push((i+1)+". "+x.text,"   إجابتك: "+(x.answer==null?"متروك":x.options[x.answer]),
+      "   الصحيحة: "+x.options[x.correct],x.explanation?"   الشرح: "+x.explanation:"","   المصدر: "+(x.source||x.sourceName||"—"),"");});
+  lines.push("خطة المذاكرة:");state.plan.forEach(function(p,i){lines.push((i+1)+". ["+(p.done?"x":" ")+"] "+p.text);});
+  download("mistakes-and-plan.txt",lines.join("\n"));
+}
+
+/* ---- account / i18n / theme ---- */
+var I18N={ar:{app:"مساعد المذاكرة الذكي",home:"الرئيسية",dashboard:"لوحة التحكم",upload:"الرفع والتحليل",library:"المكتبة والخطة",exam:"الامتحان",report:"التقرير",account:"الحساب والباقات",heroTitle:"حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة",quickStart:"ابدأ بسرعة: ارفع ملفًا الآن ←",packages:"الباقات"},
+en:{app:"Smart Study Assistant",home:"Home",dashboard:"Dashboard",upload:"Upload & Analysis",library:"Library & Plan",exam:"Exam",report:"Report",account:"Account & Plans",heroTitle:"Turn your files and past exams into a question bank and study plan",quickStart:"Quick start: upload a file →",packages:"Packages"}};
+function setLang(l){state.lang=l;localStorage.setItem(LS.lang,l);
+  document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){var k=el.dataset.i18n;if(I18N[l][k])el.textContent=I18N[l][k];});
+  document.getElementById("langBtn").textContent=l==="ar"?"EN":"عربي";}
+function toggleLang(){setLang(state.lang==="ar"?"en":"ar");}
+function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=t;localStorage.setItem(LS.theme,t);}
+function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();toast("حُفظ الملف المحلي ✅");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile},null,2),"application/json");}
+function clearData(){if(!confirm("مسح كل البيانات المحلية نهائيًا؟"))return;
+  Object.values(LS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
+function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();
+  var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=state.profile.name||"";}
+
+if(typeof document!=="undefined"){
+  document.addEventListener("DOMContentLoaded",function(){
+    initState();setLang(state.lang);renderAll();renderDrafts();
+    document.querySelectorAll("#mainNav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
+    var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
+    dz.addEventListener("click",function(){fi.click();});
+    fi.addEventListener("change",function(){handleFiles([...fi.files]);fi.value="";});
+    ["dragover","dragenter"].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.add("over");});});
+    ["dragleave","drop"].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.remove("over");});});
+    dz.addEventListener("drop",function(ev){handleFiles([...ev.dataTransfer.files]);});
+    document.getElementById("importFile").addEventListener("change",async function(ev){
+      var f=ev.target.files[0];if(!f)return;
+      try{var d=JSON.parse(await f.text());
+        if(!Array.isArray(d.subjects)||!Array.isArray(d.questions))throw new Error("صيغة غير صالحة");
+        state.subjects=d.subjects;state.questions=d.questions;state.results=d.results||[];state.plan=d.plan||[];state.profile=d.profile||{name:""};
+        localStorage.setItem(LS.seeded,"1");save();renderAll();toast("استُوردت البيانات ✅");
+      }catch(e){toast("فشل الاستيراد: "+e.message);}
+      ev.target.value="";
+    });
+  });
+}
+</script>
+</body>
+</html>
