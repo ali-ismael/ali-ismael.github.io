@@ -53,6 +53,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 .aiChoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-top:12px}
 .aiChoice .btn{height:auto;min-height:76px;flex-direction:column;align-items:flex-start;text-align:start;padding:14px;border-radius:14px;white-space:normal}
 .aiChoice .btn small{font-weight:400;opacity:.85}
+.aiChoice .btn.primary:disabled{opacity:1;color:#fff;cursor:default}
 .badge.important{background:#fef3c7;color:#92400e;border-color:#fde68a}
 html[data-theme="dark"] .badge.important{background:#3a2a08;color:#fcd34d}
 .qitem.important{border-color:var(--warn);box-shadow:inset 4px 0 0 var(--warn)}
@@ -243,10 +244,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <label>لو عايز شرح جزء معيّن، اكتبه هنا (اختياري)</label>
     <input id="aiTopic" placeholder="مثال: اشرح قانون نيوتن الثاني / صفحة المعادلات">
     <div class="aiChoice">
-      <button class="btn" data-ai-btn onclick="runAiMode('explain')">📖 اشرح لي جزء معيّن<small>شرح بسيط بالعربي مع أمثلة من الصور/الملف</small></button>
-      <button class="btn primary" data-ai-btn onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>اختيارات وصح وغلط من الشرح، بالإجابة وسببها</small></button>
-      <button class="btn" data-ai-btn onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
-      <button class="btn" data-ai-btn onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
+      <button class="btn" data-ai-btn data-ai-mode="explain" aria-pressed="false" onclick="runAiMode('explain')">📖 اشرح لي جزء معيّن<small>شرح بسيط بالعربي مع أمثلة من الصور/الملف</small></button>
+      <button class="btn" data-ai-btn data-ai-mode="generate" aria-pressed="false" onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>اختيارات وصح وغلط من الشرح، بالإجابة وسببها</small></button>
+      <button class="btn" data-ai-btn data-ai-mode="solve" aria-pressed="false" onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
+      <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
     </div>
     <p class="small muted">✅ الذكاء الاصطناعي متصل جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
     <div class="aiStatus muted" id="aiStatus"></div>
@@ -786,15 +787,31 @@ function handleFiles(files){
   document.getElementById("aiCard").style.display="block";
   document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+(pendingFiles.length===1?" ملف":" ملفات")+" — اختار عايز البرنامج يعمل إيه:"+
     (state.subjects.length?"":" (هتسمّي المادة قبل حفظ الأسئلة تحت.)");
+  selectAiMode(null);
   document.getElementById("aiStatus").textContent="";
   document.getElementById("aiResult").innerHTML="";
   document.getElementById("aiCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function selectAiMode(mode){
+  document.querySelectorAll("[data-ai-btn]").forEach(function(b){
+    var on=b.getAttribute("data-ai-mode")===mode;
+    b.classList.toggle("primary",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
 async function runClassic(){
+  if(aiBusy)return;
+  selectAiMode("classic");
   if(!pendingFiles.length)return toast("ارفع ملفًا أولًا");
   var files=pendingFiles;pendingFiles=[];
-  document.getElementById("aiCard").style.display="none";
-  await classicHandleFiles(files);
+  aiBusy=true;
+  document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=true;});
+  try{await classicHandleFiles(files);}
+  finally{
+    aiBusy=false;
+    document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
+    document.getElementById("aiCard").style.display="none";
+  }
 }
 function geminiKey(){return (localStorage.getItem(LS.geminiKey)||"").trim();}
 function saveGeminiKey(){
@@ -928,6 +945,7 @@ function renderAiText(md){
 }
 async function runAiMode(mode){
   if(aiBusy)return;
+  selectAiMode(mode);
   if(!pendingFiles.length)return toast("ارفع ملفًا أو صورًا أولًا");
   var statusEl=document.getElementById("aiStatus"),resultEl=document.getElementById("aiResult");
   var topic=document.getElementById("aiTopic").value.trim();
