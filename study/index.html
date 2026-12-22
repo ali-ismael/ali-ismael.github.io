@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>مساعد المذاكرة الذكي</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -254,6 +255,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
   <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
     <label>حفظ في مادة</label><select id="draftSubject"></select>
+    <div class="row"><input id="draftNewSubject" placeholder="أو اكتب اسم مادة جديدة… مثال: اقتصاد كلي" style="margin:0">
+    <button class="btn" onclick="createDraftSubject()">+ إنشاء المادة واختيارها</button></div>
     <div id="draftsList"><p class="muted">لا أسئلة مستخرجة بعد. ارفع ملفًا أو أضف سؤالًا يدويًا بالأسفل.</p></div>
     <button class="btn primary" onclick="saveDrafts()">💾 حفظ كل الأسئلة المراجَعة في البنك</button>
   </div>
@@ -374,7 +377,145 @@ function similarity(a,b){var A=new Set(normalizeText(a).split(" ").filter(Boolea
    Handles: numbered items, lines ending ؟/?, MCQ options أ/ب/ج/د or A-D
    (own line or inline), answer keys (الإجابة: ب / مفتاح الإجابة: 1-ب 2-أ),
    topic lines (الموضوع:/الدرس:), explanation lines (الشرح:/التعليل:). */
-function parseQuestions(text,sourceName){
+
+/* ---------- cleaning + safe migration of old saved data ---------- */
+function stripDemoWord(s){
+  return String(s==null?"":s).replace(/\(?\s*تجريبي\s*\)?/g," ")
+    .replace(/^\s*[—\-–:]\s*/,"").replace(/\s*[—\-–:]\s*$/,"")
+    .replace(/\s+/g," ").trim();
+}
+/* Remove file names / source headers wherever they were baked into text.
+   The student must never see where a question came from. */
+function cleanSourceText(s){
+  var t=String(s==null?"":s);
+  /* "السؤال 6 — صفحة 9 — IMG-....jpg, ..., بنك اسئلة اقتصاد كلي.pdf" header segment */
+  t=t.replace(/(?:السؤال\s*\d+\s*[—\-–:]\s*)?صفحة\s*\d+\s*[—\-–:]\s*[^؟?\n]*\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[—\-–:،,]?\s*/gi," ");
+  t=t.replace(/\bIMG[-_][\w\-]+\.(?:jpe?g|png|gif|webp)\s*[،,]?\s*/gi," ");
+  t=t.replace(/[\w\-]+\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[،,]?\s*/gi," ");
+  return t.replace(/[ \t]{2,}/g," ").replace(/\s+([؟?،,.:؛])/g,"$1").trim();
+}
+function cleanQuestionText(s){
+  var t=String(s==null?"":s).trim();
+  var lines=t.split(/\r?\n/);
+  /* drop leading lines that are only a source/filename header */
+  while(lines.length>1&&/\.(?:jpe?g|png|gif|webp|pdf|txt)\b/i.test(lines[0])&&
+        /(?:السؤال|صفحة|IMG[-_])/i.test(lines[0]))lines.shift();
+  t=lines.join("\n").trim();
+  /* inline header up to the last file name, then the real question */
+  t=t.replace(/^\s*السؤال\s*\d+\s*[—\-–:]\s*(?:صفحة\s*\d+\s*[—\-–:]\s*)?(?:.*\.(?:jpe?g|png|gif|webp|pdf|txt))(?=\s|$|[—\-–:،,])\s*[—\-–:،,]?\s*/i,"");
+  t=t.replace(/^\s*السؤال\s*\d+\s*[—\-–:]\s*(?:صفحة\s*\d+\s*[—\-–:]\s*)?/,"");
+  t=t.replace(/^\s*صفحة\s*\d+\s*[—\-–:]\s*/,"");
+  /* leading comma-separated file-name list */
+  t=t.replace(/^\s*(?:[^\s،,]+\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[،,]\s*)+[^\s،,]+\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[—\-–:،,]?\s*/i,"");
+  return cleanSourceText(t);
+}
+function isDemoSubject(x){return !!(x&&(x.demo||x.id==="demo-math"||/تجريبي/.test(x.name||"")));}
+function isDemoQuestion(q,subject){
+  if(!q)return false;
+  if(q.demo||/^demo-q/i.test(q.id||""))return true;
+  if(/demo|تجريبي/i.test(q.sourceName||""))return true;
+  /* seed questions were created in the same instant as the seed subject;
+     a real upload can never land within 2 seconds of first install */
+  if(subject&&(subject.demo||subject.id==="demo-math")&&q.created&&subject.created&&
+     Math.abs(q.created-subject.created)<=2000)return true;
+  return false;
+}
+var ECON_RE=/اقتصاد|الناتج المحلي|السياسة النقدية|السياسة المالية|التضخم|البطالة|البنك المركزي|الطلب الكلي|العرض الكلي|النقود|الدخل القومي|سعر الفائدة|الركود|النمو الاقتصادي|الاستهلاك|الاستثمار/;
+var MACRO_RE=/اقتصاد كلي|الناتج المحلي|الطلب الكلي|العرض الكلي|السياسة النقدية|السياسة المالية|الدخل القومي/;
+var MATH_RE=/رياضيات|معادلة|جبر|هندسة|مثلث|دائرة|تفاضل|تكامل|احتمال|كسور|زاوية|مساحة|محيط|الجذر|الأسس/;
+function renamedSubjectName(subject,qs){
+  var base=stripDemoWord(subject&&subject.name);
+  var econ=0,macro=0,math=0;
+  (qs||[]).forEach(function(q){var t=(q.text||"")+" "+(q.topic||"");
+    if(ECON_RE.test(t))econ++;if(MACRO_RE.test(t))macro++;if(MATH_RE.test(t))math++;});
+  if(econ>=2&&econ>math)return macro>=1?"اقتصاد كلي":"اقتصاد";
+  if(!base||/^(مادة|subject)$/i.test(base))return "مادتي";
+  if(base==="رياضيات"&&math===0&&(qs||[]).length>=3)return "مادتي";
+  return base;
+}
+/* Safe migration: never deletes a student's own questions.
+   - demo questions (flag / demo-q id / demo source / seed instant) are removed
+   - a demo-named subject holding real questions is RENAMED from its content
+   - a demo subject with nothing real in it is removed
+   - file names / source headers are stripped from every saved text
+   - orphan questions/results/notes are rescued under «مادتي» */
+function migrateStudyData(data){
+  data=data||{};
+  var subjects=Array.isArray(data.subjects)?data.subjects:[];
+  var questions=Array.isArray(data.questions)?data.questions:[];
+  var results=Array.isArray(data.results)?data.results:[];
+  var plan=Array.isArray(data.plan)?data.plan:[];
+  var notes=Array.isArray(data.notes)?data.notes:[];
+  var byId={};subjects.forEach(function(x){if(x&&x.id)byId[x.id]=x;});
+  /* 1) questions: drop demo ones, clean the rest */
+  questions=questions.filter(function(q){return q&&!isDemoQuestion(q,byId[q.subjectId]);});
+  questions.forEach(function(q){
+    q.text=cleanQuestionText(q.text);
+    q.options=(q.options||[]).map(function(o){return cleanSourceText(o);});
+    q.topic=stripDemoWord(cleanSourceText(q.topic||"عام"))||"عام";
+    q.explanation=cleanSourceText(q.explanation||"");
+    q.importantReason=cleanSourceText(q.importantReason||"");
+    delete q.source;delete q.sourceName;delete q.page;delete q.demo;
+  });
+  questions=questions.filter(function(q){return q.text;});
+  /* 2) subjects: rename demo-named ones that hold real work, drop empty ones */
+  var kept=[];
+  subjects.forEach(function(x){
+    if(!x||!x.id)return;
+    var qs=questions.filter(function(q){return q.subjectId===x.id;});
+    var hasWork=qs.length||results.some(function(r){return r.subjectId===x.id;})||
+                notes.some(function(n){return n.subjectId===x.id;});
+    if(isDemoSubject(x)&&!hasWork)return; /* empty demo subject: gone */
+    x.name=isDemoSubject(x)?renamedSubjectName(x,qs):(stripDemoWord(x.name)||"مادتي");
+    delete x.demo;
+    kept.push(x);
+  });
+  subjects=kept;
+  /* 3) merge subjects that now share a name */
+  var nameMap={},merged=[];
+  subjects.forEach(function(x){
+    if(nameMap[x.name]){
+      var target=nameMap[x.name];
+      questions.forEach(function(q){if(q.subjectId===x.id)q.subjectId=target;});
+      results.forEach(function(r){if(r.subjectId===x.id)r.subjectId=target;});
+      notes.forEach(function(n){if(n.subjectId===x.id)n.subjectId=target;});
+    }else{nameMap[x.name]=x.id;merged.push(x);}
+  });
+  subjects=merged;
+  /* 4) rescue orphans so they show up in the exam/library again */
+  var live={};subjects.forEach(function(x){live[x.id]=1;});
+  function rescueId(){
+    var mine=subjects.find(function(x){return x.name==="مادتي";});
+    if(!mine){mine={id:"subject-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+      name:"مادتي",created:Date.now()};subjects.push(mine);live[mine.id]=1;}
+    return mine.id;
+  }
+  questions.forEach(function(q){if(!live[q.subjectId])q.subjectId=rescueId();});
+  results.forEach(function(r){if(r&&!live[r.subjectId])r.subjectId=rescueId();});
+  notes.forEach(function(n){if(n&&!live[n.subjectId])n.subjectId=rescueId();});
+  /* 5) results / plan / notes: clean texts, drop source fields */
+  results.forEach(function(r){
+    (r.items||[]).forEach(function(it){
+      it.text=cleanQuestionText(it.text)||"سؤال من الامتحان";
+      it.options=(it.options||[]).map(function(o){return cleanSourceText(o);});
+      it.topic=stripDemoWord(cleanSourceText(it.topic||"عام"))||"عام";
+      it.explanation=cleanSourceText(it.explanation||"");
+      delete it.source;delete it.sourceName;delete it.page;
+    });
+  });
+  var liveQ={};questions.forEach(function(q){liveQ[q.id]=1;});
+  plan=plan.filter(function(pl){return pl&&(!pl.questionId||liveQ[pl.questionId]);});
+  plan.forEach(function(pl){pl.text=cleanSourceText(cleanQuestionText(pl.text));});
+  notes.forEach(function(n){
+    n.title=stripDemoWord(cleanSourceText(n.title||"شرح"))||"شرح";
+    n.body=cleanSourceText(n.body||"");delete n.sourceName;
+  });
+  data.subjects=subjects;data.questions=questions;data.results=results;
+  data.plan=plan;data.notes=notes;
+  return data;
+}
+
+function parseQuestions(text){
   var lines=String(text||"").split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
   var keyMap={},out=[],cur=null,topic="عام";
   lines.forEach(function(l){
@@ -387,8 +528,10 @@ function parseQuestions(text,sourceName){
       if(cur.correct==null||cur.correct>1)cur.correct=0;}
     else{cur.type="mcq";while(cur.options.length<4)cur.options.push("");
     cur.options=cur.options.slice(0,4);if(cur.correct==null)cur.correct=0;}
-    cur.source=cur._src.join("\n");delete cur._src;out.push(cur);}cur=null;}
-  function start(num,qtext,line){push();cur={number:num,text:qtext.trim(),options:[],correct:null,topic:topic,difficulty:"medium",explanation:"",sourceName:sourceName||"",_src:[line]};}
+    delete cur._src;cur.text=cleanQuestionText(cur.text);
+    cur.topic=stripDemoWord(cur.topic)||"عام";
+    if(cur.text)out.push(cur);}cur=null;}
+  function start(num,qtext,line){push();cur={number:num,text:qtext.trim(),options:[],correct:null,topic:topic,difficulty:"medium",explanation:"",_src:[line]};}
   var optRe=/^\(?\s*([أبجدABCDabcd])\s*[\)\.\-:]\s*(.+)$/;
   var inlineRe=/([أبجدABCD])\s*[\)\.]\s*([^أبجدABCD]+?)(?=\s+[أبجدABCD]\s*[\)\.]|$)/g;
   lines.forEach(function(line){
@@ -438,7 +581,7 @@ function parseGeminiJson(text){
   return JSON.parse(t.slice(start,end+1));
 }
 function isTrueFalseType(t){return /truefalse|true_false|true\/false|صح.*غلط|صح.*خطأ/i.test(String(t||""));}
-function normalizeAiQuestions(data,sourceName){
+function normalizeAiQuestions(data){
   var arr=Array.isArray(data)?data:(data&&Array.isArray(data.questions)?data.questions:[]);
   return arr.map(function(q){
     var rawOpts=(q.options||q.choices||[]).map(function(o){return String(o==null?"":o).trim();}).filter(Boolean);
@@ -459,11 +602,12 @@ function normalizeAiQuestions(data,sourceName){
       if(correct==null||isNaN(correct)||correct<0||correct>3)correct=0;
     }
     var diff=["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium";
-    return{text:String(q.text||q.question||"").trim(),type:tf?"truefalse":"mcq",options:opts,correct:correct,
-      topic:String(q.topic||"عام"),difficulty:diff,
-      explanation:String(q.explanation||q.whyCorrect||q.whyWrong||q.solution||""),
-      important:!!(q.important||q.isImportant),importantReason:String(q.importantReason||q.reason||""),
-      source:String(q.source||""),sourceName:sourceName||"",page:q.page||null};
+    return{text:cleanQuestionText(q.text||q.question||""),type:tf?"truefalse":"mcq",
+      options:opts.map(function(o){return cleanSourceText(o);}),correct:correct,
+      topic:stripDemoWord(cleanSourceText(q.topic||"عام"))||"عام",difficulty:diff,
+      explanation:cleanSourceText(q.explanation||q.whyCorrect||q.whyWrong||q.solution||""),
+      important:!!(q.important||q.isImportant),
+      importantReason:cleanSourceText(q.importantReason||q.reason||"")};
   }).filter(function(q){return q.text&&(q.type==="truefalse"||q.options.some(Boolean));});
 }
 function answerLabel(q,idx){
@@ -475,7 +619,7 @@ function whyLabel(q){
   if(q&&q.type==="truefalse")return q.correct===1?"ليه غلط؟":"ليه صح؟";
   return "ليه دي الإجابة الصح؟";
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel};}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
@@ -488,16 +632,12 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.s
 function initState(){
   state.subjects=load(LS.subjects,[]);state.questions=load(LS.questions,[]);state.results=load(LS.results,[]);
   state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.notes=load(LS.notes,[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  /* إزالة أي محتوى تجريبي قديم من أجهزة المستخدمين — من غير لمس بياناتهم */
-  var demoSubjectIds=state.subjects.filter(function(x){return x.demo||x.id==="demo-math"||/تجريبي/.test(x.name||"");}).map(function(x){return x.id;});
-  var before=state.subjects.length+state.questions.length;
-  state.subjects=state.subjects.filter(function(x){return demoSubjectIds.indexOf(x.id)<0;});
-  state.questions=state.questions.filter(function(q){return !q.demo&&!/^demo-q/.test(q.id||"")&&demoSubjectIds.indexOf(q.subjectId)<0;});
-  var liveQ={};state.questions.forEach(function(q){liveQ[q.id]=1;});
-  state.plan=state.plan.filter(function(pl){return !pl.questionId||liveQ[pl.questionId];});
-  state.results=state.results.filter(function(r){return demoSubjectIds.indexOf(r.subjectId)<0;});
+  /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
+     اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
+  var before=JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes]);
+  migrateStudyData(state);
   localStorage.removeItem(LS.seeded);
-  if(before!==state.subjects.length+state.questions.length)save();
+  if(before!==JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes]))save();
   document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
 }
 function subjectName(id){var s=state.subjects.find(function(x){return x.id===id;});return s?s.name:"—";}
@@ -508,11 +648,70 @@ function go(view){
   window.scrollTo({top:0,behavior:"smooth"});renderAll();
 }
 function fillSubjectSelects(){
-  var opts=state.subjects.map(function(s){return'<option value="'+esc(s.id)+'">'+esc(s.name)+"</option>";}).join("");
-  ["draftSubject","mSubject","eSubject"].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML=opts||'<option value="">— أضف مادة أولًا —</option>';});
-  var f=document.getElementById("fSubject");if(f){var cur=f.value;f.innerHTML='<option value="all">كل المواد</option>'+opts;f.value=cur||"all";}
+  var opts=state.subjects.map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.name)+"</option>";}).join("");
+  var valid=function(id){return state.subjects.some(function(x){return x.id===id;});};
+  ["draftSubject","mSubject"].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;var cur=el.value;
+    el.innerHTML='<option value="">— اختر المادة —</option>'+opts;
+    el.value=valid(cur)?cur:"";
+  });
+  var e=document.getElementById("eSubject");
+  if(e){var curE=e.value;
+    e.innerHTML='<option value="">— اختر المادة —</option>'+opts;
+    if(valid(curE))e.value=curE;
+    else{
+      var best=null,bestN=-1;
+      state.subjects.forEach(function(x){
+        var n=state.questions.filter(function(q){return q.subjectId===x.id;}).length;
+        if(n>bestN){bestN=n;best=x;}
+      });
+      e.value=best?best.id:"";
+    }
+  }
+  var f=document.getElementById("fSubject");
+  if(f){var curF=f.value;f.innerHTML='<option value="all">كل المواد</option>'+opts;
+    f.value=(curF==="all"||valid(curF))?curF:"all";}
   var topics=[...new Set(state.questions.map(function(q){return q.topic||"عام";}))];
-  var ft=document.getElementById("fTopic");if(ft){var c2=ft.value;ft.innerHTML='<option value="all">كل المواضيع</option>'+topics.map(function(t){return'<option>'+esc(t)+"</option>";}).join("");ft.value=c2||"all";}
+  var ft=document.getElementById("fTopic");
+  if(ft){var c2=ft.value;ft.innerHTML='<option value="all">كل المواضيع</option>'+
+    topics.map(function(t){return'<option>'+esc(t)+"</option>";}).join("");
+    ft.value=(c2==="all"||topics.indexOf(c2)>=0)?c2:"all";}
+}
+function findOrCreateSubject(name){
+  name=stripDemoWord(name);if(!name)return null;
+  var ex=state.subjects.find(function(x){return x.name===name;});
+  if(ex)return ex;
+  var sub={id:uid(),name:name,created:Date.now()};
+  state.subjects.push(sub);return sub;
+}
+function createDraftSubject(){
+  var inp=document.getElementById("draftNewSubject");
+  var sub=findOrCreateSubject(inp.value);
+  if(!sub)return toast("اكتب اسم المادة أولًا");
+  inp.value="";save();renderAll();
+  document.getElementById("draftSubject").value=sub.id;
+  toast("المادة «"+sub.name+"» جاهزة ✅");
+}
+/* The upload flow must file questions under a real, chosen subject:
+   chosen from the list, typed as a new one, or named in a prompt. */
+function ensureDraftSubject(){
+  var sel=document.getElementById("draftSubject");
+  if(sel.value&&state.subjects.some(function(x){return x.id===sel.value;}))return sel.value;
+  var inp=document.getElementById("draftNewSubject");
+  if(inp&&inp.value.trim()){
+    var sub=findOrCreateSubject(inp.value);inp.value="";
+    save();renderAll();sel.value=sub.id;return sub.id;
+  }
+  if(!state.subjects.length){
+    var name=null;
+    try{name=prompt("سمّي المادة اللي هتتحفظ فيها الأسئلة:","");}catch(e){}
+    if(name&&name.trim()){
+      var s2=findOrCreateSubject(name);save();renderAll();sel.value=s2.id;return s2.id;
+    }
+  }
+  toast("اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ");
+  if(inp)inp.focus();else sel.focus();
+  return "";
 }
 function renderDashboard(){
   var r=state.results,avg=r.length?Math.round(r.reduce(function(a,x){return a+x.score;},0)/r.length):0,
@@ -533,7 +732,9 @@ function renderDashboard(){
     r.slice(-8).reverse().map(function(x){return"<tr><td>"+esc(subjectName(x.subjectId))+"</td><td><strong>"+x.score+"%</strong> ("+x.correct+"/"+x.total+")</td><td>"+new Date(x.date).toLocaleString("ar-EG")+"</td></tr>";}).join("")+"</table>"
     :'<p class="muted">لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.</p>';
 }
-function addSubject(){var v=document.getElementById("newSubject").value.trim();if(!v)return toast("اكتب اسم المادة أولًا");
+function addSubject(){var v=stripDemoWord(document.getElementById("newSubject").value);
+  if(!v)return toast("اكتب اسم المادة أولًا");
+  if(state.subjects.some(function(x){return x.name===v;}))return toast("المادة دي موجودة أصلًا");
   state.subjects.push({id:uid(),name:v,created:Date.now()});document.getElementById("newSubject").value="";save();renderAll();toast("أُضيفت المادة ✅");}
 function deleteSubject(id){if(!confirm("حذف المادة وكل أسئلتها؟"))return;
   state.subjects=state.subjects.filter(function(s){return s.id!==id;});
@@ -570,8 +771,8 @@ async function classicHandleFiles(files){
       var raw=pages.map(function(p){return p.text;}).join("\n");
       document.getElementById("rawText").value+=("\n"+raw);
       var found=[];
-      pages.forEach(function(p){parseQuestions(p.text,file.name).forEach(function(q){q.page=p.page;found.push(q);});});
-      if(!found.length&&raw.trim().length>20){found=parseQuestions(raw,file.name);}
+      pages.forEach(function(p){parseQuestions(p.text).forEach(function(q){found.push(q);});});
+      if(!found.length&&raw.trim().length>20){found=parseQuestions(raw);}
       if(!found.length){setProgress(pid,100,"لم يُعثر على أسئلة — جرّب وضع الذكاء الاصطناعي أو ارفع صور أوضح");}
       else{drafts=drafts.concat(found);setProgress(pid,100,"استُخرج "+found.length+" سؤالًا للمراجعة ✅");}
     }catch(e){setProgress(pid,100,"⚠️ "+(e&&e.message?e.message:e));}
@@ -583,7 +784,8 @@ function handleFiles(files){
   pendingFiles=[...files];
   if(!pendingFiles.length)return;
   document.getElementById("aiCard").style.display="block";
-  document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+(pendingFiles.length===1?" ملف":" ملفات")+" — اختار عايز البرنامج يعمل إيه:";
+  document.getElementById("aiFilesInfo").textContent="اخترت "+pendingFiles.length+(pendingFiles.length===1?" ملف":" ملفات")+" — اختار عايز البرنامج يعمل إيه:"+
+    (state.subjects.length?"":" (هتسمّي المادة قبل حفظ الأسئلة تحت.)");
   document.getElementById("aiStatus").textContent="";
   document.getElementById("aiResult").innerHTML="";
   document.getElementById("aiCard").scrollIntoView({behavior:"smooth",block:"start"});
@@ -615,7 +817,7 @@ function fileToImagePart(file){
       c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
       var dataUrl=c.toDataURL("image/jpeg",0.85);
-      resolve({mimeType:"image/jpeg",data:dataUrl.split(",")[1],name:file.name});
+      resolve({mimeType:"image/jpeg",data:dataUrl.split(",")[1]});
     };
     img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("تعذّرت قراءة الصورة — جرّب صورة تانية"));};
     img.src=url;
@@ -630,14 +832,14 @@ async function pdfPagesToImages(file,maxPages){
     var page=await pdf.getPage(p),vp=page.getViewport({scale:1.5});
     var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
     await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-    out.push({mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",0.82).split(",")[1],name:file.name+" ص"+p});
+    out.push({mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",0.82).split(",")[1]});
   }
   return out;
 }
 async function collectPendingContent(statusEl){
-  var texts=[],images=[],names=[];
+  var texts=[],images=[];
   for(var i=0;i<pendingFiles.length;i++){
-    var file=pendingFiles[i];names.push(file.name);
+    var file=pendingFiles[i];
     statusEl.textContent="⏳ بجهّز الملفات… ("+(i+1)+"/"+pendingFiles.length+")";
     if(/^image\//.test(file.type)){images.push(await fileToImagePart(file));}
     else if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
@@ -654,7 +856,7 @@ async function collectPendingContent(statusEl){
     else if(/\.txt$/i.test(file.name)){texts.push(await file.text());}
     else throw new Error("نوع ملف غير مدعوم — ارفع PDF أو صورة أو TXT.");
   }
-  return{text:texts.join("\n\n"),images:images.slice(0,8),names:names};
+  return{text:texts.join("\n\n"),images:images.slice(0,8)};
 }
 var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash"];
 /* AI متصل جاهز عبر بروكسي علي — المستخدم مش محتاج مفتاح. لو حط مفتاحه الخاص يبقى هو المستخدم. */
@@ -734,11 +936,10 @@ async function runAiMode(mode){
   resultEl.innerHTML="";
   try{
     var content=await collectPendingContent(statusEl);
-    var sourceName=content.names.join("، ");
     if(mode==="explain"){
       statusEl.textContent="🤖 الذكاء الاصطناعي بيشرح…";
       var txt=await callGemini(aiPrompt(mode,topic,content.text.slice(0,60000)),content.images,false);
-      lastExplanation={title:topic||"شرح",body:txt,sourceName:"",date:Date.now()};
+      lastExplanation={title:topic||"شرح",body:cleanSourceText(txt),date:Date.now()};
       resultEl.innerHTML='<div class="qitem"><h3>📖 الشرح</h3><div class="aiText">'+renderAiText(txt)+'</div>'+
         '<button class="btn primary" onclick="saveExplanationNote()">💾 حفظ الشرح في ملاحظات المادة</button></div>';
       statusEl.textContent="✅ خلص الشرح";
@@ -749,7 +950,7 @@ async function runAiMode(mode){
       for(var c=0;c<chunks.length;c++){
         if(chunks.length>1)statusEl.textContent="🤖 بيعالج الجزء "+(c+1)+" من "+chunks.length+"…";
         var raw=await callGemini(aiPrompt(mode,topic,chunks[c]),c===0?content.images:[],true);
-        all=all.concat(normalizeAiQuestions(parseGeminiJson(raw),sourceName));
+        all=all.concat(normalizeAiQuestions(parseGeminiJson(raw)));
       }
       /* dedupe near-identical */
       var uniq=[];
@@ -778,9 +979,9 @@ async function runAiMode(mode){
 }
 function saveExplanationNote(){
   if(!lastExplanation)return toast("لا شرح لحفظه");
-  var sid=document.getElementById("draftSubject").value||(state.subjects[0]&&state.subjects[0].id)||"";
-  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم عشان الشرح يتحفظ تحتها");
-  state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,sourceName:lastExplanation.sourceName,date:Date.now()});
+  var sid=ensureDraftSubject();
+  if(!sid)return;
+  state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,date:Date.now()});
   save();renderNotes();toast("اتحفظ الشرح في ملاحظات المادة ✅");
 }
 function renderNotes(){
@@ -828,12 +1029,12 @@ function renderDrafts(){
   }).join("");
 }
 function saveDrafts(){
-  var sid=document.getElementById("draftSubject").value;
-  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
+  var sid=ensureDraftSubject();
+  if(!sid)return;
   if(!drafts.length)return toast("لا أسئلة للمراجعة");
   var bad=drafts.filter(function(d){return !String(d.text||"").trim()||(d.type!=="truefalse"&&d.options.filter(function(o){return String(o||"").trim();}).length<2);});
   if(bad.length)return toast("في "+bad.length+" سؤال ناقص (نص أو اختيارات) — كمّلهم أو احذفهم قبل الحفظ");
-  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:d.text,type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options,correct:d.correct,topic:d.topic||"عام",difficulty:d.difficulty,explanation:d.explanation||"",important:!!d.important,importantReason:d.importantReason||"",source:d.source||"",sourceName:d.sourceName||"",page:d.page||null,created:Date.now()});});
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanQuestionText(d.text),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanSourceText(o);}),correct:d.correct,topic:stripDemoWord(d.topic||"عام")||"عام",difficulty:d.difficulty,explanation:cleanSourceText(d.explanation||""),important:!!d.important,importantReason:cleanSourceText(d.importantReason||""),created:Date.now()});});
   toast("حُفظ "+drafts.length+" سؤالًا في البنك ✅");drafts=[];save();renderAll();
 }
 function toggleManualType(){
@@ -847,12 +1048,19 @@ function addManual(){
   var sid=document.getElementById("mSubject").value,text=document.getElementById("mText").value.trim();
   var tf=document.getElementById("mType").value==="truefalse";
   var opts=tf?["صح","غلط"]:[0,1,2,3].map(function(i){return document.getElementById("mOpt"+i).value.trim();});
-  if(!sid)return toast("أضف مادة أولًا من لوحة التحكم");
+  if(!sid){
+    if(!state.subjects.length){
+      var nm=null;try{nm=prompt("سمّي المادة اللي هيتحفظ فيها السؤال:","");}catch(e){}
+      if(nm&&nm.trim()){var ns=findOrCreateSubject(nm);save();renderAll();
+        document.getElementById("mSubject").value=ns.id;sid=ns.id;}
+    }
+    if(!sid)return toast("اختار المادة أولًا — أو اكتب اسم مادة جديدة في بطاقة المراجعة فوق");
+  }
   if(!text)return toast("اكتب نص السؤال");
   if(!tf&&opts.some(function(o){return !o;}))return toast("أكمل الاختيارات الأربعة");
   state.questions.push({id:uid(),subjectId:sid,text:text,type:tf?"truefalse":"mcq",options:opts,correct:+document.getElementById("mCorrect").value,
     topic:document.getElementById("mTopic").value.trim()||"عام",difficulty:document.getElementById("mDiff").value,
-    explanation:document.getElementById("mExpl").value.trim(),source:"",sourceName:"",page:null,created:Date.now()});
+    explanation:document.getElementById("mExpl").value.trim(),created:Date.now()});
   save();renderAll();toast("أُضيف السؤال ✅");document.getElementById("mText").value="";
 }
 
@@ -903,6 +1111,7 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function startExam(){
   var sid=document.getElementById("eSubject").value,diff=document.getElementById("eDiff").value,
       count=Math.max(1,+document.getElementById("eCount").value||10),mins=Math.max(1,+document.getElementById("eMinutes").value||15);
+  if(!sid)return toast("اختار المادة أولًا");
   var pool=state.questions.filter(function(q){return q.subjectId===sid&&(diff==="all"||q.difficulty===diff);});
   if(!pool.length)return toast("لا أسئلة في هذه المادة/الصعوبة — ارفع أو أضف أسئلة");
   exam={subjectId:sid,questions:shuffle(pool).slice(0,count),answers:{},flags:{},idx:0,
@@ -940,7 +1149,7 @@ function submitExam(auto){
   clearInterval(timerInt);document.body.classList.remove("focus");
   var items=exam.questions.map(function(q){var a=exam.answers[q.id];
     return{questionId:q.id,text:q.text,type:q.type==="truefalse"?"truefalse":"mcq",options:q.options,correct:q.correct,answer:a==null?null:a,
-      topic:q.topic,explanation:q.explanation||"",source:q.source||"",sourceName:q.sourceName||"",page:q.page||null};});
+      topic:q.topic,explanation:q.explanation||""};});
   var correct=items.filter(function(x){return x.answer===x.correct;}).length,
       skipped=items.filter(function(x){return x.answer==null;}).length;
   var result={id:uid(),subjectId:exam.subjectId,date:Date.now(),total:items.length,correct:correct,
@@ -1017,10 +1226,9 @@ if(typeof document!=="undefined"){
       var f=ev.target.files[0];if(!f)return;
       try{var d=JSON.parse(await f.text());
         if(!Array.isArray(d.subjects)||!Array.isArray(d.questions))throw new Error("صيغة غير صالحة");
-        var demoIds=d.subjects.filter(function(x){return x.demo||x.id==="demo-math"||/تجريبي/.test(x.name||"");}).map(function(x){return x.id;});
-        state.subjects=d.subjects.filter(function(x){return demoIds.indexOf(x.id)<0;});
-        state.questions=d.questions.filter(function(q){return !q.demo&&!/^demo-q/.test(q.id||"")&&demoIds.indexOf(q.subjectId)<0;});
-        state.results=(d.results||[]).filter(function(r){return demoIds.indexOf(r.subjectId)<0;});
+        migrateStudyData(d);
+        state.subjects=d.subjects;state.questions=d.questions;
+        state.results=d.results||[];
         state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
         save();renderAll();toast("استُوردت البيانات ✅");
       }catch(e){toast("فشل الاستيراد: "+e.message);}
