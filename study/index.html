@@ -195,7 +195,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ بجانب مصدره الأصلي، مع إمكانية الطباعة والتنزيل.</p></div>
-    <div class="card"><h3>🤖 ذكاء اصطناعي (Gemini)</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — بمفتاحك المجاني الخاص.</p></div>
+    <div class="card"><h3>🤖 ذكاء اصطناعي (Gemini)</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — الذكاء الاصطناعي متصل جاهز، من غير أي مفتاح.</p></div>
     <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
@@ -241,7 +241,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <button class="btn" data-ai-btn onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
       <button class="btn" data-ai-btn onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
     </div>
-    <p class="small muted">أوضاع الذكاء الاصطناعي تحتاج مفتاح Gemini مجاني خاص بيك (يتحفظ على جهازك فقط). <button class="btn" style="min-height:36px;padding:4px 12px" onclick="go('account')">إضافة المفتاح</button></p>
+    <p class="small muted">✅ الذكاء الاصطناعي متصل جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
     <div class="aiStatus muted" id="aiStatus"></div>
     <div id="aiResult"></div>
   </div>
@@ -336,7 +336,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <p><strong>مجانية محدودة:</strong> كل المزايا المحلية الحالية.</p>
       <p><strong>مدفوعة شهرية:</strong> <span class="badge">غير مفعّلة</span> لا يوجد دفع حقيقي في هذه النسخة؛ العرض للتوضيح فقط.</p>
     </div>
-    <div class="card"><h3>🤖 مفتاح Gemini (الذكاء الاصطناعي)</h3>
+    <div class="card"><h3>🤖 الذكاء الاصطناعي — متصل ✅</h3>
       <p class="small muted">مفتاحك المجاني الخاص لشرح الصور وحل الأسئلة وتوليدها. يتحفظ على جهازك فقط (localStorage) ولا يتبعت لأي مكان غير Google.</p>
       <label>API Key</label><input id="geminiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
       <div class="row"><button class="btn primary" onclick="saveGeminiKey()">حفظ المفتاح</button>
@@ -578,7 +578,7 @@ function saveGeminiKey(){
 function clearGeminiKey(){localStorage.removeItem(LS.geminiKey);document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
 function renderGeminiStatus(){
   var el=document.getElementById("geminiStatus");if(!el)return;
-  el.textContent=geminiKey()?"✅ المفتاح محفوظ على هذا الجهاز — أوضاع الذكاء الاصطناعي جاهزة.":"⚠️ لسه ما فيش مفتاح — الاستخراج العادي شغال، والذكاء الاصطناعي يحتاج مفتاح.";
+  el.textContent=geminiKey()?"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.":"✅ الذكاء الاصطناعي متصل جاهز من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)";
   var inp=document.getElementById("geminiKey");if(inp&&document.activeElement!==inp)inp.value=geminiKey();
 }
 function fileToImagePart(file){
@@ -631,20 +631,28 @@ async function collectPendingContent(statusEl){
   }
   return{text:texts.join("\n\n"),images:images.slice(0,8),names:names};
 }
-var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash"];
+var GEMINI_MODELS=["gemini-2.5-flash","gemini-2.0-flash"];
+/* AI متصل جاهز عبر بروكسي علي — المستخدم مش محتاج مفتاح. لو حط مفتاحه الخاص يبقى هو المستخدم. */
+var AI_PROXY_URL="https://3li-ai-gemini-proxy.ai7516242.workers.dev/chat";
+var AI_PROXY_MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash"];
 async function callGemini(prompt,images,jsonMode){
-  var key=geminiKey();
-  if(!key)throw new Error("NO_KEY");
+  var key=geminiKey(); /* اختياري: مفتاح المستخدم الخاص يتجاوز البروكسي */
   var parts=[{text:prompt}];
   (images||[]).forEach(function(im){parts.push({inlineData:{mimeType:im.mimeType,data:im.data}});});
   var body={contents:[{parts:parts}],generationConfig:{temperature:0.3}};
   if(jsonMode)body.generationConfig.responseMimeType="application/json";
   var lastErr=null;
-  for(var m=0;m<GEMINI_MODELS.length;m++){
+  var models=key?GEMINI_MODELS:AI_PROXY_MODELS;
+  for(var m=0;m<models.length;m++){
     var res;
     try{
-      res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GEMINI_MODELS[m]+":generateContent",
-        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+      if(key){
+        res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+models[m]+":generateContent",
+          {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+      }else{
+        var pbody={model:models[m],contents:body.contents,generationConfig:body.generationConfig};
+        res=await fetch(AI_PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pbody)});
+      }
     }catch(e){throw new Error("مفيش اتصال بالإنترنت — وصّل النت وجرّب تاني.");}
     if(res.ok){
       var data=await res.json();
@@ -655,10 +663,10 @@ async function callGemini(prompt,images,jsonMode){
     }
     var errText="";try{errText=await res.text();}catch(e){}
     if(res.status===400||res.status===401||res.status===403)
-      throw new Error("المفتاح غلط أو مش مفعّل — راجعه من Google AI Studio والصقه تاني في الحساب والباقات.");
+      throw new Error(key?"المفتاح غلط أو مش مفعّل — راجعه من Google AI Studio والصقه تاني في الحساب والباقات.":"خدمة الذكاء الاصطناعي مش متاحة دلوقتي — جرّب تاني بعد شوية.");
     if(res.status===429)
       throw new Error("وصلت لحد الاستخدام المجاني مؤقتًا (Quota) — استنى شوية وجرّب تاني.");
-    if(res.status===404){lastErr=new Error("الموديل غير متاح");continue;}
+    if(res.status===404||res.status===503){lastErr=new Error("الموديل مشغول أو غير متاح — جرّب تاني بعد شوية.");continue;}
     lastErr=new Error("خطأ من Gemini ("+res.status+") — جرّب تاني بعد شوية.");
   }
   throw lastErr||new Error("تعذّر الاتصال بـ Gemini.");
@@ -693,7 +701,6 @@ function renderAiText(md){
 async function runAiMode(mode){
   if(aiBusy)return;
   if(!pendingFiles.length)return toast("ارفع ملفًا أو صورًا أولًا");
-  if(!geminiKey()){toast("محتاج مفتاح Gemini المجاني أولًا");go("account");return;}
   var statusEl=document.getElementById("aiStatus"),resultEl=document.getElementById("aiResult");
   var topic=document.getElementById("aiTopic").value.trim();
   aiBusy=true;
@@ -732,7 +739,6 @@ async function runAiMode(mode){
     }
   }catch(e){
     statusEl.textContent="⚠️ "+(e&&e.message?e.message:e);
-    if(e&&e.message==="NO_KEY")go("account");
   }finally{
     aiBusy=false;
     document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
