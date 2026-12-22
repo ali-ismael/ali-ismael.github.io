@@ -8,6 +8,8 @@
 <title>مساعد المذاكرة الذكي</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{--bg:#f4f6fb;--surface:#fff;--surface2:#eef2ff;--text:#172033;--muted:#64748b;--border:#dbe2ef;--accent:#4f46e5;--accent2:#06b6d4;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--shadow:0 10px 30px rgba(15,23,42,.08);--radius:16px}
 html[data-theme="dark"]{--bg:#0b1220;--surface:#131c2e;--surface2:#1b2740;--text:#e8eef9;--muted:#9fb0c7;--border:#263650;--accent:#818cf8;--accent2:#22d3ee;--shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -58,6 +60,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 html[data-theme="dark"] .badge.important{background:#3a2a08;color:#fcd34d}
 .qitem.important{border-color:var(--warn);box-shadow:inset 4px 0 0 var(--warn)}
 .aiText{white-space:normal;line-height:1.9;overflow-wrap:anywhere}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
 .aiText h3,.aiText h4{margin:.8em 0 .3em}
 .aiStatus{min-height:1.6em}
 .optList{margin:8px 0}.optList .opt{cursor:default}
@@ -169,9 +172,74 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   body{padding-bottom:0}
   nav#mainNav{display:none!important}
 }
+
+/* ===== Auth gate ===== */
+#authGate{display:none;min-height:100dvh;align-items:center;justify-content:center;padding:22px 14px calc(22px + env(safe-area-inset-bottom))}
+body.auth-locked header,body.auth-locked main{display:none!important}
+body.auth-locked{padding-bottom:0}
+body.auth-locked #authGate{display:flex}
+.authCard{width:min(460px,100%);background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:28px 24px}
+.authCard .authLogo{font-size:1.45rem;font-weight:900;text-align:center;margin-bottom:4px}
+.authCard .authLogo span{color:var(--accent)}
+.authTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:5px;margin:18px 0}
+.authTabs button{border:0;background:transparent;border-radius:999px;padding:10px;min-height:44px;font-weight:800;cursor:pointer;color:var(--muted)}
+.authTabs button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.authCard .btn{width:100%;padding:12px 16px;margin-top:6px}
+.authCard .googleBtn{background:var(--surface);color:var(--text)}
+.authOr{display:flex;align-items:center;gap:10px;color:var(--muted);margin:16px 0 8px;font-size:.88rem}
+.authOr:before,.authOr:after{content:"";flex:1;border-top:1px solid var(--border)}
+#authMsg{display:none;border-radius:12px;padding:11px 13px;margin-top:14px;background:var(--surface2);border:1px solid var(--border);line-height:1.7}
+#authMsg.show{display:block}
+#authSetup{display:none;margin-top:16px;border:1px dashed var(--warn);border-radius:14px;padding:14px;background:var(--surface2)}
+#authSetup.show{display:block}
+#authSetup ol{margin:8px 0;padding-inline-start:22px}
+#authSetup code{direction:ltr;unicode-bidi:embed;overflow-wrap:anywhere}
+.userChip{display:none;align-items:center;gap:8px;max-width:280px}
+.userChip.show{display:inline-flex}
+.userChip .who{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+@media(max-width:700px){.authCard{padding:24px 18px}.userChip .who{display:none}.userChip{max-width:none}}
+@media print{#authGate{display:none!important}}
 </style>
 </head>
-<body>
+<body class="auth-locked">
+<section id="authGate" aria-label="تسجيل الدخول">
+  <div class="authCard">
+    <div class="authLogo">🎓 <span>مساعد المذاكرة الذكي</span></div>
+    <p class="muted" style="text-align:center;margin:0">سجّل دخولك عشان تكمل مذاكرتك، وبيانات كل حساب محفوظة لوحدها على هذا الجهاز.</p>
+    <div class="authTabs" role="tablist">
+      <button type="button" id="authTabLogin" class="active" onclick="setAuthTab('login')">تسجيل دخول</button>
+      <button type="button" id="authTabRegister" onclick="setAuthTab('register')">إنشاء حساب</button>
+    </div>
+    <form id="authRegisterForm" style="display:none" onsubmit="return submitAuth(event,'register')">
+      <label for="authName">اسمك</label>
+      <input id="authName" type="text" autocomplete="name" placeholder="اكتب اسمك">
+      <label for="authRegisterEmail">الإيميل</label>
+      <input id="authRegisterEmail" type="email" autocomplete="email" inputmode="email" placeholder="example@gmail.com" dir="ltr" style="text-align:left">
+      <button class="btn primary" type="submit" data-auth-action>إنشاء حساب وإرسال رابط التأكيد</button>
+      <p class="small muted">هنبعت لك رابط تأكيد على إيميلك، افتحه وهتدخل على طول من غير كلمة سر.</p>
+    </form>
+    <form id="authLoginForm" onsubmit="return submitAuth(event,'login')">
+      <label for="authLoginEmail">الإيميل اللي سجلت بيه</label>
+      <input id="authLoginEmail" type="email" autocomplete="email" inputmode="email" placeholder="example@gmail.com" dir="ltr" style="text-align:left">
+      <button class="btn primary" type="submit" data-auth-action>ابعت لي رابط الدخول</button>
+      <p class="small muted">هنبعت لك رابط دخول على إيميلك، افتحه وهتدخل على طول من غير كلمة سر.</p>
+    </form>
+    <div class="authOr">أو</div>
+    <button class="btn googleBtn" type="button" data-auth-action onclick="signInWithGoogle()">تسجيل الدخول بجوجل</button>
+    <div id="authMsg" role="status" aria-live="polite"></div>
+    <div id="authSetup">
+      <strong>⚙️ خطوة إعداد لصاحب الموقع</strong>
+      <p class="small">تسجيل الدخول لسه محتاج ربط Firebase مرة واحدة:</p>
+      <ol class="small">
+        <li>افتح <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> واعمل مشروع جديد.</li>
+        <li>من Authentication ← Sign-in method فعّل <strong>Email/Password</strong> وجواه فعّل <strong>Email link (passwordless sign-in)</strong>، وفعّل <strong>Google</strong> كمان.</li>
+        <li>من Authentication ← Settings ← Authorized domains ضيف <code>ali-ismael.github.io</code>.</li>
+        <li>من Project settings ← Your apps اعمل Web app وانسخ إعدادات Firebase.</li>
+        <li>الصق الإعدادات مكان <code>FIREBASE_CONFIG</code> في أول السكربت داخل ملف الموقع، وبعدين انشر التحديث على نفس الرابط.</li>
+      </ol>
+    </div>
+  </div>
+</section>
 <header><div class="bar">
   <div class="logo">🎓 <span data-i18n="app">مساعد المذاكرة الذكي</span></div>
   <nav id="mainNav">
@@ -183,6 +251,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <button data-view="report" data-i18n="report">التقرير</button>
     <button data-view="account" data-i18n="account">الحساب والباقات</button>
   </nav>
+  <span class="userChip" id="userChip"><span class="who" id="userWho"></span><button class="btn" type="button" onclick="signOutUser()">تسجيل خروج</button></span>
   <button class="btn themeBtn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
   <button class="btn themeBtn" onclick="toggleLang()" id="langBtn">EN</button>
 </div></header>
@@ -191,7 +260,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <!-- 1 LANDING -->
 <section class="view active" id="view-landing">
   <div class="hero">
-    <div class="badge">يعمل بالكامل على جهازك • بدون خادم</div>
+    <div class="badge">حسابك وبياناتك محفوظة على جهازك</div>
     <h1 data-i18n="heroTitle">حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة</h1>
     <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
     <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
@@ -204,7 +273,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
     <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — جاهز — ارفع واشتغل على طول، من غير أي مفتاح.</p></div>
-    <div class="card"><h3>🔒 خصوصية محلية</h3><p class="muted">بياناتك محفوظة في متصفحك فقط (localStorage)، مع تصدير واستيراد JSON.</p></div>
+    <div class="card"><h3>🔒 بياناتك لوحدك</h3><p class="muted">موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
   <div class="grid">
@@ -334,12 +403,14 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 <!-- 7 ACCOUNT -->
 <section class="view" id="view-account">
-  <h2 data-i18n="account">الحساب والباقات (محلي)</h2>
+  <h2 data-i18n="account">الحساب والباقات</h2>
   <div class="grid">
-    <div class="card"><h3>الملف المحلي</h3>
+    <div class="card"><h3>حسابي</h3>
+      <p><strong id="accountName">—</strong><br><span class="muted" id="accountEmail" dir="ltr">—</span></p>
       <label>اسمك</label><input id="profileName" placeholder="اسم الطالب">
-      <button class="btn primary" onclick="saveProfile()">حفظ</button>
-      <p class="small muted">هذا ملف محلي على هذا المتصفح فقط — لا يوجد تسجيل دخول حقيقي ولا مزامنة خادم.</p>
+      <button class="btn primary" onclick="saveProfile()">حفظ الاسم</button>
+      <button class="btn danger" onclick="signOutUser()">تسجيل خروج</button>
+      <p class="small muted">موادك وأسئلتك ونتائجك محفوظة على هذا الجهاز ومربوطة بحسابك، فلو دخل حساب تاني على نفس الجهاز بياناتك مش هتظهر له.</p>
       <label>لغة الواجهة / UI language</label>
       <div class="row"><button class="btn" onclick="setLang('ar')">العربية</button><button class="btn" onclick="setLang('en')">English</button></div>
     </div>
@@ -360,7 +431,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       <button class="btn" onclick="exportData()">⬇ تصدير JSON</button>
       <label style="display:block;margin-top:12px">استيراد JSON</label>
       <input type="file" id="importFile" accept=".json,application/json">
-      <button class="btn danger" onclick="clearData()">🗑 مسح كل البيانات المحلية</button>
+      <button class="btn danger" onclick="clearData()">🗑 مسح بيانات حسابي على هذا الجهاز</button>
     </div>
   </div>
 </section>
@@ -369,6 +440,54 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 <script>
 "use strict";
+/* ============================================================
+   إعداد تسجيل الدخول (Firebase) — خطوات علي مرة واحدة:
+   1) افتح https://console.firebase.google.com/ واعمل مشروع جديد.
+   2) Authentication ← Get started ← Sign-in method:
+      - فعّل Email/Password، وجواه فعّل Email link (passwordless sign-in).
+      - فعّل Google واختار إيميل الدعم.
+   3) Authentication ← Settings ← Authorized domains:
+      ضيف ali-ismael.github.io (و localhost لو هتجرب على جهازك).
+   4) Project settings (⚙️) ← Your apps ← Web (</>) :
+      سجّل التطبيق وانسخ كائن firebaseConfig اللي هيظهر.
+   5) الصق القيم مكان القيم المؤقتة تحت في FIREBASE_CONFIG
+      (apiKey / authDomain / projectId / appId...) وانشر على نفس الرابط.
+   ملحوظة: قيم إعداد Firebase دي مش سرية؛ الحماية من إعدادات المشروع.
+   ============================================================ */
+var FIREBASE_CONFIG={
+  apiKey:"AIzaSyA-zr-THjsRtHTJnj7lt9_oLqxK2ALVc80",
+  authDomain:"study-app-2d389.firebaseapp.com",
+  projectId:"study-app-2d389",
+  storageBucket:"study-app-2d389.firebasestorage.app",
+  messagingSenderId:"651400911517",
+  appId:"1:651400911517:web:ad6d012d508f827af59274",
+  measurementId:"G-SXB9E5N20S"
+};
+function isPlaceholderFirebaseConfig(cfg){
+  cfg=cfg||{};
+  return ["apiKey","authDomain","projectId","appId"].some(function(k){
+    return !cfg[k]||/PASTE_|YOUR_|XXXX/i.test(String(cfg[k]));
+  });
+}
+function scopedStorageKey(base,uid){return uid?base+"__"+uid:base;}
+function validEmailAddress(email){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email||"").trim());}
+function friendlyAuthMessage(code){
+  var map={
+    "auth/invalid-email":"الإيميل ده شكله مش مظبوط — راجعه وجرّب تاني.",
+    "auth/missing-email":"اكتب إيميلك الأول.",
+    "auth/user-disabled":"الحساب ده موقوف — كلّم صاحب الموقع.",
+    "auth/too-many-requests":"طلبات كتير في وقت قصير — استنى شوية وجرّب تاني.",
+    "auth/network-request-failed":"النت فصل — اتأكد من الاتصال وجرّب تاني.",
+    "auth/popup-closed-by-user":"قفلت نافذة جوجل قبل ما تكمّل — جرّب تاني.",
+    "auth/cancelled-popup-request":"في محاولة دخول شغالة — استنى لحظة وجرّب تاني.",
+    "auth/unauthorized-domain":"الموقع ده لسه مش مضاف في إعدادات تسجيل الدخول — كلّم صاحب الموقع.",
+    "auth/operation-not-allowed":"طريقة الدخول دي لسه مش مفعّلة — كلّم صاحب الموقع.",
+    "auth/invalid-action-code":"الرابط ده خلصت صلاحيته أو اتستخدم قبل كده — اطلب رابط جديد.",
+    "auth/expired-action-code":"الرابط ده خلصت صلاحيته — اطلب رابط جديد.",
+    "auth/account-exists-with-different-credential":"الإيميل ده مسجل بطريقة دخول تانية — جرّب رابط الإيميل أو جوجل بنفس الإيميل."
+  };
+  return map[code]||"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.";
+}
 /* ---------- pure helpers (testable in Node) ---------- */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var LETTER_IDX={"أ":0,"ا":0,"ب":1,"ج":2,"د":3,"A":0,"B":1,"C":2,"D":3,"a":0,"b":1,"c":2,"d":3};
@@ -385,6 +504,69 @@ function stripDemoWord(s){
     .replace(/^\s*[—\-–:]\s*/,"").replace(/\s*[—\-–:]\s*$/,"")
     .replace(/\s+/g," ").trim();
 }
+
+/* Remove LaTeX / math markup so formulas read as plain text:
+   ($Y$) -> (Y), $C = a + bY$ -> C = a + bY, \Delta C / \Delta Y -> ΔC ÷ ΔY.
+   English terms and letters stay exactly as written. */
+function cleanLatexText(s){
+  var t=String(s==null?"":s);
+  t=t.replace(/```[a-zA-Z]*\n?/g,"").replace(/`([^`]*)`/g,"$1");
+  t=t.replace(/\\\$/g,"\u0001");
+  var guard=0;
+  while(/\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}/.test(t)&&guard++<10)
+    t=t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"($1 ÷ $2)");
+  guard=0;
+  while(/\\sqrt\s*\{[^{}]*\}/.test(t)&&guard++<10)
+    t=t.replace(/\\sqrt\s*\{([^{}]*)\}/g,"√($1)");
+  t=t.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,"$1");
+  var cmds={Delta:"Δ",delta:"δ",times:"×",div:"÷",cdot:"·",pm:"±",mp:"∓",
+    leq:"≤",le:"≤",geq:"≥",ge:"≥",neq:"≠",ne:"≠",approx:"≈",infty:"∞",
+    alpha:"α",beta:"β",gamma:"γ",theta:"θ",lambda:"λ",mu:"μ",pi:"π",
+    sigma:"σ",Sigma:"Σ",sum:"Σ",prod:"Π",int:"∫",partial:"∂",nabla:"∇",
+    rightarrow:"→",to:"→",leftarrow:"←",Rightarrow:"⇒",in:"∈",notin:"∉",
+    subset:"⊂",cup:"∪",cap:"∩",emptyset:"∅",forall:"∀",exists:"∃",
+    sin:"sin",cos:"cos",tan:"tan",log:"log",ln:"ln",lim:"lim",max:"max",min:"min"};
+  t=t.replace(/\\([a-zA-Z]+)/g,function(m,name){
+    if(name==="left"||name==="right")return "";
+    return cmds[name]!=null?cmds[name]:"";});
+  t=t.replace(/\\([%_&#{}])/g,"$1").replace(/\\\\/g,"\n");
+  t=t.replace(/\$\$([\s\S]*?)\$\$/g,"$1").replace(/\$([^$\n]+)\$/g,"$1");
+  t=t.replace(/\\[()\[\]]/g,"").replace(/\$/g,function(m,off,str){
+    /* a lone $ glued to a formula letter is markup; a price keeps its sign */
+    return /[A-Za-zΔδ]/.test(str[off-1]||"")||/[A-Za-zΔδ]/.test(str[off+1]||"")?"":"$";});
+  t=t.replace(/\^\{([^{}]*)\}/g,"^$1").replace(/_\{([^{}]*)\}/g,"_$1");
+  t=t.replace(/Δ\s+(?=[A-Za-z])/g,"Δ").replace(/δ\s+(?=[A-Za-z])/g,"δ");
+  guard=0;
+  while(/([A-Za-z0-9Δδ\)])\s*\/\s*([A-Za-z0-9Δδ\(])/.test(t)&&guard++<10)
+    t=t.replace(/([A-Za-z0-9Δδ\)])\s*\/\s*([A-Za-z0-9Δδ\(])/g,"$1 ÷ $2");
+  t=t.replace(/\u0001/g,"$");
+  return t;
+}
+/* Plain-text version: also drops markdown markers (###, **, __). */
+function cleanMathText(s){
+  var t=cleanLatexText(s);
+  t=t.replace(/^\s*#{1,6}\s+/gm,"").replace(/#{2,}\s*/g,"").replace(/\*\*([^*]+)\*\*/g,"$1")
+     .replace(/__([^_]+)__/g,"$1").replace(/\*(\S(?:[^*\n]*\S)?)\*/g,"$1");
+  return t.replace(/[ \t]{2,}/g," ").trim();
+}
+/* Safe HTML for mixed Arabic/English/formula text: escapes, turns ** into
+   bold, and isolates Latin/formula runs LTR so they read in the right order
+   inside Arabic sentences. */
+function bidiHtml(plain){
+  var re=/[A-Za-zΔδ][A-Za-z0-9Δδ]*(?:[ \t]*[=+\-×÷·<>≤≥≠≈^_\/][ \t]*(?:\([^()]*\)[A-Za-z0-9Δδ]*|[+\-]?\d*\.?\d*[A-Za-zΔδ][A-Za-z0-9Δδ]*|\(?\d+(?:\.\d+)?\)?[A-Za-zΔδ]?)|[ \t]+[A-Za-z][A-Za-z0-9]*)*/g;
+  return esc(plain).replace(re,function(m){
+    var core=m.replace(/[ \t.,:;()]+$/,""),tail=m.slice(core.length);
+    if(!core)return m;
+    return '<span class="ltr" dir="ltr">'+core+"</span>"+tail;});
+}
+function richText(s){
+  var t=cleanLatexText(s).replace(/^\s*#{1,6}\s+/gm,"").replace(/#{2,}\s*/g,"");
+  return t.split(/(\*\*[^*]+\*\*|__[^_]+__)/g).map(function(part){
+    var m=part.match(/^(?:\*\*|__)([\s\S]*?)(?:\*\*|__)$/);
+    return m?"<strong>"+bidiHtml(m[1])+"</strong>":bidiHtml(part);
+  }).join("");
+}
+
 /* Remove file names / source headers wherever they were baked into text.
    The student must never see where a question came from. */
 function cleanSourceText(s){
@@ -393,7 +575,7 @@ function cleanSourceText(s){
   t=t.replace(/(?:السؤال\s*\d+\s*[—\-–:]\s*)?صفحة\s*\d+\s*[—\-–:]\s*[^؟?\n]*\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[—\-–:،,]?\s*/gi," ");
   t=t.replace(/\bIMG[-_][\w\-]+\.(?:jpe?g|png|gif|webp)\s*[،,]?\s*/gi," ");
   t=t.replace(/[\w\-]+\.(?:jpe?g|png|gif|webp|pdf|txt)\s*[،,]?\s*/gi," ");
-  return t.replace(/[ \t]{2,}/g," ").replace(/\s+([؟?،,.:؛])/g,"$1").trim();
+  return cleanLatexText(t).replace(/[ \t]{2,}/g," ").replace(/\s+([؟?،,.:؛])/g,"$1").trim();
 }
 function cleanQuestionText(s){
   var t=String(s==null?"":s).trim();
@@ -451,11 +633,11 @@ function migrateStudyData(data){
   /* 1) questions: drop demo ones, clean the rest */
   questions=questions.filter(function(q){return q&&!isDemoQuestion(q,byId[q.subjectId]);});
   questions.forEach(function(q){
-    q.text=cleanQuestionText(q.text);
-    q.options=(q.options||[]).map(function(o){return cleanSourceText(o);});
-    q.topic=stripDemoWord(cleanSourceText(q.topic||"عام"))||"عام";
-    q.explanation=cleanSourceText(q.explanation||"");
-    q.importantReason=cleanSourceText(q.importantReason||"");
+    q.text=cleanMathText(cleanQuestionText(q.text));
+    q.options=(q.options||[]).map(function(o){return cleanMathText(cleanSourceText(o));});
+    q.topic=stripDemoWord(cleanMathText(cleanSourceText(q.topic||"عام")))||"عام";
+    q.explanation=cleanMathText(cleanSourceText(q.explanation||""));
+    q.importantReason=cleanMathText(cleanSourceText(q.importantReason||""));
     delete q.source;delete q.sourceName;delete q.page;delete q.demo;
   });
   questions=questions.filter(function(q){return q.text;});
@@ -497,18 +679,18 @@ function migrateStudyData(data){
   /* 5) results / plan / notes: clean texts, drop source fields */
   results.forEach(function(r){
     (r.items||[]).forEach(function(it){
-      it.text=cleanQuestionText(it.text)||"سؤال من الامتحان";
-      it.options=(it.options||[]).map(function(o){return cleanSourceText(o);});
-      it.topic=stripDemoWord(cleanSourceText(it.topic||"عام"))||"عام";
-      it.explanation=cleanSourceText(it.explanation||"");
+      it.text=cleanMathText(cleanQuestionText(it.text))||"سؤال من الامتحان";
+      it.options=(it.options||[]).map(function(o){return cleanMathText(cleanSourceText(o));});
+      it.topic=stripDemoWord(cleanMathText(cleanSourceText(it.topic||"عام")))||"عام";
+      it.explanation=cleanMathText(cleanSourceText(it.explanation||""));
       delete it.source;delete it.sourceName;delete it.page;
     });
   });
   var liveQ={};questions.forEach(function(q){liveQ[q.id]=1;});
   plan=plan.filter(function(pl){return pl&&(!pl.questionId||liveQ[pl.questionId]);});
-  plan.forEach(function(pl){pl.text=cleanSourceText(cleanQuestionText(pl.text));});
+  plan.forEach(function(pl){pl.text=cleanMathText(cleanSourceText(cleanQuestionText(pl.text)));});
   notes.forEach(function(n){
-    n.title=stripDemoWord(cleanSourceText(n.title||"شرح"))||"شرح";
+    n.title=stripDemoWord(cleanMathText(cleanSourceText(n.title||"شرح")))||"شرح";
     n.body=cleanSourceText(n.body||"");delete n.sourceName;
   });
   data.subjects=subjects;data.questions=questions;data.results=results;
@@ -529,8 +711,10 @@ function parseQuestions(text){
       if(cur.correct==null||cur.correct>1)cur.correct=0;}
     else{cur.type="mcq";while(cur.options.length<4)cur.options.push("");
     cur.options=cur.options.slice(0,4);if(cur.correct==null)cur.correct=0;}
-    delete cur._src;cur.text=cleanQuestionText(cur.text);
-    cur.topic=stripDemoWord(cur.topic)||"عام";
+    delete cur._src;cur.text=cleanMathText(cleanQuestionText(cur.text));
+    cur.options=cur.options.map(function(o){return cleanMathText(cleanSourceText(o||""));});
+    cur.explanation=cleanMathText(cleanSourceText(cur.explanation||""));
+    cur.topic=stripDemoWord(cleanMathText(cur.topic))||"عام";
     if(cur.text)out.push(cur);}cur=null;}
   function start(num,qtext,line){push();cur={number:num,text:qtext.trim(),options:[],correct:null,topic:topic,difficulty:"medium",explanation:"",_src:[line]};}
   var optRe=/^\(?\s*([أبجدABCDabcd])\s*[\)\.\-:]\s*(.+)$/;
@@ -603,12 +787,12 @@ function normalizeAiQuestions(data){
       if(correct==null||isNaN(correct)||correct<0||correct>3)correct=0;
     }
     var diff=["easy","medium","hard"].includes(q.difficulty)?q.difficulty:"medium";
-    return{text:cleanQuestionText(q.text||q.question||""),type:tf?"truefalse":"mcq",
-      options:opts.map(function(o){return cleanSourceText(o);}),correct:correct,
-      topic:stripDemoWord(cleanSourceText(q.topic||"عام"))||"عام",difficulty:diff,
-      explanation:cleanSourceText(q.explanation||q.whyCorrect||q.whyWrong||q.solution||""),
+    return{text:cleanMathText(cleanQuestionText(q.text||q.question||"")),type:tf?"truefalse":"mcq",
+      options:opts.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:correct,
+      topic:stripDemoWord(cleanMathText(cleanSourceText(q.topic||"عام")))||"عام",difficulty:diff,
+      explanation:cleanMathText(cleanSourceText(q.explanation||q.whyCorrect||q.whyWrong||q.solution||"")),
       important:!!(q.important||q.isImportant),
-      importantReason:cleanSourceText(q.importantReason||q.reason||"")};
+      importantReason:cleanMathText(cleanSourceText(q.importantReason||q.reason||""))};
   }).filter(function(q){return q.text&&(q.type==="truefalse"||q.options.some(Boolean));});
 }
 function answerLabel(q,idx){
@@ -627,7 +811,7 @@ function isTransientAiStatus(st){return [408,429,500,502,503,504,524].indexOf(st
 function aiRetryDelay(attempt,status){var base=status===429?8000:2500;return Math.min(30000,base*Math.pow(2,attempt));}
 function dedupeQuestions(all){var uniq=[];(all||[]).forEach(function(q){if(q&&!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});return uniq;}
 function arNum(n){try{return Number(n).toLocaleString("ar-EG");}catch(e){return String(n);}}
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions};}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes"};
@@ -635,11 +819,32 @@ var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"a
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function save(){try{localStorage.setItem(LS.subjects,JSON.stringify(state.subjects));localStorage.setItem(LS.questions,JSON.stringify(state.questions));localStorage.setItem(LS.results,JSON.stringify(state.results));localStorage.setItem(LS.plan,JSON.stringify(state.plan));localStorage.setItem(LS.profile,JSON.stringify(state.profile));localStorage.setItem(LS.notes,JSON.stringify(state.notes||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
+var authUser=null,authBusy=false;
+function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
+function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));}catch(e){toast("تعذّر الحفظ: مساحة التخزين ممتلئة؟");}}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey];
+/* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
+   وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
+function claimLegacyData(uid){
+  var claimedBy=localStorage.getItem("studyapp_legacy_claimed_by");
+  var hasScoped=USER_DATA_KEYS.some(function(k){return localStorage.getItem(scopedStorageKey(k,uid))!=null;});
+  if(hasScoped||(claimedBy&&claimedBy!==uid))return;
+  var moved=false;
+  USER_DATA_KEYS.forEach(function(k){
+    var v=localStorage.getItem(k);
+    if(v!=null){localStorage.setItem(scopedStorageKey(k,uid),v);moved=true;}
+  });
+  if(moved){
+    localStorage.setItem("studyapp_legacy_claimed_by",uid);
+    USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(k);});
+  }
+}
 function initState(){
-  state.subjects=load(LS.subjects,[]);state.questions=load(LS.questions,[]);state.results=load(LS.results,[]);
-  state.plan=load(LS.plan,[]);state.profile=load(LS.profile,{name:""});state.notes=load(LS.notes,[]);state.lang=localStorage.getItem(LS.lang)||"ar";
+  if(authUser)claimLegacyData(authUser.uid);
+  state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
+  state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
+  if(authUser&&!state.profile.name)state.profile.name=localStorage.getItem("studyapp_pending_name")||authUser.displayName||String(authUser.email||"").split("@")[0]||"";
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
   var before=JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes]);
@@ -820,13 +1025,13 @@ async function runClassic(){
     document.getElementById("aiCard").style.display="none";
   }
 }
-function geminiKey(){return (localStorage.getItem(LS.geminiKey)||"").trim();}
+function geminiKey(){return (localStorage.getItem(userKey(LS.geminiKey))||"").trim();}
 function saveGeminiKey(){
   var v=document.getElementById("geminiKey").value.trim();
   if(!v)return toast("الصق المفتاح أولًا");
-  localStorage.setItem(LS.geminiKey,v);renderGeminiStatus();toast("حُفظ مفتاحك على جهازك ✅");
+  localStorage.setItem(userKey(LS.geminiKey),v);renderGeminiStatus();toast("حُفظ مفتاحك على جهازك ✅");
 }
-function clearGeminiKey(){localStorage.removeItem(LS.geminiKey);document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
+function clearGeminiKey(){localStorage.removeItem(userKey(LS.geminiKey));document.getElementById("geminiKey").value="";renderGeminiStatus();toast("اتمسح المفتاح");}
 function renderGeminiStatus(){
   var el=document.getElementById("geminiStatus");if(!el)return;
   el.textContent=geminiKey()?"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.":"✅ جاهز — ارفع واشتغل على طول، من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)";
@@ -942,7 +1147,7 @@ function chunkText(text,size){
   return out.length?out:[""];
 }
 function aiPrompt(mode,topic,contentText,count){
-  var base="أنت مدرّس عربي شاطر. المحتوى اللي جاي من صور شرح أو ملف طالب (نص مستخرج و/أو صور مرفقة). ";
+  var base="أنت مدرّس عربي شاطر. المحتوى اللي جاي من صور شرح أو ملف طالب (نص مستخرج و/أو صور مرفقة).  قواعد الكتابة (مهمة جدًا): اكتب بنص عادي نظيف فقط. ممنوع نهائيًا صيغ LaTeX: ما تحطش المعادلة بين علامتي دولار، وما تكتبش أوامر مثل Delta أو frac بصيغة برمجية. اكتب المعادلات كنص عادي، مثال: Y = C + S ومثال: MPC = ΔC ÷ ΔY. ممنوع رموز التنسيق: لا عناوين بعلامات شباك، ولا نجوم حول الكلمات المهمة، ولا علامات اقتباس برمجية. العنوان اكتبه في سطر لوحده من غير أي رمز قبله، والنقاط ابدأها بـ •. المصطلحات والحروف الإنجليزية اكتبها عادي كما هي، مثل MPC وAPC وY وC، من غير ما تحاوطها بأي علامات. ";
   if(mode==="explain"){
     return base+"اشرح "+(topic?("الجزء ده تحديدًا: «"+topic+"»"):"أهم أفكار المحتوى")+
     " شرحًا بسيطًا بالعربي (لهجة مصرية خفيفة مقبولة)، بأمثلة عملية، وخطوات مرتبة، وأخطاء شائعة، وفي الآخر ملخص سريع و3 أسئلة تحقق صغيرة بإجاباتها. لو الجزء المطلوب مش موجود في المحتوى قول كده صراحة واشرح أقرب جزء موجود.\n\nالمحتوى:\n"+contentText;
@@ -955,13 +1160,12 @@ function aiPrompt(mode,topic,contentText,count){
   return base+"الملف ده فيه أسئلة مش محلولة. استخرج كل سؤال زي ما هو وحلّه بنفس نوعه: الاختيارات تفضل باختياراتها الأصلية زي ما هي، وسؤال صح وغلط يفضل صح وغلط. لو سؤال مقالي حوّله لاختيار من متعدد بـ4 اختيارات معقولة. اكتب الموضوع والصعوبة."+typeRules+" بعد الحل، علّم important=true على الأسئلة المهمة (الأكثر احتمالًا في الامتحان/الأساسية/المتكررة — حوالي الثلث) واكتب السبب في importantReason. رجّع JSON فقط بالشكل ده بدون أي كلام تاني:\n"+schema+"\n\nالمحتوى:\n"+contentText;
 }
 function renderAiText(md){
-  var lines=String(md||"").split(/\n/),html="";
+  var lines=cleanLatexText(md).split(/\n/),html="";
   lines.forEach(function(l){
     var t=l.trim();if(!t)return;
-    t=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>");
-    if(/^#{1,3}\s/.test(t))html+="<h3>"+t.replace(/^#{1,3}\s/,"")+"</h3>";
-    else if(/^[-•*]\s/.test(t))html+="<div>• "+t.replace(/^[-•*]\s/,"")+"</div>";
-    else html+="<p>"+t+"</p>";
+    if(/^#{1,6}\s/.test(t))html+="<h3>"+richText(t.replace(/^#{1,6}\s/,""))+"</h3>";
+    else if(/^[-•*]\s/.test(t))html+="<div>• "+richText(t.replace(/^[-•*]\s/,""))+"</div>";
+    else html+="<p>"+richText(t)+"</p>";
   });
   return html;
 }
@@ -1032,11 +1236,11 @@ async function runAiMode(mode){
         (imp?' — منها <span class="badge important">⭐ '+imp+" مهم</span>":"")+
         '<div class="muted small">الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.</div>'+
         (failed?'<div class="muted small">في صور ما اتعالجتش، جرّب ترفعها لوحدها.</div>':"")+"</div>"+
-        preview.map(function(q){return '<div class="qitem'+(q.important?' important':'')+'"><strong>'+esc(q.text)+"</strong> "+typeBadge(q)+
+        preview.map(function(q){return '<div class="qitem'+(q.important?' important':'')+'"><strong>'+richText(q.text)+"</strong> "+typeBadge(q)+
           (q.important?'<span class="badge important">⭐ مهم</span>':"")+
           (q.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(q,q.correct)+"</strong></div>":"")+
           optionsHtml(q)+
-          (q.importantReason?'<div class="small muted">⭐ ليه مهم: '+esc(q.importantReason)+"</div>":"")+"</div>";}).join("");
+          (q.importantReason?'<div class="small muted">⭐ ليه مهم: '+richText(q.importantReason)+"</div>":"")+"</div>";}).join("");
       statusEl.textContent="✅ خلص — راجع الأسئلة تحت واحفظها";
       document.getElementById("draftsList").scrollIntoView({behavior:"smooth"});
     }
@@ -1060,7 +1264,7 @@ function saveExplanationNote(){
 function renderNotes(){
   var el=document.getElementById("notesList");if(!el)return;
   el.innerHTML=(state.notes&&state.notes.length)?state.notes.map(function(n){
-    return'<div class="qitem"><strong>'+esc(n.title)+'</strong> <span class="badge">'+esc(subjectName(n.subjectId))+'</span> <span class="badge">'+new Date(n.date).toLocaleDateString("ar-EG")+'</span>'+
+    return'<div class="qitem"><strong>'+richText(n.title)+'</strong> <span class="badge">'+esc(subjectName(n.subjectId))+'</span> <span class="badge">'+new Date(n.date).toLocaleDateString("ar-EG")+'</span>'+
     '<details><summary>عرض الشرح</summary><div class="aiText">'+renderAiText(n.body)+'</div></details>'+
     '<button class="btn danger" onclick="deleteNote(\''+esc(n.id)+'\')">حذف</button></div>';
   }).join(""):'<p class="muted">لا ملاحظات شرح بعد — ارفع صور شرح واختر «اشرح لي جزء معيّن».</p>';
@@ -1075,9 +1279,9 @@ function optionsHtml(q,opts){
     var cls="opt"+(isCorrect?" correct":(isYours?" wrong":""));
     var mark=isCorrect?' <span class="mark">✅ دي الصح</span>':(isYours?' <span class="mark">❌ إجابتك</span>':"");
     var label=q.type==="truefalse"?"":("أبجد"[j]+") ");
-    return '<div class="'+cls+'">'+label+esc(o)+mark+"</div>";
+    return '<div class="'+cls+'">'+label+richText(o)+mark+"</div>";
   }).join("")+"</div>"+
-  (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+'</strong> '+esc(q.explanation)+"</div>":"");
+  (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+'</strong> '+richText(q.explanation)+"</div>":"");
 }
 function typeBadge(q){return q&&q.type==="truefalse"?'<span class="badge tf">صح وغلط</span> ':'<span class="badge">اختيارات</span> ';}
 function renderDrafts(){
@@ -1096,7 +1300,7 @@ function renderDrafts(){
       ["easy","medium","hard"].map(function(x){return'<option value="'+x+'"'+(d.difficulty===x?" selected":"")+">"+diffLabel(x)+"</option>";}).join("")+"</select></div></div>"+
     optionsHtml(d)+
     '<label><input type="checkbox" style="width:auto" '+(d.important?'checked':'')+' onchange="drafts['+i+'].important=this.checked;renderDrafts()"> ⭐ سؤال مهم</label>'+
-    (d.importantReason?'<div class="small muted">ليه مهم: '+esc(d.importantReason)+'</div>':'')+
+    (d.importantReason?'<div class="small muted">ليه مهم: '+richText(d.importantReason)+'</div>':'')+
     '<label>'+whyLabel(d)+'</label><textarea rows="2" onchange="drafts['+i+'].explanation=this.value">'+esc(d.explanation||"")+'</textarea>'+
     '<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">حذف</button></div>';
   }).join("");
@@ -1107,7 +1311,7 @@ function saveDrafts(){
   if(!drafts.length)return toast("لا أسئلة للمراجعة");
   var bad=drafts.filter(function(d){return !String(d.text||"").trim()||(d.type!=="truefalse"&&d.options.filter(function(o){return String(o||"").trim();}).length<2);});
   if(bad.length)return toast("في "+bad.length+" سؤال ناقص (نص أو اختيارات) — كمّلهم أو احذفهم قبل الحفظ");
-  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanQuestionText(d.text),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanSourceText(o);}),correct:d.correct,topic:stripDemoWord(d.topic||"عام")||"عام",difficulty:d.difficulty,explanation:cleanSourceText(d.explanation||""),important:!!d.important,importantReason:cleanSourceText(d.importantReason||""),created:Date.now()});});
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(cleanQuestionText(d.text)),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:d.correct,topic:stripDemoWord(cleanMathText(d.topic||"عام"))||"عام",difficulty:d.difficulty,explanation:cleanMathText(cleanSourceText(d.explanation||"")),important:!!d.important,importantReason:cleanMathText(cleanSourceText(d.importantReason||"")),created:Date.now()});});
   toast("حُفظ "+drafts.length+" سؤالًا في البنك ✅");drafts=[];save();renderAll();
 }
 function toggleManualType(){
@@ -1131,9 +1335,9 @@ function addManual(){
   }
   if(!text)return toast("اكتب نص السؤال");
   if(!tf&&opts.some(function(o){return !o;}))return toast("أكمل الاختيارات الأربعة");
-  state.questions.push({id:uid(),subjectId:sid,text:text,type:tf?"truefalse":"mcq",options:opts,correct:+document.getElementById("mCorrect").value,
-    topic:document.getElementById("mTopic").value.trim()||"عام",difficulty:document.getElementById("mDiff").value,
-    explanation:document.getElementById("mExpl").value.trim(),created:Date.now()});
+  state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(text),type:tf?"truefalse":"mcq",options:opts.map(function(o){return cleanMathText(o);}),correct:+document.getElementById("mCorrect").value,
+    topic:cleanMathText(document.getElementById("mTopic").value.trim())||"عام",difficulty:document.getElementById("mDiff").value,
+    explanation:cleanMathText(document.getElementById("mExpl").value.trim()),created:Date.now()});
   save();renderAll();toast("أُضيف السؤال ✅");document.getElementById("mText").value="";
 }
 
@@ -1149,11 +1353,11 @@ function renderLibrary(){
   var repeated=items.filter(function(it){return it.rep>1;}).length;
   document.getElementById("libStats").textContent="عرض "+items.length+" من "+state.questions.length+" سؤالًا • منها "+repeated+" مكررة/متشابهة عبر الرفعات";
   document.getElementById("libraryList").innerHTML=items.length?items.map(function(it){var x=it.q;
-    return'<div class="qitem'+(x.important?' important':'')+'"><strong>'+esc(x.text)+'</strong> '+typeBadge(x)+(x.important?'<span class="badge important">⭐ مهم</span> ':'')+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
-    ' <span class="badge '+esc(x.difficulty)+'">'+diffLabel(x.difficulty)+'</span> <span class="badge">'+esc(subjectName(x.subjectId))+'</span> <span class="badge">'+esc(x.topic||"عام")+"</span>"+
+    return'<div class="qitem'+(x.important?' important':'')+'"><strong>'+richText(x.text)+'</strong> '+typeBadge(x)+(x.important?'<span class="badge important">⭐ مهم</span> ':'')+(it.rep>1?'<span class="badge">🔁 تكرر ×'+it.rep+"</span>":"")+
+    ' <span class="badge '+esc(x.difficulty)+'">'+diffLabel(x.difficulty)+'</span> <span class="badge">'+esc(subjectName(x.subjectId))+'</span> <span class="badge">'+richText(x.topic||"عام")+"</span>"+
     (x.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(x,x.correct)+"</strong></div>":"")+
     optionsHtml(x)+
-    (x.importantReason?'<div class="small muted">⭐ ليه مهم: '+esc(x.importantReason)+"</div>":"")+
+    (x.importantReason?'<div class="small muted">⭐ ليه مهم: '+richText(x.importantReason)+"</div>":"")+
     '<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">حذف</button></div>';
   }).join(""):(state.questions.length?'<p class="muted">لا أسئلة مطابقة للفلتر — جرّب تغيّر المادة أو البحث.</p>':'<div class="empty"><p class="muted">بنك الأسئلة فاضي — ارفع صور شرح أو ملف أسئلة وهيظهر هنا.</p><button class="btn primary" onclick="go(\'upload\')">⬆ ارفع ملف</button></div>');
   renderPlan();
@@ -1171,13 +1375,13 @@ function renderPlan(){
   var el=document.getElementById("planList");if(!el)return;
   el.innerHTML=state.plan.length?state.plan.map(function(p,i){
     return'<div class="qitem row"><label style="flex:1"><input type="checkbox" style="width:auto" '+(p.done?"checked":"")+' onchange="togglePlan('+i+',this.checked)"> '+
-      (p.done?"<s>"+esc(p.text)+"</s>":esc(p.text))+'</label><button class="btn danger" onclick="state.plan.splice('+i+',1);save();renderPlan()">حذف</button></div>';
+      (p.done?"<s>"+richText(p.text)+"</s>":richText(p.text))+'</label><button class="btn danger" onclick="state.plan.splice('+i+',1);save();renderPlan()">حذف</button></div>';
   }).join(""):'<p class="muted">لا خطة بعد — بعد ما تضيف أسئلة اضغط «توليد الخطة».</p>';
 }
 function togglePlan(i,v){state.plan[i].done=v;save();renderPlan();}
 function download(name,content,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain;charset=utf-8"}));a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
 function downloadPlan(){if(!state.plan.length)return toast("ولّد الخطة أولًا");
-  download("study-plan.txt","خطة المذاكرة\n\n"+state.plan.map(function(p,i){return(i+1)+". ["+(p.done?"x":" ")+"] "+p.text;}).join("\n"));}
+  download("study-plan.txt","خطة المذاكرة\n\n"+state.plan.map(function(p,i){return(i+1)+". ["+(p.done?"x":" ")+"] "+cleanMathText(p.text);}).join("\n"));}
 
 /* ---- exam ---- */
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -1200,15 +1404,15 @@ function renderExamQ(){
   if(!exam)return;var q=exam.questions[exam.idx],ans=exam.answers[q.id];
   document.getElementById("examMeta").textContent="سؤال "+(exam.idx+1)+" من "+exam.questions.length+" • "+subjectName(exam.subjectId)+(exam.flags[q.id]?" • 🚩 معلّم":"");
   document.getElementById("examProg").style.width=(Object.keys(exam.answers).length/exam.questions.length*100)+"%";
-  document.getElementById("examQuestion").innerHTML="<h3>"+esc(q.text)+'</h3>'+typeBadge(q)+'<span class="badge">'+esc(q.topic||"عام")+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+
+  document.getElementById("examQuestion").innerHTML="<h3>"+richText(q.text)+'</h3>'+typeBadge(q)+'<span class="badge">'+richText(q.topic||"عام")+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+
     q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,j){var cls="opt";if(ans===j)cls+=" sel";
       if(exam.instant&&exam.locked[q.id]){if(j===q.correct)cls+=" correct";else if(ans===j)cls+=" wrong";}
       var label=q.type==="truefalse"?"":("أبجد"[j]+") ");
       var mark=(exam.instant&&exam.locked[q.id]&&j===q.correct)?" ✅":"";
-      return'<button class="'+cls+'" onclick="answerQ('+j+')">'+label+esc(o)+mark+"</button>";}).join("");
+      return'<button class="'+cls+'" onclick="answerQ('+j+')">'+label+richText(o)+mark+"</button>";}).join("");
   document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[q.id])
-    ?'<div class="qitem">'+(ans===q.correct?"✅ إجابة صحيحة":"❌ الصح: "+answerLabel(q,q.correct)+(q.type==="truefalse"?"":" — "+esc(q.options[q.correct])))+
-      (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+esc(q.explanation)+"</div>":"")+"</div>":"";
+    ?'<div class="qitem">'+(ans===q.correct?"✅ إجابة صحيحة":"❌ الصح: "+answerLabel(q,q.correct)+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct])))+
+      (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+richText(q.explanation)+"</div>":"")+"</div>":"";
   document.getElementById("examNav").innerHTML=exam.questions.map(function(x,i){
     return'<button class="'+(exam.answers[x.id]!=null?"answered ":"")+(exam.flags[x.id]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
 }
@@ -1245,12 +1449,12 @@ function renderReport(){
     '<button class="btn" onclick="window.print()">🖨 طباعة التقرير</button>'+
     '<button class="btn primary" onclick="go(\'exam\')">امتحان جديد</button></div>'+
     (mistakes.length?"<h4>ملخص الأخطاء ("+mistakes.length+")</h4>":'<p>🎉 لا أخطاء — أحسنت!</p>')+
-    mistakes.map(function(x){return'<div class="qitem"><strong>'+esc(x.text)+"</strong> "+typeBadge(x)+'<span class="badge">'+esc(x.topic||"عام")+"</span>"+
-      "<div>إجابتك: "+(x.answer==null?"(متروك)":answerLabel(x,x.answer)+(x.type==="truefalse"?"":" — "+esc(x.options[x.answer])))+"</div>"+
-      "<div>✅ الصح: "+answerLabel(x,x.correct)+(x.type==="truefalse"?"":" — "+esc(x.options[x.correct]))+"</div>"+
+    mistakes.map(function(x){return'<div class="qitem"><strong>'+richText(x.text)+"</strong> "+typeBadge(x)+'<span class="badge">'+richText(x.topic||"عام")+"</span>"+
+      "<div>إجابتك: "+(x.answer==null?"(متروك)":answerLabel(x,x.answer)+(x.type==="truefalse"?"":" — "+richText(x.options[x.answer])))+"</div>"+
+      "<div>✅ الصح: "+answerLabel(x,x.correct)+(x.type==="truefalse"?"":" — "+richText(x.options[x.correct]))+"</div>"+
       optionsHtml(x,{yourAnswer:x.answer})+"</div>";}).join("")+
     '<details><summary>مراجعة كل أسئلة الامتحان ('+r.items.length+')</summary>'+
-    r.items.map(function(x,i){return '<div class="qitem"><strong>'+(i+1)+". "+esc(x.text)+"</strong> "+typeBadge(x)+
+    r.items.map(function(x,i){return '<div class="qitem"><strong>'+(i+1)+". "+richText(x.text)+"</strong> "+typeBadge(x)+
       (x.answer===x.correct?'<span class="badge">✅ صح</span>':'<span class="badge">❌ '+(x.answer==null?"متروك":"غلط")+"</span>")+
       optionsHtml(x,{yourAnswer:x.answer})+"</div>";}).join("")+"</details>"+
     "</div>";
@@ -1259,11 +1463,11 @@ function downloadMistakes(){
   var r=state.results[state.results.length-1];if(!r)return toast("لا تقرير بعد");
   var lines=["تقرير الأخطاء — "+subjectName(r.subjectId)+" — النتيجة "+r.score+"%",""];
   r.items.filter(function(x){return x.answer!==x.correct;}).forEach(function(x,i){
-    lines.push((i+1)+". "+x.text+(x.type==="truefalse"?" (صح وغلط)":""));
+    lines.push((i+1)+". "+cleanMathText(x.text)+(x.type==="truefalse"?" (صح وغلط)":""));
     x.options.slice(0,x.type==="truefalse"?2:4).forEach(function(o,j){
       lines.push("   "+(j===x.correct?"✅":(j===x.answer?"❌":"  "))+" "+(x.type==="truefalse"?o:("أبجد"[j]+") "+o)));});
     lines.push("   إجابتك: "+(x.answer==null?"متروك":answerLabel(x,x.answer)),
-      x.explanation?"   "+whyLabel(x)+" "+x.explanation:"","");});
+      x.explanation?"   "+whyLabel(x)+" "+cleanMathText(x.explanation):"","");});
   lines.push("خطة المذاكرة:");state.plan.forEach(function(p,i){lines.push((i+1)+". ["+(p.done?"x":" ")+"] "+p.text);});
   download("mistakes-and-plan.txt",lines.join("\n"));
 }
@@ -1278,16 +1482,147 @@ function setLang(l){state.lang=l;localStorage.setItem(LS.lang,l);
 function toggleLang(){setLang(state.lang==="ar"?"en":"ar");}
 function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;localStorage.setItem(LS.theme,t);}
-function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();toast("حُفظ الملف المحلي ✅");}
+function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();renderAuthUser();
+  if(authUser&&authUser.updateProfile)authUser.updateProfile({displayName:state.profile.name}).catch(function(){});
+  toast("حُفظ الاسم ✅");}
 function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes},null,2),"application/json");}
-function clearData(){if(!confirm("مسح كل البيانات المحلية نهائيًا؟"))return;
-  Object.values(LS).forEach(function(k){localStorage.removeItem(k);});location.reload();}
-function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();renderNotes();renderGeminiStatus();
+function clearData(){if(!confirm("مسح مواد وأسئلة ونتائج حسابك على هذا الجهاز نهائيًا؟ حسابك نفسه مش هيتمسح."))return;
+  USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[]};
+  drafts=[];exam=null;save();renderAll();renderDrafts();toast("اتمسحت بيانات حسابك على هذا الجهاز");}
+function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=state.profile.name||"";}
+
+/* ---------- auth (Firebase email link + Google) ---------- */
+function authMsg(text){var el=document.getElementById("authMsg");if(!el)return;
+  el.textContent=text||"";el.classList.toggle("show",!!text);}
+function setAuthTab(tab){
+  document.getElementById("authTabLogin").classList.toggle("active",tab==="login");
+  document.getElementById("authTabRegister").classList.toggle("active",tab==="register");
+  document.getElementById("authLoginForm").style.display=tab==="login"?"block":"none";
+  document.getElementById("authRegisterForm").style.display=tab==="register"?"block":"none";
+  authMsg("");
+}
+function setAuthBusy(busy){authBusy=busy;
+  document.querySelectorAll("[data-auth-action]").forEach(function(b){b.disabled=busy;});}
+function firebaseAuthReady(){
+  return typeof firebase!=="undefined"&&firebase.auth&&!isPlaceholderFirebaseConfig(FIREBASE_CONFIG);
+}
+function showAuthGate(setupNeeded){
+  document.body.classList.add("auth-locked");
+  var setup=document.getElementById("authSetup");
+  if(setup)setup.classList.toggle("show",!!setupNeeded);
+  if(setupNeeded){setAuthBusy(true);
+    authMsg("تسجيل الدخول لسه بيتركّب — صاحب الموقع يكمل خطوة الإعداد اللي تحت الأول.");}
+}
+function renderAuthUser(){
+  var chip=document.getElementById("userChip"),who=document.getElementById("userWho");
+  var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||"";
+  var email=(authUser&&authUser.email)||"";
+  if(chip)chip.classList.toggle("show",!!authUser);
+  if(who)who.textContent=name||email;
+  var an=document.getElementById("accountName"),ae=document.getElementById("accountEmail");
+  if(an)an.textContent=name||"طالب";
+  if(ae)ae.textContent=email||"—";
+}
+function enterApp(user){
+  authUser=user;
+  document.body.classList.remove("auth-locked");
+  drafts=[];exam=null;pendingFiles=[];lastExplanation=null;
+  initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
+  go("dashboard");
+}
+function leaveApp(){
+  authUser=null;
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[]};
+  drafts=[];exam=null;pendingFiles=[];lastExplanation=null;
+  if(timerInt)clearInterval(timerInt);
+  document.body.classList.remove("focus");
+  renderAuthUser();showAuthGate(false);setAuthBusy(false);
+}
+function submitAuth(ev,mode){
+  ev.preventDefault();
+  if(authBusy)return false;
+  if(!firebaseAuthReady()){showAuthGate(true);return false;}
+  var name=mode==="register"?document.getElementById("authName").value.trim():"";
+  var email=document.getElementById(mode==="register"?"authRegisterEmail":"authLoginEmail").value.trim();
+  if(mode==="register"&&!name){authMsg("اكتب اسمك الأول عشان نعرف نناديك بيه.");return false;}
+  if(!validEmailAddress(email)){authMsg("الإيميل ده شكله مش مظبوط — راجعه وجرّب تاني.");return false;}
+  setAuthBusy(true);authMsg("يتم إرسال الرابط…");
+  localStorage.setItem("studyapp_pending_email",email);
+  if(name)localStorage.setItem("studyapp_pending_name",name);
+  var settings={url:location.origin+location.pathname,handleCodeInApp:true};
+  firebase.auth().sendSignInLinkToEmail(email,settings).then(function(){
+    setAuthBusy(false);
+    authMsg("✅ بعتنا لك رابط "+(mode==="register"?"التأكيد":"الدخول")+" على "+email+" — افتح الإيميل ودوس على الرابط وهتدخل على طول. لو ما وصلش، بص في الرسائل غير المرغوبة (Spam).");
+  }).catch(function(err){setAuthBusy(false);authMsg(friendlyAuthMessage(err&&err.code));});
+  return false;
+}
+function signInWithGoogle(){
+  if(authBusy)return;
+  if(!firebaseAuthReady()){showAuthGate(true);return;}
+  setAuthBusy(true);authMsg("يتم فتح تسجيل الدخول بجوجل…");
+  var provider=new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(provider).catch(function(err){
+    if(err&&(err.code==="auth/popup-blocked"||err.code==="auth/operation-not-supported-in-this-environment")){
+      return firebase.auth().signInWithRedirect(provider);
+    }
+    setAuthBusy(false);authMsg(friendlyAuthMessage(err&&err.code));
+  });
+}
+function signOutUser(){
+  if(typeof firebase!=="undefined"&&firebase.auth&&firebase.apps&&firebase.apps.length){
+    firebase.auth().signOut().catch(function(){toast("حصلت مشكلة في تسجيل الخروج — جرّب تاني");});
+  }else leaveApp();
+}
+function completeEmailLinkSignIn(){
+  if(!firebase.auth().isSignInWithEmailLink(location.href))return Promise.resolve(false);
+  var email=localStorage.getItem("studyapp_pending_email")||"";
+  if(!email)email=window.prompt("اكتب الإيميل اللي وصلك عليه الرابط عشان نكمّل تسجيل الدخول:")||"";
+  email=email.trim();
+  if(!validEmailAddress(email)){authMsg("الإيميل ده شكله مش مظبوط — اطلب رابط دخول جديد.");return Promise.resolve(false);}
+  setAuthBusy(true);authMsg("يتم تسجيل دخولك…");
+  return firebase.auth().signInWithEmailLink(email,location.href).then(function(result){
+    var name=localStorage.getItem("studyapp_pending_name")||"";
+    localStorage.removeItem("studyapp_pending_email");localStorage.removeItem("studyapp_pending_name");
+    if(history.replaceState)history.replaceState(null,"",location.origin+location.pathname);
+    if(name&&result.user&&!result.user.displayName&&result.user.updateProfile){
+      return result.user.updateProfile({displayName:name}).then(function(){return true;});
+    }
+    return true;
+  }).catch(function(err){
+    setAuthBusy(false);authMsg(friendlyAuthMessage(err&&err.code));return false;
+  });
+}
+function initAuth(){
+  document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
+  state.lang=localStorage.getItem(LS.lang)||"ar";setLang(state.lang);
+  if(isPlaceholderFirebaseConfig(FIREBASE_CONFIG)){showAuthGate(true);return;}
+  if(typeof firebase==="undefined"||!firebase.auth){
+    showAuthGate(false);setAuthBusy(true);
+    authMsg("خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.");
+    return;
+  }
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  }catch(e){
+    showAuthGate(false);setAuthBusy(true);
+    authMsg("إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.");
+    return;
+  }
+  showAuthGate(false);setAuthBusy(true);authMsg("يتم التحقق من حسابك…");
+  completeEmailLinkSignIn().then(function(){
+    firebase.auth().onAuthStateChanged(function(user){
+      setAuthBusy(false);
+      if(user){authMsg("");enterApp(user);}
+      else leaveApp();
+    });
+  });
+}
 
 if(typeof document!=="undefined"){
   document.addEventListener("DOMContentLoaded",function(){
-    initState();setLang(state.lang);renderAll();renderDrafts();
+    initAuth();
     document.querySelectorAll("#mainNav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
     var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
     dz.addEventListener("click",function(){fi.click();});
