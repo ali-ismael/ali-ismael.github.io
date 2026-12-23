@@ -1765,7 +1765,7 @@ reportEmpty:"لا نتائج بعد — ابدأ امتحانًا أولًا.",t
 downloadMistakes:"⬇ تنزيل الأخطاء + الخطة",printReport:"🖨 طباعة التقرير",newExam:"امتحان جديد",mistakesSummary:"ملخص الأخطاء ({n})",noMistakes:"🎉 لا أخطاء — أحسنت!",
 yourAnswer:"إجابتك: ",skippedParen:"(متروك)",correctAnswer:"✅ الصح: ",reviewAllExam:"مراجعة كل أسئلة الامتحان ({n})",badgeCorrect:"✅ صح",badgeWrong:"❌ غلط",badgeSkipped:"❌ متروك",
 noReportYet:"لا تقرير بعد",mistakesTitle:"تقرير الأخطاء — {subject} — النتيجة {score}%",yourAnswerLine:"   إجابتك: ",skippedWord2:"متروك",planWord:"خطة المذاكرة:",
-nameSaved:"حُفظ الاسم ✅",studentWord:"طالب",clearDataConfirm:"مسح مواد وأسئلة ونتائج حسابك على هذا الجهاز نهائيًا؟ حسابك نفسه مش هيتمسح.",
+nameSaved:"حُفظ الاسم ✅",studentWord:"طالب",yourName:"اسمك",saveName:"حفظ الاسم",askName:"اكتب اسمك عشان نناديك بيه:",namePlaceholder:"الاسم اللي سجلت بيه",clearDataConfirm:"مسح مواد وأسئلة ونتائج حسابك على هذا الجهاز نهائيًا؟ حسابك نفسه مش هيتمسح.",
 dataCleared:"اتمسحت بيانات حسابك على هذا الجهاز",imported:"استُوردت البيانات ✅",importFailed:"فشل الاستيراد: ",badFormat:"صيغة غير صالحة",
 authSending:"يتم إرسال الرابط…",authLinkSentRegister:"✅ بعتنا لك رابط التأكيد على {email} — افتح الإيميل ودوس على الرابط وهتدخل على طول. لو ما وصلش، بص في الرسائل غير المرغوبة (Spam).",
 authLinkSentLogin:"✅ بعتنا لك رابط الدخول على {email} — افتح الإيميل ودوس على الرابط وهتدخل على طول. لو ما وصلش، بص في الرسائل غير المرغوبة (Spam).",
@@ -1835,7 +1835,7 @@ reportEmpty:"No results yet — start an exam first.",toExam:"Go to exam",scoreW
 downloadMistakes:"⬇ Download mistakes + plan",printReport:"🖨 Print report",newExam:"New exam",mistakesSummary:"Mistakes summary ({n})",noMistakes:"🎉 No mistakes — well done!",
 yourAnswer:"Your answer: ",skippedParen:"(skipped)",correctAnswer:"✅ Correct: ",reviewAllExam:"Review all exam questions ({n})",badgeCorrect:"✅ Correct",badgeWrong:"❌ Wrong",badgeSkipped:"❌ Skipped",
 noReportYet:"No report yet",mistakesTitle:"Mistakes report — {subject} — score {score}%",yourAnswerLine:"   Your answer: ",skippedWord2:"skipped",planWord:"Study plan:",
-nameSaved:"Name saved ✅",studentWord:"Student",clearDataConfirm:"Permanently delete your subjects, questions and results on this device? Your account itself will not be deleted.",
+nameSaved:"Name saved ✅",studentWord:"Student",yourName:"Your name",saveName:"Save name",askName:"Write your name so we can address you by it:",namePlaceholder:"The name you registered with",clearDataConfirm:"Permanently delete your subjects, questions and results on this device? Your account itself will not be deleted.",
 dataCleared:"Your data on this device was deleted",imported:"Data imported ✅",importFailed:"Import failed: ",badFormat:"Invalid format",
 authSending:"Sending the link…",authLinkSentRegister:"✅ We sent a confirmation link to {email} — open your email and tap the link to enter right away. If it does not arrive, check Spam.",
 authLinkSentLogin:"✅ We sent a sign-in link to {email} — open your email and tap the link to enter right away. If it does not arrive, check Spam.",
@@ -2211,7 +2211,25 @@ function buildExamPlan(subject,questions,notes,dateStr,now,readinessPct){
   return {daysLeft:left,days:days,topics:topics,important:important,totalQuestions:qs.length};
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
+function isEmailDerivedName(name,email){
+  var n=String(name||"").trim();if(!n)return true;
+  if(n.indexOf("@")>=0)return true;
+  var local=String(email||"").split("@")[0].trim().toLowerCase();
+  var norm=function(x){return String(x||"").toLowerCase().replace(/[\s._-]+/g,"");};
+  if(local&&/[._\-]/.test(local)&&norm(n)===norm(local))return true;
+  /* username-like handles (ali.ismail.me.26) are never a person's name */
+  if(!/\s/.test(n)&&/^[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)+$/.test(n))return true;
+  return false;
+}
+function resolveDisplayName(candidates,email){
+  var list=Array.isArray(candidates)?candidates:[candidates];
+  for(var i=0;i<list.length;i++){
+    var n=String(list[i]||"").trim();
+    if(n&&!isEmailDerivedName(n,email))return n;
+  }
+  return "";
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",updatedAt:"studyapp_updated_at"};
@@ -2224,6 +2242,23 @@ var sectionChatRegistry={},sectionChatSeq=0,openSectionChats={},sectionChatBusy=
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
+function currentDisplayName(){
+  var legacy="";try{legacy=(load(LS.profile,{})||{}).name||"";}catch(e){}
+  return resolveDisplayName([
+    state.profile&&state.profile.name,
+    (function(){try{return localStorage.getItem("studyapp_pending_name")||"";}catch(e){return "";}})(),
+    authUser&&authUser.displayName,
+    legacy
+  ],authUser&&authUser.email);
+}
+function ensureProfileName(){
+  var resolved=currentDisplayName();
+  if(!state.profile)state.profile={name:""};
+  var changed=state.profile.name!==resolved;
+  state.profile.name=resolved;
+  if(resolved){try{localStorage.removeItem("studyapp_pending_name");}catch(e){}}
+  return changed;
+}
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
 function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));}catch(e){toast(t("saveFailed"));}}
 /* ===== Firestore sync (graceful local fallback; source files stay on-device) ===== */
@@ -2250,7 +2285,10 @@ function applyCloudData(data){
     state.questions=Array.isArray(data.questions)?data.questions:[];
     state.results=Array.isArray(data.results)?data.results:[];
     state.plan=Array.isArray(data.plan)?data.plan:[];
+    var localName=currentDisplayName();
     state.profile=data.profile||state.profile;
+    ensureProfileName();
+    if(!state.profile.name&&localName)state.profile.name=localName;
     state.notes=Array.isArray(data.notes)?data.notes:[];
     state.practice=Array.isArray(data.practice)?data.practice:[];
     state.examPlans=data.examPlans&&typeof data.examPlans==="object"?data.examPlans:{};
@@ -2677,10 +2715,10 @@ function initState(){
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
   var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};
-  if(authUser&&!state.profile.name)state.profile.name=localStorage.getItem("studyapp_pending_name")||authUser.displayName||String(authUser.email||"").split("@")[0]||"";
+  var profileNameChanged=ensureProfileName();
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
-  var before=JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes]);
+  var before=JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes,state.profile]);
   migrateStudyData(state);
   /* الشات القديم الواحد يروح لآخر مادة معروفة، أو المادة الوحيدة،
      أو أحدث مادة فيها نشاط، وإلا المحادثة العامة — ومش بيظهر في مادة جديدة */
@@ -2701,7 +2739,7 @@ function initState(){
   }
   chatSubjectApplied=false;chatGeneralSession=false;draftsChatKey=null;aiContextChatKey=null;
   localStorage.removeItem(LS.seeded);
-  if(before!==JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes])||JSON.stringify(rawChat)!==JSON.stringify(state.chat))save();
+  if(profileNameChanged||before!==JSON.stringify([state.subjects,state.questions,state.results,state.plan,state.notes,state.profile])||JSON.stringify(rawChat)!==JSON.stringify(state.chat))save();
   document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
 }
 function subjectName(id){var s=state.subjects.find(function(x){return x.id===id;});return s?s.name:"—";}
@@ -3006,7 +3044,7 @@ function renderDashCountdown(){
 
 function renderMyAccount(){
   var el=document.getElementById("myAccountArea");if(!el)return;
-  var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||t("studentWord");
+  var name=currentDisplayName()||t("studentWord");
   var email=(authUser&&authUser.email)||"—";
   var overall=overallReadiness(state.results,state.practice);
   var solvedTimes=(state.results||[]).length+(state.practice||[]).length;
@@ -3019,6 +3057,7 @@ function renderMyAccount(){
     '<p class="muted">'+esc(t("accountSummary"))+'</p>'+
     '<p class="small muted">'+esc(t("readinessHint"))+'</p>'+
     '<p class="small muted" id="syncStatus"></p>'+
+    '<label>'+esc(t("yourName"))+'</label><div class="row"><input id="myAccountName" value="'+esc(currentDisplayName())+'" placeholder="'+esc(t("namePlaceholder"))+'" style="flex:1;min-width:160px"><button class="btn" onclick="saveMyAccountName()">'+esc(t("saveName"))+'</button></div>'+
     '<button class="btn" onclick="go(\'dashboard\')">📊 '+esc(t("dashboard"))+'</button> '+
     '<button class="btn" onclick="go(\'report\')">📈 '+esc(t("report"))+'</button> '+
     '<button class="btn" id="installBtnAccount" style="display:none" onclick="installApp()">'+esc(t("installApp"))+'</button></div>'+
@@ -3710,7 +3749,7 @@ function firstNameOf(name){
 }
 var NAME_EN={"علي":"Ali","محمد":"Mohamed","أحمد":"Ahmed","محمود":"Mahmoud","عمر":"Omar","يوسف":"Youssef","إبراهيم":"Ibrahim","خالد":"Khaled","حسن":"Hassan","حسين":"Hussein","فاطمة":"Fatma","مريم":"Mariam","نور":"Nour","سارة":"Sara","منى":"Mona","هدى":"Huda","عمرو":"Amr","طارق":"Tarek","كريم":"Karim","مصطفى":"Mostafa","إسلام":"Islam"};
 function studentFirstName(){
-  var raw=String((state.profile&&state.profile.name)||(authUser&&authUser.displayName)||"").trim().split(/\s+/)[0]||"";
+  var raw=String(currentDisplayName()||"").trim().split(/\s+/)[0]||"";
   if(isEn())return NAME_EN[raw]||raw||"champ";
   return firstNameOf(raw)||"يا بطل";
 }
@@ -4117,19 +4156,36 @@ function setLang(l){
 function toggleLang(){setLang(state.lang==="ar"?"en":"ar");}
 function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=t;localStorage.setItem(LS.theme,t);}
-function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();renderAuthUser();
-  if(authUser&&authUser.updateProfile)authUser.updateProfile({displayName:state.profile.name}).catch(function(){});
-  toast(t("nameSaved"));}
+function saveProfileName(raw){
+  var name=resolveDisplayName([raw],authUser&&authUser.email);
+  state.profile.name=name;save();renderAuthUser();renderMyAccount();
+  var p=document.getElementById("profileName");if(p)p.value=name;
+  if(name&&authUser&&authUser.updateProfile)authUser.updateProfile({displayName:name}).catch(function(){});
+  if(name)toast(t("nameSaved"));
+  return name;
+}
+function saveProfile(){saveProfileName(document.getElementById("profileName").value);}
+function saveMyAccountName(){var el=document.getElementById("myAccountName");if(el)saveProfileName(el.value);}
+function maybePromptForName(){
+  if(!authUser||currentDisplayName())return;
+  var flag="studyapp_name_asked_"+authUser.uid;
+  try{if(localStorage.getItem(flag))return;localStorage.setItem(flag,"1");}catch(e){}
+  setTimeout(function(){
+    if(!authUser||currentDisplayName())return;
+    var entered=window.prompt(t("askName"))||"";
+    if(entered.trim())saveProfileName(entered);
+  },600);
+}
 function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{}},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
   drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
 function renderAll(){fillSubjectSelects();renderDashboard();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
-  var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=state.profile.name||"";}
+  var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=currentDisplayName()||"";}
 
 /* ---------- auth (Firebase email link + Google) ---------- */
 function authMsg(text){var el=document.getElementById("authMsg");if(!el)return;
@@ -4156,12 +4212,12 @@ function showAuthGate(setupNeeded){
 }
 function renderAuthUser(){
   var chip=document.getElementById("userChip"),who=document.getElementById("userWho");
-  var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||"";
+  var name=currentDisplayName();
   var email=(authUser&&authUser.email)||"";
   if(chip)chip.classList.toggle("show",!!authUser);
-  if(who)who.textContent=firstNameOf(name)||email;
+  if(who)who.textContent=firstNameOf(name)||t("studentWord");
   var av=document.getElementById("userAvatar");
-  if(av)av.textContent=(firstNameOf(name)||email||"🎓").trim().charAt(0).toUpperCase()||"🎓";
+  if(av)av.textContent=(firstNameOf(name)||"🎓").trim().charAt(0).toUpperCase()||"🎓";
   var an=document.getElementById("accountName"),ae=document.getElementById("accountEmail");
   if(an)an.textContent=name||t("studentWord");
   if(ae)ae.textContent=email||"—";
@@ -4174,7 +4230,7 @@ function enterApp(user){
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
   var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
   initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
-  go("landing");startCloudSync();
+  go("landing");startCloudSync();maybePromptForName();
 }
 function leaveApp(){
   stopCloudSync();
@@ -4230,10 +4286,10 @@ function completeEmailLinkSignIn(){
   setAuthBusy(true);authMsg(t("authSigningIn"));
   return firebase.auth().signInWithEmailLink(email,location.href).then(function(result){
     var name=localStorage.getItem("studyapp_pending_name")||"";
-    localStorage.removeItem("studyapp_pending_email");localStorage.removeItem("studyapp_pending_name");
+    localStorage.removeItem("studyapp_pending_email");
     if(history.replaceState)history.replaceState(null,"",location.origin+location.pathname);
-    if(name&&result.user&&!result.user.displayName&&result.user.updateProfile){
-      return result.user.updateProfile({displayName:name}).then(function(){return true;});
+    if(name&&result.user&&result.user.updateProfile&&resolveDisplayName([result.user.displayName],result.user.email)!==name){
+      return result.user.updateProfile({displayName:name}).then(function(){return true;}).catch(function(){return true;});
     }
     return true;
   }).catch(function(err){
@@ -4285,7 +4341,7 @@ if(typeof document!=="undefined"){
         migrateStudyData(d);
         state.subjects=d.subjects;state.questions=d.questions;
         state.results=d.results||[];
-        state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
+        state.plan=d.plan||[];state.profile=d.profile||{name:""};ensureProfileName();state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
         state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};
