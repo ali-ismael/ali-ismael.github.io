@@ -101,7 +101,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .navpanel{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
 .navpanel button{width:100%;min-width:44px;height:44px}
 table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-th,td{white-space:normal;overflow-wrap:anywhere}
+th,td{white-space:normal;overflow-wrap:anywhere}.visualTable th,.visualTable td{overflow-wrap:normal;word-break:normal}
 .toast{inset-inline:16px;max-width:min(520px,calc(100vw - 32px));bottom:calc(16px + env(safe-area-inset-bottom))}
 .drop{touch-action:manipulation}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -253,7 +253,11 @@ nav#mainNav button{flex:0 0 auto;white-space:nowrap;padding:6px 11px;min-height:
 .visualBox{margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);overflow:hidden}
 .visualBox figcaption{font-weight:900;margin-bottom:10px}
 .visualTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
-.visualTable{display:table;width:100%;border-collapse:collapse;min-width:min(520px,100%)}
+.visualTable{display:table;width:100%;border-collapse:collapse;min-width:560px}
+.visualTable th,.visualTable td{min-width:96px;word-break:normal;overflow-wrap:normal;hyphens:none}
+.visualTable td{font-variant-numeric:tabular-nums}
+.visualScrollHint{display:none;font-size:.8rem;color:var(--muted);text-align:center;padding:6px}
+@media(max-width:700px){.visualScrollHint{display:block}}
 .visualTable th,.visualTable td{padding:9px 11px;border-bottom:1px solid var(--border);text-align:center;white-space:normal}
 .visualTable th{background:color-mix(in srgb,var(--accent) 16%,var(--surface));font-weight:900}
 .visualTable tr:last-child td{border-bottom:0}
@@ -1115,10 +1119,10 @@ function visualHtml(raw,subjectKey){
   var v=normalizeVisual(raw);if(!v)return "";
   var body="";
   if(v.kind==="table"){
-    body='<div class="visualTableWrap"><table class="visualTable"><thead><tr>'+
+    body='<div class="visualTableWrap"><table class="visualTable" style="min-width:'+Math.max(560,v.columns.length*118)+'px"><thead><tr>'+
       v.columns.map(function(c){var cm=String(c).match(/^عمود\s*(\d+)$/);return "<th>"+richText(cm&&isEn()?t("columnN",{n:cm[1]}):c)+"</th>";}).join("")+"</tr></thead><tbody>"+
       v.rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+richText(c)+"</td>";}).join("")+"</tr>";}).join("")+
-      "</tbody></table></div>";
+      "</tbody></table></div><div class=\"visualScrollHint\">↔ "+esc(isEn()?"Swipe sideways to see the whole table":"مرّر يمين وشمال عشان تشوف الجدول كله")+"</div>";
   }else if(v.kind==="graph"){
     body=graphSvg(v);
   }else{
