@@ -287,6 +287,108 @@ html.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
 #viewerStage.dragging{cursor:grabbing}
 #viewerImg{position:absolute;left:50%;top:50%;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform}
 .viewerHint{color:rgba(255,255,255,.75);text-align:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));font-size:.88rem}
+
+/* ===== Professional layout polish (2026-12-23) =====
+   One spacing scale (4/8/12/16/20/24/32), aligned container,
+   balanced stat grids — no orphan card, nothing stuck together. */
+:root{--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp8:32px;
+  --radius:18px;--shadow:0 6px 24px rgba(15,23,42,.07)}
+html[data-theme="dark"]{--shadow:0 6px 24px rgba(0,0,0,.32)}
+.bar,main{max-width:1200px;padding-inline:20px}
+main{padding-top:28px;padding-bottom:64px}
+.bar{padding-top:10px;padding-bottom:10px}
+header{box-shadow:0 1px 12px rgba(15,23,42,.06)}
+/* every page: consistent vertical rhythm between sections */
+.view.active{display:flex;flex-direction:column;gap:var(--sp5)}
+.view>h2,.view>h3{margin:0}
+h2{margin:0 0 var(--sp4);letter-spacing:-.01em}
+h3{margin:0 0 var(--sp3)}
+h4{margin:var(--sp4) 0 var(--sp2)}
+p{margin:0 0 var(--sp3)}
+ul{margin:0 0 var(--sp3);padding-inline-start:22px}
+li+li{margin-top:var(--sp1)}
+.card{padding:var(--sp5);border-radius:var(--radius)}
+.card>*:last-child{margin-bottom:0}
+.qitem{margin:0;padding:var(--sp4);border-radius:14px}
+#subjectsList,#libraryList,#notesList,#draftsList,#planList,
+#reportArea,#myAccountArea{display:flex;flex-direction:column;gap:var(--sp4)}
+#subjectsList{margin-top:var(--sp4)}
+#myAccountArea>h3{margin:var(--sp2) 0 0}
+.empty{padding:28px 16px;border:1px dashed var(--border);border-radius:14px}
+.empty p{margin-bottom:var(--sp3)}
+/* grids: fixed columns so rows align instead of stretching unevenly */
+.grid{grid-template-columns:repeat(3,1fr);gap:var(--sp4);margin-top:0}
+.grid>.card{height:100%}
+#view-landing>.grid:nth-of-type(2){grid-template-columns:repeat(4,1fr)}
+#view-landing>.grid:last-child{grid-template-columns:repeat(2,1fr)}
+#view-account .grid{grid-template-columns:repeat(3,1fr)}
+#reportArea .grid,.grid.statGrid4{grid-template-columns:repeat(4,1fr)}
+.grid.statGrid5{grid-template-columns:repeat(5,1fr)}
+#dashStats .card,.statGrid4 .card{min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:var(--sp1)}
+.stat{line-height:1.15;margin-top:var(--sp1);font-variant-numeric:tabular-nums}
+.progress{margin:var(--sp2) 0}
+.badge{padding:3px 10px;line-height:1.5}
+/* buttons: one size language everywhere */
+.btn,nav button{min-height:44px;padding:10px 18px;line-height:1.4;
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+.btn:hover,nav button:hover{box-shadow:0 4px 14px rgba(15,23,42,.12)}
+.btn:active,nav button:active{transform:scale(.98)}
+.btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+nav#mainNav button{min-height:40px;padding:8px 14px}
+.chatChips .btn,.sourceBtn,.sourceActions .btn{min-height:38px;padding:7px 14px}
+.hero .btn{margin-top:var(--sp4);margin-inline-end:var(--sp2)}
+.row{gap:var(--sp3)}
+label{display:block;margin-bottom:6px}
+label:has(>input[type="checkbox"]){display:flex;align-items:center;gap:8px}
+input,select,textarea{margin:0 0 14px;padding:11px 13px;border-radius:12px}
+.chatRow input,.row input,.row select{margin:0}
+details.card>summary{padding:2px 0}
+details.card[open]>summary{margin-bottom:var(--sp4)}
+th,td{padding:10px 12px}
+.drop{padding:40px 20px}
+.aiChoice{gap:var(--sp3);margin-top:var(--sp4)}
+.chatBox{gap:10px;padding:4px 2px}
+.chatChips{gap:var(--sp2);margin:var(--sp3) 0}
+.explainSection{margin:0;padding:var(--sp4)}
+#aiResult .qitem,#examFeedback .qitem{margin-top:var(--sp4)}
+#mOpts{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){#mOpts{grid-template-columns:repeat(2,1fr)}}
+/* tablet: stat row of 5 becomes a balanced 3 + 2 (full width) */
+@media(max-width:1024px){
+  .bar,main{padding-inline:16px}
+  main{padding-top:24px}
+  .grid{grid-template-columns:repeat(3,1fr)}
+  #view-landing>.grid:nth-of-type(2){grid-template-columns:repeat(3,1fr)}
+  #reportArea .grid,.grid.statGrid4{grid-template-columns:repeat(2,1fr)}
+  .grid.statGrid5{grid-template-columns:repeat(6,1fr);gap:14px}
+  .statGrid5>.card{grid-column:span 2}
+  .statGrid5>.card:nth-child(4),.statGrid5>.card:nth-child(5){grid-column:span 3}
+}
+@media(max-width:860px){
+  .grid,#view-landing>.grid:nth-of-type(2),#view-account .grid{grid-template-columns:repeat(2,1fr)}
+  #view-landing>.grid:last-child{grid-template-columns:1fr}
+  .card{padding:18px}
+}
+/* phone: single column, stats stay 2-up with the 5th full width */
+@media(max-width:700px){
+  .bar,main{padding-inline:12px}
+  main{padding-top:18px;padding-bottom:44px}
+  .view.active{gap:var(--sp4)}
+  .grid,#view-landing>.grid:nth-of-type(2),#view-account .grid{grid-template-columns:1fr;gap:var(--sp3)}
+  .grid.statGrid5,.grid.statGrid4,#reportArea .grid{grid-template-columns:repeat(2,1fr);gap:var(--sp3)}
+  .statGrid5>.card{grid-column:auto;min-height:92px}
+  .statGrid5>.card:nth-child(5){grid-column:span 2}
+  .statGrid4 .card{min-height:92px}
+  .card{padding:16px 14px}
+  .hero .btn{margin-inline-end:0}
+  .drop{padding:30px 14px}
+}
+@media(max-width:360px){
+  .statGrid5 .card,.statGrid4 .card{padding:13px 11px}
+  .stat{font-size:1.45rem}
+}
+@media(prefers-reduced-motion:reduce){.btn,nav button{transition:none}}
+@media print{.view.active{display:block}#reportArea,#myAccountArea{display:block}}
 </style>
 </head>
 <body class="auth-locked">
@@ -337,6 +439,7 @@ html.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
     <button data-view="library" data-i18n="library">المكتبة والخطة</button>
     <button data-view="exam" data-i18n="exam">الامتحان</button>
     <button data-view="report" data-i18n="report">التقرير</button>
+    <button data-view="myaccount">حسابي</button>
     <button data-view="account">الباقات</button>
   </nav>
   <span class="userChip" id="userChip"><span class="who" id="userWho"></span><button class="btn" type="button" onclick="signOutUser()">تسجيل خروج</button></span>
@@ -363,17 +466,12 @@ html.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
     <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم.</p></div>
     <div class="card"><h3>🔒 بياناتك لوحدك</h3><p class="muted">موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.</p></div>
   </div>
-  <h2 data-i18n="packages">الباقات</h2>
-  <div class="grid">
-    <div class="card"><h3>المجانية <span class="badge">شغالة دلوقتي ✅</span></h3><p class="stat">0</p><ul><li>بنك أسئلة محلي خاص بيك</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
-    <div class="card"><h3>المدفوعة الشهرية <span class="badge">قريبًا إن شاء الله</span></h3><p class="stat">—</p><ul><li>مزايا إضافية هنعلن عنها وقت الإطلاق</li></ul><button class="btn" onclick="go('account')">عرض التفاصيل</button></div>
-  </div>
 </section>
 
 <!-- 2 DASHBOARD -->
 <section class="view" id="view-dashboard">
   <h2 data-i18n="dashboard">لوحة التحكم</h2>
-  <div class="grid" id="dashStats"></div>
+  <div class="grid statGrid5" id="dashStats"></div>
   <div class="card"><h3>موادي</h3>
     <div class="row"><input id="newSubject" placeholder="اسم مادة جديدة… مثال: فيزياء" style="margin:0" oninput="typedNewSubjectChanged(this)"><button class="btn primary" onclick="addSubject()">+ إضافة مادة</button>
     <button class="btn" onclick="go('upload')">⬆ رفع ملف جديد</button></div>
@@ -538,7 +636,13 @@ html.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
   <div id="reportArea"><div class="card"><p class="muted">لا نتائج بعد — ابدأ امتحانًا أولًا.</p><button class="btn primary" onclick="go('exam')">إلى الامتحان</button></div></div>
 </section>
 
-<!-- 7 PACKAGES -->
+<!-- 7 MY ACCOUNT -->
+<section class="view" id="view-myaccount">
+  <h2>حسابي</h2>
+  <div id="myAccountArea"></div>
+</section>
+
+<!-- 8 PACKAGES -->
 <section class="view" id="view-account">
   <h2>الباقات</h2>
   <div class="grid">
@@ -1522,7 +1626,7 @@ authEmailPrompt:"اكتب الإيميل اللي وصلك عليه الرابط
 authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب رابط دخول جديد.",authSetupNeeded:"تسجيل الدخول لسه بيتركّب — صاحب الموقع يكمل خطوة الإعداد اللي تحت الأول.",
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
-chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي"},
+chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها"},
 en:{appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
@@ -1592,7 +1696,7 @@ authEmailPrompt:"Enter the email the link was sent to so we can finish signing y
 authBadEmail2:"That email does not look right — request a new sign-in link.",authSetupNeeded:"Sign-in is still being set up — the site owner needs to finish the setup step below first.",
 authLibMissing:"The sign-in service did not load — check your connection and refresh the page.",authConfigBad:"Sign-in settings are not correct — contact the site owner.",
 authChecking:"Checking your account…",explanationDefaultTitle:"Explanation",visualImportantReason:"It has an important diagram or table",heroQuick:"Quick start: upload a file now →",
-chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis"}};
+chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me"}};
 function t(key,vars){
   var lang=uiLang(),str=(STR[lang]&&STR[lang][key])||STR.ar[key]||key;
   if(vars)Object.keys(vars).forEach(function(k){str=str.split("{"+k+"}").join(String(vars[k]));});
@@ -1695,6 +1799,64 @@ function sourceButtonHtml(ref,subjectKey){
 }
 
 /* Exact static-HTML strings -> English (Arabic is the source of truth in markup) */
+
+/* ===== exam readiness: from mock exams + chat quiz answers =====
+   Recent attempts weigh more (21-day half-life, floor 0.2); a chat
+   question weighs 0.8 of an exam question. No attempts = not measured,
+   never a fake 0%. */
+function parseQuizMarker(text){
+  var raw=String(text==null?"":text);
+  var verdict=null;
+  if(/\[\[QUIZ_CORRECT\]\]/i.test(raw))verdict="correct";
+  else if(/\[\[QUIZ_PARTIAL\]\]/i.test(raw))verdict="partial";
+  else if(/\[\[QUIZ_WRONG\]\]/i.test(raw))verdict="wrong";
+  var asked=/\[\[QUIZ_ASK\]\]/i.test(raw);
+  var clean=raw.replace(/\[\[QUIZ_(ASK|CORRECT|PARTIAL|WRONG)\]\]/gi,"")
+    .replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+  return {text:clean,verdict:verdict,asked:asked};
+}
+var QUIZ_MARKER_RULE="قياس الاستعداد (مهم): لو سألت الطالب سؤال اختبار واستنيت إجابته، اختم ردك بسطر أخير فيه [[QUIZ_ASK]] بالظبط. ولو الطالب جاوب على سؤال اختبار أنت سألته قبل كده في المحادثة دي، قيّم إجابته بصدق واختم ردك بسطر أخير فيه علامة واحدة بس: [[QUIZ_CORRECT]] لو إجابته صح، أو [[QUIZ_PARTIAL]] لو صح جزئيًا، أو [[QUIZ_WRONG]] لو غلط. العلامات دي للنظام ومش هتظهر للطالب، فما تشرحهاش وما تحطهاش في أي رد تاني غير دول. ";
+function readinessEvents(results,practice,subjectId){
+  var events=[];
+  (results||[]).forEach(function(r){
+    if(!r||(subjectId&&r.subjectId!==subjectId))return;
+    var total=Math.max(0,Number(r.total)||0);
+    if(!total)return;
+    events.push({kind:"exam",date:Number(r.date)||0,total:total,
+      correct:Math.min(total,Math.max(0,Number(r.correct)||0))});
+  });
+  (practice||[]).forEach(function(x){
+    if(!x||(subjectId&&x.subjectId!==subjectId))return;
+    var total=Math.max(0,Number(x.total)||1);
+    if(!total)return;
+    events.push({kind:"chat",date:Number(x.date)||0,total:total,
+      correct:Math.min(total,Math.max(0,Number(x.correct)||0))});
+  });
+  return events.sort(function(a,b){return a.date-b.date;});
+}
+function computeReadiness(events,now){
+  events=(events||[]).filter(function(e){return e&&e.total>0;});
+  if(!events.length)return {measured:false,pct:null,attempts:0,answered:0,correct:0,lastActivity:0};
+  now=Number(now)||Date.now();
+  var num=0,den=0,answered=0,correct=0,last=0;
+  events.forEach(function(e){
+    var ageDays=Math.max(0,(now-(Number(e.date)||now))/86400000);
+    var recency=Math.max(0.2,Math.pow(0.5,ageDays/21));
+    var w=recency*(e.kind==="chat"?0.8:1);
+    num+=w*(Number(e.correct)||0);den+=w*(Number(e.total)||0);
+    answered+=Number(e.total)||0;correct+=Number(e.correct)||0;
+    if((Number(e.date)||0)>last)last=Number(e.date)||0;
+  });
+  return {measured:true,pct:den?Math.round(num/den*100):0,
+    attempts:events.length,answered:answered,correct:correct,lastActivity:last};
+}
+function subjectReadiness(subjectId,results,practice,now){
+  return computeReadiness(readinessEvents(results,practice,subjectId),now);
+}
+function overallReadiness(results,practice,now){
+  return computeReadiness(readinessEvents(results,practice,null),now);
+}
+
 var STATIC_EN={
 "مساعد المذاكرة الذكي":"Smart Study Assistant",
 "سجّل دخولك عشان تكمل مذاكرتك، وبيانات كل حساب محفوظة لوحدها على هذا الجهاز.":"Sign in to continue studying. Each account's data is kept separately on this device.",
@@ -1814,7 +1976,7 @@ function applyStaticI18n(){
       /* never translate user content / dynamic renders */
       var dyn={chatBox:1,draftsList:1,libraryList:1,notesList:1,subjectsList:1,dashStats:1,
         recentResults:1,examQuestion:1,examFeedback:1,reportArea:1,aiResult:1,planList:1,
-        libStats:1,aiFilesInfo:1,aiStatus:1,fileProgress:1,geminiStatus:1,accountName:1,
+        libStats:1,aiFilesInfo:1,aiStatus:1,fileProgress:1,geminiStatus:1,accountName:1,myAccountArea:1,
         userWho:1,chatTitle:1,chatHint:1,sourceModalBody:1,toast:1,authMsg:1};
       var el=node.parentNode;
       while(el&&el!==document.body){if(el.id&&dyn[el.id])return NodeFilter.FILTER_REJECT;el=el.parentNode;}
@@ -1859,11 +2021,11 @@ function applyStaticI18n(){
   }
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize};}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:""};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[]};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
@@ -1873,7 +2035,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));}catch(e){toast(t("saveFailed"));}}
+function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));}catch(e){toast(t("saveFailed"));}}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
 
 /* ===== source files in IndexedDB (per user + subject) =====
@@ -2243,7 +2405,7 @@ async function downloadOriginalSource(el){
   a.download=rec.name||("source."+(rec.type==="pdf"?"pdf":"txt"));
   a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -2264,7 +2426,7 @@ function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";
+  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];
   if(authUser&&!state.profile.name)state.profile.name=localStorage.getItem("studyapp_pending_name")||authUser.displayName||String(authUser.email||"").split("@")[0]||"";
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -2318,7 +2480,21 @@ function chatBucket(key){
   if(!Array.isArray(state.chat[key]))state.chat[key]=[];
   return state.chat[key];
 }
+function retagPractice(fromKey,toKey){
+  if(!fromKey||fromKey===toKey||!Array.isArray(state.practice))return;
+  state.practice.forEach(function(x){if(x&&x.subjectId===fromKey)x.subjectId=toKey;});
+}
+function recordChatQuiz(subjectKey,kind,verdict){
+  if(!verdict)return null;
+  if(!Array.isArray(state.practice))state.practice=[];
+  var rec={id:uid(),subjectId:subjectKey||"",kind:kind||"chat",
+    correct:verdict==="correct"?1:(verdict==="partial"?0.5:0),total:1,date:Date.now()};
+  state.practice.push(rec);
+  if(state.practice.length>1000)state.practice=state.practice.slice(-1000);
+  return rec;
+}
 function retagChatMaterial(fromKey,toKey){
+  retagPractice(fromKey,toKey);
   if(typeof moveSourcesSubject==="function")moveSourcesSubject(fromKey,toKey);
   moveSectionChatBuckets(state.chat,fromKey,toKey);
   Object.keys(sectionChatRegistry).forEach(function(id){
@@ -2495,6 +2671,68 @@ function ensureDraftSubject(){
   if(inp)inp.focus();else sel.focus();
   return "";
 }
+
+function readinessHtml(rd){
+  if(!rd||!rd.measured)
+    return '<div class="small muted">'+esc(t("readinessNotMeasured"))+'</div>'+
+      '<div class="progress"><i style="width:0%"></i></div>';
+  return '<div class="small"><strong>'+esc(t("readinessForExam",{n:arNum(rd.pct)}))+'</strong></div>'+
+    '<div class="progress"><i style="width:'+rd.pct+'%"></i></div>'+
+    '<div class="small muted">'+esc(t("readinessBasedOn",{n:arNum(rd.answered)}))+'</div>';
+}
+function openSubjectInLibrary(id){
+  go("library");
+  var f=document.getElementById("fSubject");
+  if(f){f.value=id;renderLibrary();}
+}
+function openSubjectExam(id){
+  go("exam");
+  var e=document.getElementById("eSubject");
+  if(e)e.value=id;
+}
+function renderMyAccount(){
+  var el=document.getElementById("myAccountArea");if(!el)return;
+  var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||t("studentWord");
+  var email=(authUser&&authUser.email)||"—";
+  var overall=overallReadiness(state.results,state.practice);
+  var solvedTimes=(state.results||[]).length+(state.practice||[]).length;
+  var stats=[[t("statSubjects"),arNum(state.subjects.length)],
+    [t("statQuestionsMade"),arNum(state.questions.length)],
+    [t("statSolvedTimes"),arNum(solvedTimes)],
+    [t("statReadiness"),overall.measured?arNum(overall.pct)+"%":"—"]];
+  var html='<div class="card"><p><strong>'+esc(name)+'</strong><br>'+
+    '<span class="muted" dir="ltr">'+esc(email)+'</span></p>'+
+    '<p class="muted">'+esc(t("accountSummary"))+'</p>'+
+    '<p class="small muted">'+esc(t("readinessHint"))+'</p></div>'+
+    '<div class="grid statGrid4">'+stats.map(function(x){
+      return '<div class="card"><div class="muted">'+esc(x[0])+'</div><div class="stat">'+esc(x[1])+'</div></div>';
+    }).join("")+'</div>'+
+    '<h3>'+esc(t("mySubjects"))+'</h3>';
+  if(!state.subjects.length){
+    html+='<div class="empty"><p class="muted">'+esc(t("noSubjectsAccount"))+'</p>'+
+      '<button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFirst"))+'</button></div>';
+  }else{
+    html+=state.subjects.map(function(sub){
+      var qs=state.questions.filter(function(q){return q.subjectId===sub.id;});
+      var rd=subjectReadiness(sub.id,state.results,state.practice);
+      var last=rd.lastActivity;
+      (state.notes||[]).forEach(function(n){
+        if(n.subjectId===sub.id&&(n.date||0)>last)last=n.date||0;});
+      if(!last)last=sub.created||0;
+      return '<div class="qitem"><div class="row"><strong>'+esc(sub.name)+'</strong>'+
+        '<span class="badge">'+esc(t("questionsBadge",{n:arNum(qs.length)}))+'</span>'+
+        '<span class="badge">'+esc(t("attemptsBadge",{n:arNum(rd.attempts)}))+'</span></div>'+
+        readinessHtml(rd)+
+        '<div class="small muted">'+(last?esc(t("lastActivity",{date:new Date(last).toLocaleString(dateLocale())})):esc(t("noActivityYet")))+'</div>'+
+        '<div class="row" style="margin-top:8px">'+
+        '<button class="btn" onclick="openSubjectInLibrary(\''+esc(sub.id)+'\')">'+esc(t("openSubject"))+'</button>'+
+        '<button class="btn" onclick="openSubjectChat(\''+esc(sub.id)+'\')">'+esc(t("openChat"))+'</button>'+
+        '<button class="btn primary" onclick="openSubjectExam(\''+esc(sub.id)+'\')">'+esc(t("examSubject"))+'</button>'+
+        '</div></div>';
+    }).join("");
+  }
+  el.innerHTML=html;
+}
 function renderDashboard(){
   var r=state.results,avg=r.length?Math.round(r.reduce(function(a,x){return a+x.score;},0)/r.length):0,
       best=r.length?Math.max.apply(null,r.map(function(x){return x.score;})):0;
@@ -2504,11 +2742,12 @@ function renderDashboard(){
   document.getElementById("subjectsList").innerHTML=state.subjects.length?state.subjects.map(function(s){
     var qs=state.questions.filter(function(q){return q.subjectId===s.id;});
     var sr=r.filter(function(x){return x.subjectId===s.id;});
-    var prog=sr.length?Math.round(sr.reduce(function(a,x){return a+x.score;},0)/sr.length):0;
+    var rd=subjectReadiness(s.id,state.results,state.practice);
+    var prog=rd.measured?rd.pct:0;
     return'<div class="qitem"><div class="row"><strong>'+esc(s.name)+"</strong>"+
       '<span class="badge">'+esc(t("questionsBadge",{n:arNum(qs.length)}))+'</span><span class="badge">'+esc(t("examsBadge",{n:arNum(sr.length)}))+'</span>'+
       '<button class="btn" onclick="openSubjectChat(\''+esc(s.id)+'\')">'+esc(t("openChat"))+'</button>'+'<button class="btn danger" onclick="deleteSubject(\''+esc(s.id)+'\')">'+esc(t("deleteSubject"))+'</button></div>'+
-      '<div class="small muted">'+esc(t("subjectProgress",{n:prog}))+'</div><div class="progress"><i style="width:'+prog+'%"></i></div></div>';
+      readinessHtml(rd)+'</div>';
   }).join(""):'<div class="empty"><p class="muted">'+esc(t("noSubjects"))+'</p><button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFirst"))+'</button></div>';
   document.getElementById("recentResults").innerHTML=r.length?"<table><tr><th>"+esc(t("colSubject"))+"</th><th>"+esc(t("colResult"))+"</th><th>"+esc(t("colDate"))+"</th></tr>"+
     r.slice(-8).reverse().map(function(x){return"<tr><td>"+esc(subjectName(x.subjectId))+"</td><td><strong>"+x.score+"%</strong> ("+x.correct+"/"+x.total+")</td><td>"+new Date(x.date).toLocaleString(dateLocale())+"</td></tr>";}).join("")+"</table>"
@@ -2525,6 +2764,7 @@ function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
     Object.keys(state.chat).forEach(function(key){
       if(sectionChatSubjectKey(key)===id)delete state.chat[key];
     });}
+  if(Array.isArray(state.practice))state.practice=state.practice.filter(function(x){return x.subjectId!==id;});
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
   if(state.chatSubjectId===id)state.chatSubjectId="";
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
@@ -2866,6 +3106,7 @@ function explanationHtml(expl,subjectKey,subjectNameValue,originKey){
       '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'reexplain\')">'+esc(t("sectionPresetReexplain"))+"</button>"+
       '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'example\')">'+esc(t("sectionPresetExample"))+"</button>"+
       '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'summary\')">'+esc(t("sectionPresetSummary"))+"</button>"+
+      '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'quizme\')">'+esc(t("quizMeShort"))+"</button>"+
       "</div>"+
       '<div class="chatRow">'+
       '<input id="'+instanceId+'-input" placeholder="'+esc(t("chatPlaceholder"))+
@@ -2891,7 +3132,7 @@ function renderLastExplanation(){
 }
 function sendSectionChatPreset(instanceId,key){
   var map={source:"presetSource",reexplain:"sectionPresetReexplain",
-    example:"sectionPresetExample",summary:"sectionPresetSummary"};
+    example:"sectionPresetExample",summary:"sectionPresetSummary",quizme:"presetQuiz"};
   sendSectionChat(instanceId,t(map[key]||"sectionPresetReexplain"));
 }
 function clearSectionChat(instanceId){
@@ -2966,12 +3207,14 @@ async function sendSectionChat(instanceId,preset){
     var prompt="أنت مدرّس ودود بيذاكر مع طالب اسمه "+name+
       (entry.subjectName?(" في مادة «"+entry.subjectName+"»"):"")+
       ". الشات ده خاص بجزء واحد بس من الشرح اسمه «"+entry.title+"»، فركّز إجابتك على الجزء ده وسياقه، وما تخلطش أجزاء تانية إلا لو لزم لتوضيح نقطة فيه. "+
-      langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، والمعادلات كنص عادي مثل Y = C + S. لو في رسمة أو جدول في سياق الجزء اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح.\n\n"+
+      QUIZ_MARKER_RULE+langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، والمعادلات كنص عادي مثل Y = C + S. لو في رسمة أو جدول في سياق الجزء اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح.\n\n"+
       "عنوان الشرح الكلي: "+(entry.explanationTitle||entry.title)+"\n"+
       "الجزء الحالي: "+entry.title+"\nشرح الجزء:\n"+String(entry.body||"").slice(0,8000)+
       visualContext+"\n\nمحادثة الجزء ده:\n"+history+"\nالمدرّس:";
     var reply=await callGemini(prompt,[],false,null);
-    bucket.push({role:"ai",text:cleanSourceText(reply).trim()});save();
+    var quiz=parseQuizMarker(reply);
+    if(quiz.verdict)recordChatQuiz(entry.subjectKey,"section-chat",quiz.verdict);
+    bucket.push({role:"ai",text:cleanSourceText(quiz.text).trim()});save();
     renderSectionChat(instanceId);
   }catch(e){
     bucket.push({role:"ai",text:t("chatError",{name:studentFirstName()})});
@@ -3263,9 +3506,11 @@ async function sendChat(preset,forceKey){
     var langRule=isEn()?
       "Reply in English only, because the student's interface is English. Address him naturally by his name "+name+", like: Sure, "+name+", let me explain it again simply. Explain simply with short examples. ":
       "اشرح ببساطة بالعربي وبأمثلة قصيرة، وناديه باسمه "+name+" طبيعي في كلامك، زي: تمام يا "+name+"، أعيدها لك ببساطة. ";
-    var prompt="أنت مدرّس ودود بيذاكر مع طالب اسمه "+name+(subj.name?("، والمحادثة دي خاصة بمادة «"+subj.name+"» بس"):"")+". "+langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو في رسمة أو جدول في السياق اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب. مهم جدًا: الأسئلة في السياق مرقّمة بنفس ترتيب ظهورها للطالب؛ لو قال السؤال التاني أو الثاني أو ٢ أو العاشر أو الأخير أو قبل الأخير، فأنت عارف السؤال المقصود من الترقيم، فاشرحه مباشرة واذكر رقمه، وممنوع تسأله أنهي سؤال يقصد أو تطلب منه يحدده. لو في قائمة مراجعة وقائمة بنك، الترقيم الافتراضي لقائمة المراجعة إلا لو قال صراحة من البنك أو المحفوظ.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
+    var prompt="أنت مدرّس ودود بيذاكر مع طالب اسمه "+name+(subj.name?("، والمحادثة دي خاصة بمادة «"+subj.name+"» بس"):"")+". "+QUIZ_MARKER_RULE+langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو في رسمة أو جدول في السياق اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب. مهم جدًا: الأسئلة في السياق مرقّمة بنفس ترتيب ظهورها للطالب؛ لو قال السؤال التاني أو الثاني أو ٢ أو العاشر أو الأخير أو قبل الأخير، فأنت عارف السؤال المقصود من الترقيم، فاشرحه مباشرة واذكر رقمه، وممنوع تسأله أنهي سؤال يقصد أو تطلب منه يحدده. لو في قائمة مراجعة وقائمة بنك، الترقيم الافتراضي لقائمة المراجعة إلا لو قال صراحة من البنك أو المحفوظ.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
     var reply=await callGemini(prompt,[],false,null);
-    bucket.push({role:"ai",text:cleanSourceText(reply).trim()});save();
+    var quiz=parseQuizMarker(reply);
+    if(quiz.verdict)recordChatQuiz(subj.id||subj.key,"chat",quiz.verdict);
+    bucket.push({role:"ai",text:cleanSourceText(quiz.text).trim()});save();
   }catch(e){
     bucket.push({role:"ai",text:t("chatError",{name:studentFirstName()})});
     save();renderChat();
@@ -3540,15 +3785,15 @@ function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"li
 function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();renderAuthUser();
   if(authUser&&authUser.updateProfile)authUser.updateProfile({displayName:state.profile.name}).catch(function(){});
   toast(t("nameSaved"));}
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[]},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[]};
   drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
-function renderAll(){fillSubjectSelects();renderDashboard();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
+function renderAll(){fillSubjectSelects();renderDashboard();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=state.profile.name||"";}
 
 /* ---------- auth (Firebase email link + Google) ---------- */
@@ -3590,11 +3835,11 @@ function enterApp(user){
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
   var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
   initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
-  go("dashboard");
+  go("landing");
 }
 function leaveApp(){
   authUser=null;
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[]};
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
@@ -3701,6 +3946,7 @@ if(typeof document!=="undefined"){
         state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
+        state.practice=Array.isArray(d.practice)?d.practice:[];
         chatSubjectApplied=false;
         save();renderAll();renderChat();toast(t("imported"));
       }catch(e){toast(t("importFailed")+e.message);}
