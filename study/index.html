@@ -417,19 +417,22 @@ nav#mainNav button.active{color:var(--accent);font-weight:800;background:color-m
 nav#mainNav button.active::after{content:"";position:absolute;inset-inline:14px;bottom:2px;height:3px;border-radius:99px;
   background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .navIcon{width:19px;height:19px;flex:0 0 auto}
-#moreNavBtn{display:none}
 .headerActions{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-inline-start:auto}
 .userChip{display:none;align-items:center;gap:9px;padding-inline-end:4px}
 .userChip.show{display:inline-flex}
 .avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;flex:0 0 auto;
   background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:1rem}
 .userChip .who{font-weight:800;font-size:.95rem;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.accountBtn{display:inline-flex;align-items:center;gap:9px;background:transparent;border:0;border-radius:999px;
+  padding:4px 6px;min-height:44px;cursor:pointer;color:var(--text);font:inherit}
+.accountBtn:hover{background:var(--surface2)}
+.accountBtn.active{outline:2px solid var(--accent);outline-offset:1px}
+.navLabelShort{display:none}
 .iconBtn{display:inline-grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:11px;cursor:pointer;
   background:transparent;border:1px solid transparent;color:var(--muted);font-weight:800;font-size:.85rem;padding:0;min-height:40px}
 .iconBtn:hover{background:var(--surface2);color:var(--text)}
 .iconBtn .navIcon{width:20px;height:20px}
 .langBtn{width:auto;padding:0 10px;border-color:var(--border)}
-#moreNavSheet{display:none}
 body.focus nav#mainNav,body.focus .headerActions{display:none}
 /* Tablet / small laptop: condensed, still one clean row */
 @media(max-width:1420px){
@@ -446,9 +449,12 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
 }
 @media(max-width:940px){
   nav#mainNav .navIcon{display:none}
-  nav#mainNav button{padding:9px 8px;font-size:.88rem}
+  nav#mainNav button{padding:8px 6px;font-size:.8rem}
+  .navLabelFull{display:none}
+  .navLabelShort{display:inline}
+  .bar{gap:10px}
 }
-/* Phone: top bar = logo + actions; bottom bar = 5 main + More */
+/* Phone: top bar = logo + avatar(account) + actions; bottom bar = 5 main */
 @media(max-width:760px){
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   body.focus{padding-bottom:0}
@@ -465,20 +471,15 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
   nav#mainNav button{flex:1 1 0;flex-direction:column;gap:3px;padding:7px 2px 5px;min-height:56px;border-radius:12px;
     font-size:.72rem;font-weight:700;line-height:1.2}
   nav#mainNav button .navIcon{display:block;width:22px;height:22px}
-  nav#mainNav button[data-mobile="more"]{display:none}
-  #moreNavBtn{display:inline-flex}
+  nav#mainNav button[data-mobile="desktop"]{display:none}
+  .navLabelFull{display:none}
+  .navLabelShort{display:inline}
   nav#mainNav button.active::after{inset-inline:auto;top:0;bottom:auto;width:26px;height:3px}
   body.focus nav#mainNav{display:none}
-  #moreNavSheet{position:fixed;inset-inline:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:61;
-    background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:8px}
-  #moreNavSheet.show{display:flex;flex-direction:column;gap:2px}
-  #moreNavSheet button{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:transparent;border:0;
-    border-radius:11px;padding:13px 14px;min-height:50px;font-weight:700;color:var(--text);cursor:pointer}
-  #moreNavSheet button:hover{background:var(--surface2)}
   .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 @media(max-width:380px){.logoText{font-size:.92rem}.iconBtn{width:38px;height:38px}}
-@media print{header,#moreNavSheet{display:none!important}}
+@media print{header{display:none!important}}
 </style>
 </head>
 <body class="auth-locked">
@@ -527,27 +528,23 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
   </button>
   <nav id="mainNav" aria-label="التنقل الرئيسي">
     <button type="button" data-view="landing" data-mobile="main" class="active"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span data-i18n="home">الرئيسية</span></button>
-    <button type="button" data-view="upload" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg><span data-i18n="upload">الرفع والتحليل</span></button>
-    <button type="button" data-view="library" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span data-i18n="library">المكتبة والخطة</span></button>
+    <button type="button" data-view="dashboard" data-mobile="desktop"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="dashboard">لوحة التحكم</span></button>
+    <button type="button" data-view="upload" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg><span class="navLabelFull" data-i18n="upload">الرفع والتحليل</span><span class="navLabelShort">الرفع</span></button>
+    <button type="button" data-view="library" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span class="navLabelFull" data-i18n="library">المكتبة والخطة</span><span class="navLabelShort">المكتبة</span></button>
     <button type="button" data-view="exam" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9 14 2 2 4-4"/></svg><span data-i18n="exam">الامتحان</span></button>
-    <button type="button" data-view="report" data-mobile="more"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span data-i18n="report">التقرير</span></button>
-    <button type="button" data-view="account" data-mobile="more"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>الباقات</span></button>
-    <button type="button" data-view="myaccount" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span>حسابي</span></button>
-    <button type="button" id="moreNavBtn" data-mobile="morebtn" aria-haspopup="true" aria-expanded="false" onclick="toggleMoreNav(event)"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span>المزيد</span></button>
+    <button type="button" data-view="report" data-mobile="desktop"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span data-i18n="report">التقرير</span></button>
+    <button type="button" data-view="account" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>الباقات</span></button>
   </nav>
   <div class="headerActions">
     <span class="userChip" id="userChip">
-      <span class="avatar" id="userAvatar" aria-hidden="true">🎓</span>
-      <span class="who" id="userWho"></span>
+      <button class="accountBtn" id="accountBtn" type="button" onclick="go('myaccount')" title="حسابي" aria-label="حسابي">
+        <span class="avatar" id="userAvatar" aria-hidden="true">🎓</span>
+        <span class="who" id="userWho"></span>
+      </button>
       <button class="iconBtn" id="logoutBtn" type="button" onclick="signOutUser()" title="تسجيل خروج" aria-label="تسجيل خروج"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
     </span>
     <button class="iconBtn themeBtn" type="button" onclick="toggleTheme()" title="الوضع الليلي/النهاري" aria-label="الوضع الليلي/النهاري"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
     <button class="iconBtn langBtn themeBtn" type="button" onclick="toggleLang()" id="langBtn">EN</button>
-  </div>
-  <div id="moreNavSheet" role="menu">
-    <button type="button" role="menuitem" onclick="go('dashboard')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="dashboard">لوحة التحكم</span></button>
-    <button type="button" role="menuitem" onclick="go('report')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span data-i18n="report">التقرير</span></button>
-    <button type="button" role="menuitem" onclick="go('account')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>الباقات</span></button>
   </div>
 </div></header>
 
@@ -560,6 +557,7 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
     <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
     <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
     <button class="btn" onclick="go('dashboard')">لوحة التحكم</button>
+    <button class="btn" onclick="go('report')">التقرير</button>
     <button class="btn" id="installBtn" style="display:none" onclick="installApp()">📲 ثبّت التطبيق على جهازك</button>
   </div>
   <div class="grid">
@@ -1663,7 +1661,7 @@ function assignVisualsToSections(sections,visuals){
 function uiLang(){try{return (typeof state!=="undefined"&&state&&state.lang)==="en"?"en":"ar";}catch(e){return "ar";}}
 function isEn(){return uiLang()==="en";}
 var STR={
-ar:{dashboard:"لوحة التحكم",appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
+ar:{dashboard:"لوحة التحكم",report:"التقرير",appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
 sourceImage:"الصورة المصدر",sourcePdfPage:"صفحة {page} من الملف المصدر",sourcePdf:"الملف المصدر",sourceFile:"الملف المصدر",sourceLoading:"يتم تجهيز المصدر…",
 sourceMissing:"المصدر ده مش محفوظ على الجهاز — غالبًا اترفع قبل ما نضيف حفظ المصادر. ارفعه تاني وهيتحفظ وتقدر ترجع له في أي وقت.",
 sourceNone:"معلش يا {name}، الملفات اللي اترفعت قبل ما نضيف حفظ المصادر ما اتحفظتش، فمش هقدر أوريك الصورة أو الـPDF بتاع الشرح ده. ارفع الصورة أو الـPDF مرة واحدة تاني، وبعدها اسألني «وريني المصدر» وهبعتها لك على طول.",
@@ -1733,7 +1731,7 @@ authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب راب�
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
 chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات"},
-en:{dashboard:"Dashboard",appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
+en:{dashboard:"Dashboard",report:"Report",appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
 sourceNone:"Sorry {name}, files uploaded before source saving was added were not kept, so I cannot show you the image or PDF behind this. Upload the image or PDF once more, then ask me to show the source and I will send it right away.",
@@ -1982,7 +1980,7 @@ var STATIC_EN={
 "الصق الإعدادات مكان":"Paste the settings in place of",
 "في أول السكربت داخل ملف الموقع، وبعدين انشر التحديث على نفس الرابط.":"at the top of the script in the site file, then publish the update on the same link.",
 "الرئيسية":"Home","لوحة التحكم":"Dashboard","الرفع والتحليل":"Upload & Analysis","المكتبة والخطة":"Library & Plan",
-"الامتحان":"Exam","التقرير":"Report","الحساب والباقات":"Account & Plans","تسجيل خروج":"Sign out","المزيد":"More","الباقات":"Packages",
+"الامتحان":"Exam","التقرير":"Report","الحساب والباقات":"Account & Plans","تسجيل خروج":"Sign out","الباقات":"Packages","الرفع":"Upload","المكتبة":"Library",
 "حسابك وبياناتك محفوظة على جهازك":"Your account and data are saved on your device",
 "حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة":"Turn your files and past exams into a question bank and study plan",
 "ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.":"Upload large PDFs or exam images and the app extracts questions and options, spots repeated questions, builds a priority review plan, then tests you with a timed interactive exam and a detailed mistakes report.",
@@ -2797,16 +2795,11 @@ function activateChatSubject(subject){
   save();showChatCard();
 }
 function diffLabel(d){return t(d==="easy"?"easy":d==="hard"?"hard":"medium");}
-function toggleMoreNav(ev){if(ev)ev.stopPropagation();var sh=document.getElementById("moreNavSheet"),btn=document.getElementById("moreNavBtn");
-  var open=sh.classList.toggle("show");if(btn)btn.setAttribute("aria-expanded",open?"true":"false");}
-function closeMoreNav(){var sh=document.getElementById("moreNavSheet"),btn=document.getElementById("moreNavBtn");
-  if(sh)sh.classList.remove("show");if(btn)btn.setAttribute("aria-expanded","false");}
 function go(view){
-  closeMoreNav();
   document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+view);});
   document.querySelectorAll("#mainNav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view);});
-  var moreBtn=document.getElementById("moreNavBtn");
-  if(moreBtn)moreBtn.classList.toggle("active",["report","account","dashboard"].indexOf(view)>=0);
+  var accBtn=document.getElementById("accountBtn");
+  if(accBtn)accBtn.classList.toggle("active",view==="myaccount");
   window.scrollTo({top:0,behavior:"smooth"});renderAll();
 }
 function fillSubjectSelects(){
@@ -2982,6 +2975,7 @@ function renderMyAccount(){
     '<p class="small muted">'+esc(t("readinessHint"))+'</p>'+
     '<p class="small muted" id="syncStatus"></p>'+
     '<button class="btn" onclick="go(\'dashboard\')">📊 '+esc(t("dashboard"))+'</button> '+
+    '<button class="btn" onclick="go(\'report\')">📈 '+esc(t("report"))+'</button> '+
     '<button class="btn" id="installBtnAccount" style="display:none" onclick="installApp()">'+esc(t("installApp"))+'</button></div>'+
     '<div class="grid statGrid4">'+stats.map(function(x){
       return '<div class="card"><div class="muted">'+esc(x[0])+'</div><div class="stat">'+esc(x[1])+'</div></div>';
@@ -4215,8 +4209,6 @@ if(typeof document!=="undefined"){
   document.addEventListener("DOMContentLoaded",function(){
     initAuth();initImageViewer();
     document.querySelectorAll("#mainNav button[data-view]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
-    document.addEventListener("click",function(ev){var sh=document.getElementById("moreNavSheet");
-      if(sh&&sh.classList.contains("show")&&!sh.contains(ev.target))closeMoreNav();});
     var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
     dz.addEventListener("click",function(){fi.click();});
     fi.addEventListener("change",function(){handleFiles([...fi.files]);fi.value="";});
