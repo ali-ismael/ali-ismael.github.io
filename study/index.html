@@ -693,7 +693,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
     <label>مادة المحادثة</label><select id="chatSubject" onchange="setChatSubject(this.value)"></select>
     <p class="muted small" id="chatHint">اسأل عن أي جزء مش فاهمه، وهيتشرح لك تاني ببساطة.</p>
     <div class="chatBox" id="chatBox"></div>
-    <div class="chatChips">
+    <div class="chatChips" id="chatChips" style="display:none">
       <button class="btn" type="button" onclick="sendChatPreset('source')">📷 وريني المصدر</button>
       <button class="btn" type="button" onclick="sendChatPreset('reexplain')">دي مش فاهمها، عيد شرحها تاني</button>
       <button class="btn" type="button" onclick="sendChatPreset('example')">اديني مثال</button>
@@ -2419,6 +2419,7 @@ async function storeSourceFiles(files,subjectKey){
   try{pruned=await pruneSources(subjectKey);}catch(e){}
   if(tooBig)toast(t("sourceTooBig"));
   else if(pruned)toast(t("sourcePruned"));
+  if(typeof updateChatChips==="function")updateChatChips();
   return ids;
 }
 async function moveSourcesSubject(fromKey,toKey){
@@ -2426,6 +2427,7 @@ async function moveSourcesSubject(fromKey,toKey){
   var list=await listSources(fromKey);
   for(var i=0;i<list.length;i++){list[i].subjectKey=toKey;
     try{await idbSources("readwrite",function(store){return idbReq(store.put(list[i]));});}catch(e){}}
+  if(typeof updateChatChips==="function")updateChatChips();
 }
 async function deleteSourcesWhere(pred){
   if(!sourceUserId())return;
@@ -2434,6 +2436,7 @@ async function deleteSourcesWhere(pred){
     try{await idbSources("readwrite",function(store){return idbReq(store.delete(list[i].id));});}catch(e){}
     delete sourceViewCache[list[i].id];
   }
+  if(typeof updateChatChips==="function")updateChatChips();
 }
 function blobToDataUrl(blob){return new Promise(function(resolve,reject){
   var r=new FileReader();r.onload=function(){resolve(r.result);};r.onerror=reject;r.readAsDataURL(blob);});}
@@ -3753,6 +3756,35 @@ function studentFirstName(){
   if(isEn())return NAME_EN[raw]||raw||"champ";
   return firstNameOf(raw)||"يا بطل";
 }
+/* Suggestion chips only make sense once this subject actually has
+   explanation/questions/source material to refer back to. */
+var chatChipsCheckSeq=0;
+function chatHasMaterialSync(subj){
+  if(!subj||!subj.key)return false;
+  if(subj.id&&state.questions.some(function(q){return q.subjectId===subj.id;}))return true;
+  if(draftsChatKey===subj.key&&drafts.length)return true;
+  if(lastExplanation&&lastExplanation.subjectKey===subj.key&&
+    (String(lastExplanation.body||"").trim()||(lastExplanation.visuals||[]).length))return true;
+  if(subj.id&&(state.notes||[]).some(function(n){
+    return n.subjectId===subj.id&&(String(n.body||"").trim()||(n.visuals||[]).length);
+  }))return true;
+  if(aiContextChatKey===subj.key&&String(lastAiContext||"").trim())return true;
+  return false;
+}
+function updateChatChips(subj){
+  var chips=document.getElementById("chatChips");if(!chips)return;
+  subj=subj||currentChatSubject();
+  var seq=++chatChipsCheckSeq;
+  if(chatHasMaterialSync(subj)){chips.style.display="";return;}
+  /* Hide while checking stored sources so empty chats never flash chips. */
+  chips.style.display="none";
+  listSources(subj.key).then(function(sources){
+    if(seq!==chatChipsCheckSeq||currentChatSubject().key!==subj.key)return;
+    chips.style.display=(sources&&sources.length)?"":"none";
+  }).catch(function(){
+    if(seq===chatChipsCheckSeq)chips.style.display="none";
+  });
+}
 function renderChat(){
   var box=document.getElementById("chatBox");if(!box)return;
   var subj=currentChatSubject();
@@ -3776,6 +3808,7 @@ function renderChat(){
     t("chatGreetNew",{name:studentFirstName()}))+"</div>";
   hydrateSourceViews(box);
   box.scrollTop=box.scrollHeight;
+  updateChatChips(subj);
 }
 var chatBusy=false,lastChatText="",lastChatKey="";
 function sendChatPreset(key){
@@ -3923,6 +3956,7 @@ function renderNotes(){
     sourceButtonHtml(n.sourceRefs&&n.sourceRefs[0],n.subjectId)+'</details>'+
     '<button class="btn danger" onclick="deleteNote(\''+esc(n.id)+'\')">'+esc(t("deleteWord"))+'</button></div>';
   }).join(""):'<p class="muted">'+esc(t("noNotes"))+'</p>';
+  if(typeof updateChatChips==="function")updateChatChips();
 }
 function deleteNote(id){state.notes=state.notes.filter(function(n){return n.id!==id;});save();renderNotes();}
 
@@ -3943,6 +3977,7 @@ function typeBadge(q){return '<span class="badge'+(q&&q.type==="truefalse"?" tf"
 function renderDrafts(){
   document.getElementById("draftCount").textContent=drafts.length;
   var el=document.getElementById("draftsList");
+  if(typeof updateChatChips==="function")updateChatChips();
   if(!drafts.length){el.innerHTML='<div class="empty"><p class="muted">'+esc(t("noDrafts"))+'</p></div>';return;}
   el.innerHTML=drafts.map(function(d,i){
     var tf=d.type==="truefalse";
