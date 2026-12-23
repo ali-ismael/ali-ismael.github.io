@@ -335,7 +335,7 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
     <div class="card"><h3>🔁 رصد التكرار</h3><p class="muted">تجميع الأسئلة المتشابهة عبر الرفعات المختلفة وحساب عدد مرات تكرارها لتذاكر الأهم أولًا.</p></div>
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
-    <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — جاهز — ارفع واشتغل على طول، من غير أي مفتاح.</p></div>
+    <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم.</p></div>
     <div class="card"><h3>🔒 بياناتك لوحدك</h3><p class="muted">موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.</p></div>
   </div>
   <h2 data-i18n="packages">الباقات</h2>
@@ -402,14 +402,16 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
   <div class="card" id="aiCard" style="display:none"><h3>🤖 عايز البرنامج يعمل إيه بالملفات دي؟</h3>
     <p class="muted" id="aiFilesInfo"></p>
     <label>لو عايز شرح جزء معيّن، اكتبه هنا (اختياري)</label>
-    <input id="aiTopic" placeholder="مثال: اشرح قانون نيوتن الثاني / صفحة المعادلات">
+    <div class="row" style="align-items:stretch">
+      <input id="aiTopic" placeholder="مثال: اشرحلي الجدول اللي موجود عندك" style="flex:1;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();runAiMode('explain');}">
+      <button class="btn primary" type="button" id="aiTopicSend" onclick="runAiMode('explain')" style="min-width:110px">📖 إرسال / اشرح</button>
+    </div>
     <div class="aiChoice">
       <button class="btn" data-ai-btn data-ai-mode="explain" aria-pressed="false" onclick="runAiMode('explain')">📖 اشرح لي جزء معيّن<small>شرح بسيط بالعربي مع أمثلة من الصور/الملف</small></button>
       <button class="btn" data-ai-btn data-ai-mode="generate" aria-pressed="false" onclick="runAiMode('generate')">❓ طلّع أسئلة على طول<small>اختيارات وصح وغلط من الشرح، بالإجابة وسببها</small></button>
       <button class="btn" data-ai-btn data-ai-mode="solve" aria-pressed="false" onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
-      <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان — بدون مفتاح</small></button>
+      <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان</small></button>
     </div>
-    <p class="small muted">✅ جاهز — ارفع واشتغل على طول، من غير مفتاح.</p>
     <div class="aiStatus muted" id="aiStatus"></div><div class="row" style="margin-top:6px"><button class="btn danger" type="button" id="aiCancelBtn" style="display:none" onclick="cancelAi()">إلغاء</button><button class="btn primary" type="button" id="aiRetryBtn" style="display:none" onclick="retryAi()">جرّب تاني</button></div>
     <div id="aiResult"></div>
   </div>
@@ -435,7 +437,7 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
 
   <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
     <label>حفظ في مادة</label><select id="draftSubject" onchange="setChatSubject(this.value)"></select>
-    <div class="row"><input id="draftNewSubject" placeholder="أو اكتب اسم مادة جديدة… مثال: اقتصاد كلي" style="margin:0" oninput="typedNewSubjectChanged(this)">
+    <div class="row"><input id="draftNewSubject" placeholder="أو اكتب اسم مادة جديدة… مثال: اقتصاد كلي" style="margin:0" oninput="typedNewSubjectChanged(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();createDraftSubject();}">
     <button class="btn" onclick="createDraftSubject()">+ إنشاء المادة واختيارها</button></div>
     <div id="draftsList"><p class="muted">لا أسئلة مستخرجة بعد. ارفع ملفًا أو أضف سؤالًا يدويًا بالأسفل.</p></div>
     <button class="btn primary" onclick="saveDrafts()">💾 حفظ كل الأسئلة المراجَعة في البنك</button>
@@ -1305,7 +1307,7 @@ sourceCandidate:"مصدر {n}",sourceTooBig:"في ملف كبير أوي، هن�
 sourcePruned:"مساحة المصادر اتملت، فشيلنا أقدم ملفات المصدر عشان نفضي مكان للجديد.",
 generalChat:"محادثة عامة",generalChatOption:"محادثة عامة (من غير مادة)",chatTitle:"💬 اتكلم واسأل",chatTitleSubject:"💬 اتكلم واسأل — {subject}",
 chatHintSubject:"أهلًا يا {name}، دي محادثة مادة «{subject}» لوحدها، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة، أو «وريني المصدر» عشان تتأكد.",
-chatHintGeneral:"أهلًا يا {name}، دي محادثة عامة من غير مادة، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة.",
+chatHintGeneral:"أهلًا يا {name}، دي محادثة عامة من غير مادة، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة.",chatHintNew:"أهلًا يا {name}، دي محادثة المادة الجديدة دي لوحدها. اسأل عن أي جزء مش فاهمه، ولما تحفظ المادة هتتحفظ المحادثة معاها.",chatGreetNew:"أهلًا يا {name} 👋 اسألني عن أي جزء مش فاهمه في الملفات دي.",openChat:"💬 الشات",
 chatGreetSubject:"أهلًا يا {name} 👋 دي محادثة مادة «{subject}» لوحدها، ولسه ما اتكلمناش فيها. اسألني عن أي جزء مش فاهمه.",
 chatGreetGeneral:"أهلًا يا {name} 👋 دي محادثة عامة، ولسه ما اتكلمناش فيها. اسألني عن أي جزء مش فاهمه.",
 typing:"يتم الرد…",chatError:"معلش يا {name}، ما قدرتش أرد دلوقتي. دوس «جرّب تاني» تحت.",tryAgain:"جرّب تاني",cancel:"إلغاء",
@@ -1335,7 +1337,7 @@ generatedN:"اتولّد {n} سؤالًا",solvedN:"اتحلّ {n} سؤالًا"
 reviewBelow:"✅ خلص — راجع الأسئلة تحت واحفظها",cancelledMsg:"اتلغى. تقدر تبدأ تاني في أي وقت.",
 busyMsg:"معلش، ما قدرناش نكمل دلوقتي. دوس «جرّب تاني» وهيشتغل.",noValidQuestions:"ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.",
 keyNotWorking:"المفتاح مش شغال — راجعه والصقه تاني في إعدادات لوحة التحكم.",pasteKeyFirst:"الصق المفتاح أولًا",keySaved:"حُفظ مفتاحك على جهازك ✅",keyCleared:"اتمسح المفتاح",
-keyOwnStatus:"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.",keyReadyStatus:"✅ جاهز — ارفع واشتغل على طول، من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)",
+keyOwnStatus:"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.",keyReadyStatus:"",
 noExplanationToSave:"لا شرح لحفظه",explanationSaved:"اتحفظ الشرح في ملاحظات المادة ✅",showExplanation:"عرض الشرح",
 noNotes:"لا ملاحظات شرح بعد — ارفع صور شرح واختر «اشرح لي جزء معيّن».",
 noDrafts:"لا أسئلة بعد — ارفع صور شرح أو ملف أسئلة من فوق، واختار عايز البرنامج يعمل إيه.",
@@ -1375,7 +1377,7 @@ sourceCandidate:"Source {n}",sourceTooBig:"One file is very large; we will work 
 sourcePruned:"Source storage was full, so the oldest source files were removed to make room for the new ones.",
 generalChat:"General chat",generalChatOption:"General chat (no subject)",chatTitle:"💬 Chat and ask",chatTitleSubject:"💬 Chat and ask — {subject}",
 chatHintSubject:"Hi {name}, this chat belongs to “{subject}” only. Ask about anything you do not understand, say “I do not understand question 2”, or “show me the source” to verify.",
-chatHintGeneral:"Hi {name}, this is a general chat with no subject. Ask about anything you do not understand, or say “I do not understand question 2”.",
+chatHintGeneral:"Hi {name}, this is a general chat with no subject. Ask about anything you do not understand, or say “I do not understand question 2”.",chatHintNew:"Hi {name}, this chat belongs to this new subject only. Ask about anything you do not understand; when you save the subject, the chat is saved with it.",chatGreetNew:"Hi {name} 👋 Ask me about anything in these files you do not understand.",openChat:"💬 Chat",
 chatGreetSubject:"Hi {name} 👋 This chat belongs to “{subject}” only, and we have not talked here yet. Ask me about anything you do not understand.",
 chatGreetGeneral:"Hi {name} 👋 This is a general chat, and we have not talked here yet. Ask me about anything you do not understand.",
 typing:"Replying…",chatError:"Sorry {name}, I could not reply right now. Tap “Try again” below.",tryAgain:"Try again",cancel:"Cancel",
@@ -1405,7 +1407,7 @@ generatedN:"Generated {n} questions",solvedN:"Solved {n} questions",importantOfT
 reviewBelow:"✅ Done — review the questions below and save them",cancelledMsg:"Cancelled. You can start again anytime.",
 busyMsg:"Sorry, we could not finish right now. Tap “Try again” and it should work.",noValidQuestions:"No valid questions came out — try a clearer image or another file.",
 keyNotWorking:"The key is not working — check it and paste it again in the Dashboard settings.",pasteKeyFirst:"Paste the key first",keySaved:"Your key was saved on this device ✅",keyCleared:"Key cleared",
-keyOwnStatus:"✅ Working with your own key saved on this device.",keyReadyStatus:"✅ Ready — upload and start right away, no key needed. (Optional: add your own key for your own quota.)",
+keyOwnStatus:"✅ Working with your own key saved on this device.",keyReadyStatus:"",
 noExplanationToSave:"No explanation to save",explanationSaved:"Explanation saved to subject notes ✅",showExplanation:"Show explanation",
 noNotes:"No saved explanations yet — upload explanation images and choose “Explain a part for me”.",
 noDrafts:"No questions yet — upload explanation images or a question file above, and choose what the app should do.",
@@ -1572,7 +1574,7 @@ var STATIC_EN={
 "📊 تقرير أخطاء":"📊 Mistakes report",
 "كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.":"Every wrong question with the correct answer and why, with printing and download.",
 "📖 شرح وحل وأسئلة":"📖 Explain, solve and generate questions",
-"ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — جاهز — ارفع واشتغل على طول، من غير أي مفتاح.":"Upload explanation images or a questions PDF: explain a part, generate questions, or solve questions and pick the important ones — ready to use, no key needed.",
+"ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم.":"Upload explanation images or a questions PDF: explain a part, generate questions, or solve questions and pick the important ones.",
 "🔒 بياناتك لوحدك":"🔒 Your data stays yours",
 "موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.":"Your subjects, questions and results are saved in your browser under your account, with JSON export and import.",
 "الباقات":"Packages","⚙️ الإعدادات":"⚙️ Settings","المجانية":"Free","شغالة دلوقتي ✅":"Active now ✅",
@@ -1597,7 +1599,7 @@ var STATIC_EN={
 "✅ حلّ الأسئلة وطلّع المهم":"✅ Solve the questions and pick the important ones","يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐":"Solves unsolved questions and marks the most important ⭐",
 "🔍 استخراج عادي بدون ذكاء اصطناعي":"🔍 Plain extraction without AI","OCR وقراءة PDF كما كان — بدون مفتاح":"OCR and PDF reading as before — no key",
 "✅ جاهز — ارفع واشتغل على طول، من غير مفتاح.":"✅ Ready — upload and start right away, no key needed.",
-"إلغاء":"Cancel","جرّب تاني":"Try again","💬 اتكلم واسأل":"💬 Chat and ask","مادة المحادثة":"Chat subject",
+"إلغاء":"Cancel","جرّب تاني":"Try again","📖 إرسال / اشرح":"📖 Send / Explain","مثال: اشرحلي الجدول اللي موجود عندك":"Example: explain the table you have","💬 اتكلم واسأل":"💬 Chat and ask","مادة المحادثة":"Chat subject",
 "اسأل عن أي جزء مش فاهمه، وهيتشرح لك تاني ببساطة.":"Ask about anything you do not understand and it will be explained again simply.",
 "دي مش فاهمها، عيد شرحها تاني":"I do not understand this, explain it again","اديني مثال":"Give me an example",
 "لخصها في سطرين":"Summarize in two lines","اسألني فيها":"Quiz me on it","📷 وريني المصدر":"📷 Show me the source",
@@ -1709,6 +1711,7 @@ var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"a
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
+var uploadChatKey=null,chatHiddenForUpload=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
@@ -1982,9 +1985,11 @@ function currentChatSubject(){
     return{key:chatKeyForSubject("",typed),id:"",name:typed,pending:true};
   }
   if(selected)return{key:selected.id,id:selected.id,name:selected.name};
+  if(uploadChatKey)return{key:uploadChatKey,id:"",name:"",upload:true};
   var last=state.subjects.find(function(x){return x.id===state.chatSubjectId;});
   if(last)return{key:last.id,id:last.id,name:last.name};
-  return{key:GENERAL_CHAT_KEY,id:"",name:""};
+  if(state.subjects.length)return{key:state.subjects[0].id,id:state.subjects[0].id,name:state.subjects[0].name};
+  return{key:"__new__",id:"",name:"",upload:true};
 }
 function chatBucket(key){
   if(!state.chat||typeof state.chat!=="object"||Array.isArray(state.chat))state.chat={};
@@ -2018,7 +2023,7 @@ function typedNewSubjectChanged(el){
     var other=document.getElementById(id);
     if(other&&other!==el)other.value=el.value;
   });
-  renderChat();
+  if(el.value.trim()){uploadChatKey=null;showChatCard();}else renderChat();
 }
 function clearTypedNewSubject(){
   ["draftNewSubject","newSubject"].forEach(function(id){
@@ -2040,13 +2045,31 @@ function syncPendingSubjectOption(subj){
     }
   });
 }
+function hideChatForUpload(){
+  uploadChatKey="__upload__:"+Date.now()+":"+Math.random().toString(36).slice(2,8);
+  chatHiddenForUpload=true;
+  var card=document.getElementById("chatCard");
+  if(card)card.style.display="none";
+}
+function showChatCard(){
+  chatHiddenForUpload=false;
+  var card=document.getElementById("chatCard");
+  if(card)card.style.display="";
+  renderChat();
+}
+function openSubjectChat(id){
+  setChatSubject(id);go("upload");
+  var card=document.getElementById("chatCard");
+  if(card)setTimeout(function(){card.scrollIntoView({behavior:"smooth",block:"start"});},80);
+}
 function setChatSubject(subjectId){
+  uploadChatKey=null;
   clearTypedNewSubject();
   subjectId=state.subjects.some(function(x){return x.id===subjectId;})?subjectId:"";
   if(subjectId)attachGeneralChatTo(subjectId);
   state.chatSubjectId=subjectId;
   syncChatSubjectSelects(subjectId);
-  save();renderChat();
+  save();showChatCard();
 }
 /* Newly created/chosen subject becomes the chat's subject, with its own
    (usually empty) conversation — the previous subject's chat stays put. */
@@ -2054,10 +2077,11 @@ function activateChatSubject(subject){
   if(!subject)return;
   moveChatBucket(state.chat,chatKeyForSubject("",subject.name),subject.id);
   retagChatMaterial(chatKeyForSubject("",subject.name),subject.id);
+  if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,subject.id);retagChatMaterial(uploadChatKey,subject.id);uploadChatKey=null;}
   attachGeneralChatTo(subject.id);
   state.chatSubjectId=subject.id;
   syncChatSubjectSelects(subject.id);
-  save();renderChat();
+  save();showChatCard();
 }
 function diffLabel(d){return t(d==="easy"?"easy":d==="hard"?"hard":"medium");}
 function go(view){
@@ -2080,7 +2104,7 @@ function fillSubjectSelects(){
   }
   var chatSel=document.getElementById("chatSubject");
   if(chatSel){
-    chatSel.innerHTML='<option value="">'+esc(t("generalChatOption"))+'</option>'+opts;
+    chatSel.innerHTML='<option value="">'+esc(t("chooseSubject"))+'</option>'+opts;
     chatSel.value=(draftSel&&valid(draftSel.value))?draftSel.value:"";
   }
   var e=document.getElementById("eSubject");
@@ -2153,7 +2177,7 @@ function renderDashboard(){
     var prog=sr.length?Math.round(sr.reduce(function(a,x){return a+x.score;},0)/sr.length):0;
     return'<div class="qitem"><div class="row"><strong>'+esc(s.name)+"</strong>"+
       '<span class="badge">'+esc(t("questionsBadge",{n:arNum(qs.length)}))+'</span><span class="badge">'+esc(t("examsBadge",{n:arNum(sr.length)}))+'</span>'+
-      '<button class="btn danger" onclick="deleteSubject(\''+esc(s.id)+'\')">'+esc(t("deleteSubject"))+'</button></div>'+
+      '<button class="btn" onclick="openSubjectChat(\''+esc(s.id)+'\')">'+esc(t("openChat"))+'</button>'+'<button class="btn danger" onclick="deleteSubject(\''+esc(s.id)+'\')">'+esc(t("deleteSubject"))+'</button></div>'+
       '<div class="small muted">'+esc(t("subjectProgress",{n:prog}))+'</div><div class="progress"><i style="width:'+prog+'%"></i></div></div>';
   }).join(""):'<div class="empty"><p class="muted">'+esc(t("noSubjects"))+'</p><button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFirst"))+'</button></div>';
   document.getElementById("recentResults").innerHTML=r.length?"<table><tr><th>"+esc(t("colSubject"))+"</th><th>"+esc(t("colResult"))+"</th><th>"+esc(t("colDate"))+"</th></tr>"+
@@ -2220,6 +2244,7 @@ var pendingSourcePromise=null;
 function handleFiles(files){
   pendingFiles=[...files];
   if(!pendingFiles.length)return;
+  hideChatForUpload();
   pendingSourceIds=pendingFiles.map(function(){return null;});
   pendingSourcePromise=storeSourceFiles(pendingFiles,currentChatSubject().key)
     .then(function(ids){pendingSourceIds=ids;return ids;})
@@ -2257,6 +2282,7 @@ async function runClassic(){
     aiBusy=false;
     document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
     document.getElementById("aiCard").style.display="none";
+    showChatCard();
   }
 }
 function geminiKey(){return (localStorage.getItem(userKey(LS.geminiKey))||"").trim();}
@@ -2567,6 +2593,7 @@ async function runAiMode(mode){
     document.getElementById("aiCancelBtn").style.display="none";
     aiBusy=false;
     document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=false;});
+    showChatCard();
   }
 }
 
@@ -2586,11 +2613,11 @@ function renderChat(){
   var subj=currentChatSubject();
   syncPendingSubjectOption(subj);
   var title=document.getElementById("chatTitle");
-  if(title)title.textContent=subj.name?t("chatTitleSubject",{subject:subj.name}):t("chatTitle")+" — "+t("generalChat");
+  if(title)title.textContent=subj.name?t("chatTitleSubject",{subject:subj.name}):t("chatTitle");
   var hint=document.getElementById("chatHint");
   if(hint)hint.textContent=subj.name?
     t("chatHintSubject",{name:studentFirstName(),subject:subj.name}):
-    t("chatHintGeneral",{name:studentFirstName()});
+    t("chatHintNew",{name:studentFirstName()});
   var msgs=chatBucket(subj.key);
   box.innerHTML=msgs.length?msgs.map(function(m){
     var srcHtml=(m.sources&&m.sources.length)?
@@ -2601,7 +2628,7 @@ function renderChat(){
       (m.role==="me"?esc(m.text):renderAiText(m.text))+srcHtml+"</div>";
   }).join(""):'<div class="chatMsg ai">'+esc(subj.name?
     t("chatGreetSubject",{name:studentFirstName(),subject:subj.name}):
-    t("chatGreetGeneral",{name:studentFirstName()}))+"</div>";
+    t("chatGreetNew",{name:studentFirstName()}))+"</div>";
   hydrateSourceViews(box);
   box.scrollTop=box.scrollHeight;
 }
@@ -2732,8 +2759,9 @@ function saveExplanationNote(){
   if(!lastExplanation)return toast(t("noExplanationToSave"));
   var sid=ensureDraftSubject();
   if(!sid)return;
+  if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
   state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,visuals:normalizeVisuals(lastExplanation.visuals),sourceRefs:lastExplanation.sourceRefs||[],date:Date.now()});
-  save();renderNotes();toast(t("explanationSaved"));
+  save();renderNotes();setChatSubject(sid);toast(t("explanationSaved"));
 }
 function renderNotes(){
   var el=document.getElementById("notesList");if(!el)return;
@@ -2788,6 +2816,7 @@ function saveDrafts(){
   var bad=drafts.filter(function(d){return !String(d.text||"").trim()||(d.type!=="truefalse"&&d.options.filter(function(o){return String(o||"").trim();}).length<2);});
   if(bad.length)return toast(t("incompleteDrafts",{n:arNum(bad.length)}));
   drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(cleanQuestionText(d.text)),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:d.correct,topic:stripDemoWord(cleanMathText(d.topic||"عام"))||"عام",difficulty:d.difficulty,explanation:cleanMathText(cleanSourceText(d.explanation||"")),important:!!d.important,importantReason:cleanMathText(cleanSourceText(d.importantReason||"")),visual:normalizeVisual(d.visual),sourceRef:normalizeSourceRef(d.sourceRef),created:Date.now()});});
+  if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
   toast(t("draftsSaved",{n:arNum(drafts.length)}));drafts=[];draftsChatKey=null;save();renderAll();setChatSubject(sid);
 }
 function toggleManualType(){
@@ -2980,7 +3009,7 @@ function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:s
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
-  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;chatGeneralSession=false;chatSubjectApplied=false;
+  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
@@ -3030,7 +3059,7 @@ function enterApp(user){
 function leaveApp(){
   authUser=null;
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
-  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;
+  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   if(timerInt)clearInterval(timerInt);
   document.body.classList.remove("focus");
   renderAuthUser();showAuthGate(false);setAuthBusy(false);
