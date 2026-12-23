@@ -1,9 +1,9 @@
-/* مساعد المذاكرة الذكي — service worker
+/* ذاكرها — service worker
    Shell: network-first for the page (always fresh when online),
    cache fallback offline. Static assets: stale-while-revalidate.
    Never caches API/auth traffic (non-GET or cross-origin data calls). */
-var VERSION = "study-v1";
-var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+var VERSION = "zakerha-v2";
+var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon.ico", "./favicon-32.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(

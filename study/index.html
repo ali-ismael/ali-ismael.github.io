@@ -5,18 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
 <meta http-equiv="Cache-Control" content="no-cache">
-<title>مساعد المذاكرة الذكي</title>
+<title>ذاكرها</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="مساعد المذاكرة">
+<meta name="apple-mobile-web-app-title" content="ذاكرها">
 <style>
 :root{--bg:#f4f6fb;--surface:#fff;--surface2:#eef2ff;--text:#172033;--muted:#64748b;--border:#dbe2ef;--accent:#4f46e5;--accent2:#06b6d4;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--shadow:0 10px 30px rgba(15,23,42,.08);--radius:16px}
 html[data-theme="dark"]{--bg:#0b1220;--surface:#131c2e;--surface2:#1b2740;--text:#e8eef9;--muted:#9fb0c7;--border:#263650;--accent:#818cf8;--accent2:#22d3ee;--shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -485,7 +488,7 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
 <body class="auth-locked">
 <section id="authGate" aria-label="تسجيل الدخول">
   <div class="authCard">
-    <div class="authLogo">🎓 <span>مساعد المذاكرة الذكي</span></div>
+    <div class="authLogo">🎓 <span>ذاكرها</span></div>
     <p class="muted" style="text-align:center;margin:0">سجّل دخولك عشان تكمل مذاكرتك، وبيانات كل حساب محفوظة لوحدها على هذا الجهاز.</p>
     <div class="authTabs" role="tablist">
       <button type="button" id="authTabLogin" class="active" onclick="setAuthTab('login')">تسجيل دخول</button>
@@ -522,9 +525,9 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
   </div>
 </section>
 <header><div class="bar">
-  <button type="button" class="logo" onclick="go('landing')" aria-label="مساعد المذاكرة الذكي">
+  <button type="button" class="logo" onclick="go('landing')" aria-label="ذاكرها">
     <span class="logoMark" aria-hidden="true">🎓</span>
-    <span class="logoText" data-i18n="app">مساعد المذاكرة الذكي</span>
+    <span class="logoText" data-i18n="app">ذاكرها</span>
   </button>
   <nav id="mainNav" aria-label="التنقل الرئيسي">
     <button type="button" data-view="landing" data-mobile="main" class="active"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span data-i18n="home">الرئيسية</span></button>
@@ -552,7 +555,7 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
 <!-- 1 LANDING -->
 <section class="view active" id="view-landing">
   <div class="hero">
-    <div class="badge">حسابك وبياناتك محفوظة على جهازك</div>
+    <div class="badge">ذاكرها — حسابك وبياناتك محفوظة على جهازك</div>
     <h1 data-i18n="heroTitle">حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة</h1>
     <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
     <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
@@ -1661,7 +1664,7 @@ function assignVisualsToSections(sections,visuals){
 function uiLang(){try{return (typeof state!=="undefined"&&state&&state.lang)==="en"?"en":"ar";}catch(e){return "ar";}}
 function isEn(){return uiLang()==="en";}
 var STR={
-ar:{dashboard:"لوحة التحكم",report:"التقرير",appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
+ar:{dashboard:"لوحة التحكم",report:"التقرير",appTitle:"ذاكرها",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
 sourceImage:"الصورة المصدر",sourcePdfPage:"صفحة {page} من الملف المصدر",sourcePdf:"الملف المصدر",sourceFile:"الملف المصدر",sourceLoading:"يتم تجهيز المصدر…",
 sourceMissing:"المصدر ده مش محفوظ على الجهاز — غالبًا اترفع قبل ما نضيف حفظ المصادر. ارفعه تاني وهيتحفظ وتقدر ترجع له في أي وقت.",
 sourceNone:"معلش يا {name}، الملفات اللي اترفعت قبل ما نضيف حفظ المصادر ما اتحفظتش، فمش هقدر أوريك الصورة أو الـPDF بتاع الشرح ده. ارفع الصورة أو الـPDF مرة واحدة تاني، وبعدها اسألني «وريني المصدر» وهبعتها لك على طول.",
@@ -1731,7 +1734,7 @@ authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب راب�
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
 chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات"},
-en:{dashboard:"Dashboard",report:"Report",appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
+en:{dashboard:"Dashboard",report:"Report",appTitle:"Zakerha",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
 sourceNone:"Sorry {name}, files uploaded before source saving was added were not kept, so I cannot show you the image or PDF behind this. Upload the image or PDF once more, then ask me to show the source and I will send it right away.",
@@ -1962,7 +1965,7 @@ function overallReadiness(results,practice,now){
 }
 
 var STATIC_EN={
-"مساعد المذاكرة الذكي":"Smart Study Assistant",
+"ذاكرها":"Zakerha",
 "سجّل دخولك عشان تكمل مذاكرتك، وبيانات كل حساب محفوظة لوحدها على هذا الجهاز.":"Sign in to continue studying. Each account's data is kept separately on this device.",
 "تسجيل دخول":"Sign in","إنشاء حساب":"Create account","اسمك":"Your name","الإيميل":"Email",
 "إنشاء حساب وإرسال رابط التأكيد":"Create account and send confirmation link",
@@ -1981,7 +1984,7 @@ var STATIC_EN={
 "في أول السكربت داخل ملف الموقع، وبعدين انشر التحديث على نفس الرابط.":"at the top of the script in the site file, then publish the update on the same link.",
 "الرئيسية":"Home","لوحة التحكم":"Dashboard","الرفع والتحليل":"Upload & Analysis","المكتبة والخطة":"Library & Plan",
 "الامتحان":"Exam","التقرير":"Report","الحساب والباقات":"Account & Plans","تسجيل خروج":"Sign out","الباقات":"Packages","الرفع":"Upload","المكتبة":"Library",
-"حسابك وبياناتك محفوظة على جهازك":"Your account and data are saved on your device",
+"ذاكرها — حسابك وبياناتك محفوظة على جهازك":"Zakerha — Your account and data are saved on your device",
 "حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة":"Turn your files and past exams into a question bank and study plan",
 "ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.":"Upload large PDFs or exam images and the app extracts questions and options, spots repeated questions, builds a priority review plan, then tests you with a timed interactive exam and a detailed mistakes report.",
 "ابدأ بسرعة: ارفع ملفًا الآن ←":"Quick start: upload a file now →",
