@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#4f46e5">
 <meta http-equiv="Cache-Control" content="no-cache">
 <title>ذاكرها</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("studyapp_theme")||"light";if(localStorage.getItem("studyapp_lang")==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr";}}catch(e){}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -188,6 +189,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body.auth-locked header,body.auth-locked main{display:none!important}
 body.auth-locked{padding-bottom:0}
 body.auth-locked #authGate{display:flex}
+#authSplash{display:none;min-height:100dvh;align-items:center;justify-content:center;padding:22px 14px calc(22px + env(safe-area-inset-bottom))}
+body.auth-checking header,body.auth-checking main,body.auth-checking #authGate{display:none!important}
+body.auth-checking{padding-bottom:0}
+body.auth-checking #authSplash{display:flex}
+.authSplashInner{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.authSplashLogo{font-size:2rem;font-weight:900;line-height:1.3}
+.authSplashLogo span:last-child{color:var(--accent)}
+.authSpinner{width:38px;height:38px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--accent);animation:authSpin .8s linear infinite}
+@keyframes authSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.authSpinner{animation-duration:2.4s}}
 .authCard{width:min(460px,100%);background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:28px 24px}
 .authCard .authLogo{font-size:1.45rem;font-weight:900;text-align:center;margin-bottom:4px}
 .authCard .authLogo span{color:var(--accent)}
@@ -208,7 +219,7 @@ body.auth-locked #authGate{display:flex}
 .userChip.show{display:inline-flex}
 .userChip .who{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 @media(max-width:700px){.authCard{padding:24px 18px}.userChip .who{display:none}.userChip{max-width:none}}
-@media print{#authGate{display:none!important}}
+@media print{#authGate,#authSplash{display:none!important}}
 
 /* ===== Header tidy + chat (2026-12-22) ===== */
 .bar{max-width:1320px;padding:8px 14px;gap:8px;flex-wrap:nowrap}
@@ -510,7 +521,13 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
 }
 </style>
 </head>
-<body class="auth-locked">
+<body class="auth-checking">
+<section id="authSplash" role="status" aria-label="ذاكرها">
+  <div class="authSplashInner">
+    <div class="authSplashLogo"><span aria-hidden="true">🎓</span> <span>ذاكرها</span></div>
+    <div class="authSpinner" aria-hidden="true"></div>
+  </div>
+</section>
 <section id="authGate" aria-label="تسجيل الدخول">
   <div class="authCard">
     <div class="authLogo">🎓 <span>ذاكرها</span></div>
@@ -4130,6 +4147,7 @@ function firebaseAuthReady(){
   return typeof firebase!=="undefined"&&firebase.auth&&!isPlaceholderFirebaseConfig(FIREBASE_CONFIG);
 }
 function showAuthGate(setupNeeded){
+  document.body.classList.remove("auth-checking");
   document.body.classList.add("auth-locked");
   var setup=document.getElementById("authSetup");
   if(setup)setup.classList.toggle("show",!!setupNeeded);
@@ -4151,6 +4169,7 @@ function renderAuthUser(){
 }
 function enterApp(user){
   authUser=user;
+  document.body.classList.remove("auth-checking");
   document.body.classList.remove("auth-locked");
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
   var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
@@ -4237,7 +4256,9 @@ function initAuth(){
     authMsg(t("authConfigBad"));
     return;
   }
-  showAuthGate(false);setAuthBusy(true);authMsg(t("authChecking"));
+  document.body.classList.add("auth-checking");
+  document.body.classList.remove("auth-locked");
+  setAuthBusy(true);authMsg("");
   completeEmailLinkSignIn().then(function(){
     firebase.auth().onAuthStateChanged(function(user){
       setAuthBusy(false);
