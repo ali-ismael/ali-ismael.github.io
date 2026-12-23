@@ -3756,34 +3756,20 @@ function studentFirstName(){
   if(isEn())return NAME_EN[raw]||raw||"champ";
   return firstNameOf(raw)||"يا بطل";
 }
-/* Suggestion chips only make sense once this subject actually has
-   explanation/questions/source material to refer back to. */
-var chatChipsCheckSeq=0;
+/* Suggestion chips only when THIS session currently shows material:
+   an explanation on screen, or extracted questions in review.
+   Saved bank questions/notes/sources from before do not count. */
 function chatHasMaterialSync(subj){
   if(!subj||!subj.key)return false;
-  if(subj.id&&state.questions.some(function(q){return q.subjectId===subj.id;}))return true;
   if(draftsChatKey===subj.key&&drafts.length)return true;
-  if(lastExplanation&&lastExplanation.subjectKey===subj.key&&
+  if(lastExplanationRendered&&lastExplanation&&lastExplanation.subjectKey===subj.key&&
     (String(lastExplanation.body||"").trim()||(lastExplanation.visuals||[]).length))return true;
-  if(subj.id&&(state.notes||[]).some(function(n){
-    return n.subjectId===subj.id&&(String(n.body||"").trim()||(n.visuals||[]).length);
-  }))return true;
-  if(aiContextChatKey===subj.key&&String(lastAiContext||"").trim())return true;
   return false;
 }
 function updateChatChips(subj){
   var chips=document.getElementById("chatChips");if(!chips)return;
   subj=subj||currentChatSubject();
-  var seq=++chatChipsCheckSeq;
-  if(chatHasMaterialSync(subj)){chips.style.display="";return;}
-  /* Hide while checking stored sources so empty chats never flash chips. */
-  chips.style.display="none";
-  listSources(subj.key).then(function(sources){
-    if(seq!==chatChipsCheckSeq||currentChatSubject().key!==subj.key)return;
-    chips.style.display=(sources&&sources.length)?"":"none";
-  }).catch(function(){
-    if(seq===chatChipsCheckSeq)chips.style.display="none";
-  });
+  chips.style.display=chatHasMaterialSync(subj)?"":"none";
 }
 function renderChat(){
   var box=document.getElementById("chatBox");if(!box)return;
