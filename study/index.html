@@ -491,15 +491,21 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
 .chatChips{gap:6px}
 .chatChips .btn{flex:0 1 auto;min-height:36px;padding:6px 12px;font-size:.86rem;line-height:1.35}
 .chatRow{flex-wrap:wrap;align-items:center}
-.chatRow input{flex:1 1 220px;min-width:0;min-height:48px}
+.chatRow input,.chatRow textarea{flex:1 1 220px;min-width:0;min-height:48px}
 .chatRow .chatSend,.sectionChat .chatRow .chatSend{flex:0 0 auto;min-height:48px;padding:10px 22px}
 .chatRow .chatClear,.sectionChat .chatRow .chatClear{flex:0 0 100%;align-self:flex-start;width:auto;min-height:36px;
   padding:4px 8px;background:transparent;border:0;box-shadow:none;color:var(--muted);font-size:.86rem;text-align:start}
 .chatRow .chatClear:hover{color:var(--text);box-shadow:none}
+/* ===== Auto-growing chat inputs (2026-12-23) ===== */
+.chatRow{align-items:flex-end}
+textarea.autoGrow{resize:none;overflow-y:hidden;line-height:1.5;max-height:40vh;margin:0}
+.chatRow textarea.autoGrow{flex:1 1 220px;min-width:0;min-height:48px;padding:11px 13px}
+textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
+@media(max-width:700px){.chatRow textarea.autoGrow{flex:1 1 0;font-size:16px}}
 @media(max-width:700px){
   .chatChips .btn{min-height:36px;padding:6px 10px;font-size:.82rem}
   .chatRow{gap:8px}
-  .chatRow input{flex:1 1 0;min-height:48px;font-size:16px}
+  .chatRow input,.chatRow textarea{flex:1 1 0;min-height:48px;font-size:16px}
   .chatRow .chatSend,.sectionChat .chatRow .chatSend{padding:10px 18px}
 }
 </style>
@@ -651,8 +657,8 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
   <div class="card" id="aiCard" style="display:none"><h3>🤖 عايز البرنامج يعمل إيه بالملفات دي؟</h3>
     <p class="muted" id="aiFilesInfo"></p>
     <label>لو عايز شرح جزء معيّن، اكتبه هنا (اختياري)</label>
-    <div class="row" style="align-items:stretch">
-      <input id="aiTopic" placeholder="مثال: اشرحلي الجدول اللي موجود عندك" style="flex:1;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();runAiMode('explain');}">
+    <div class="row" style="align-items:flex-end">
+      <textarea id="aiTopic" class="autoGrow explainTopic" rows="1" placeholder="مثال: اشرحلي الجدول اللي موجود عندك" oninput="autoGrowTextarea(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();runAiMode('explain');}"></textarea>
       <button class="btn primary" type="button" id="aiTopicSend" onclick="runAiMode('explain')" style="min-width:110px">📖 إرسال / اشرح</button>
     </div>
     <div class="aiChoice">
@@ -678,7 +684,7 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
       <button class="btn" type="button" onclick="sendChatPreset('quizme')">اسألني فيها</button>
     </div>
     <div class="chatRow">
-      <input id="chatInput" placeholder="اكتب سؤالك هنا…" onkeydown="if(event.key==='Enter')sendChat()">
+      <textarea id="chatInput" class="autoGrow" rows="1" placeholder="اكتب سؤالك هنا…" oninput="autoGrowTextarea(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
       <button class="btn primary chatSend" type="button" id="chatSendBtn" onclick="sendChat()">ابعت</button>
       <button class="btn chatClear" type="button" onclick="clearChat()">مسح المحادثة</button>
     </div>
@@ -3405,8 +3411,8 @@ function explanationHtml(expl,subjectKey,subjectNameValue,originKey){
       '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'quizme\')">'+esc(t("quizMeShort"))+"</button>"+
       "</div>"+
       '<div class="chatRow">'+
-      '<input id="'+instanceId+'-input" placeholder="'+esc(t("chatPlaceholder"))+
-        '" onkeydown="if(event.key===\'Enter\')sendSectionChat(\''+instanceId+'\')">'+
+      '<textarea id="'+instanceId+'-input" class="autoGrow" rows="1" placeholder="'+esc(t("chatPlaceholder"))+
+        '" oninput="autoGrowTextarea(this)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendSectionChat(\''+instanceId+'\');}"></textarea>'+
       '<button class="btn primary chatSend" type="button" id="'+instanceId+'-send" onclick="sendSectionChat(\''+instanceId+'\')">'+esc(t("sendWord"))+"</button>"+
       '<button class="btn chatClear" type="button" onclick="clearSectionChat(\''+instanceId+'\')">'+esc(t("clearSectionChat"))+"</button>"+
       "</div></div></div></section>";
@@ -3426,6 +3432,20 @@ function renderLastExplanation(){
     '<button class="btn primary" onclick="saveExplanationNote()">'+esc(t("saveExplanation"))+"</button></div>";
   hydrateSourceViews(resultEl);
 }
+function autoGrowTextarea(el){
+  if(!el)return;
+  var maxH=Math.max(96,Math.floor((window.innerHeight||800)*0.4));
+  el.style.height="auto";
+  var needed=el.scrollHeight||48;
+  el.style.height=Math.min(needed,maxH)+"px";
+  el.style.overflowY=needed>maxH?"auto":"hidden";
+}
+document.addEventListener("input",function(e){
+  if(e.target&&e.target.classList&&e.target.classList.contains("autoGrow"))autoGrowTextarea(e.target);
+});
+window.addEventListener("resize",function(){
+  document.querySelectorAll("textarea.autoGrow").forEach(autoGrowTextarea);
+});
 function sendSectionChatPreset(instanceId,key){
   var map={source:"presetSource",reexplain:"sectionPresetReexplain",
     example:"sectionPresetExample",summary:"sectionPresetSummary",quizme:"presetQuiz"};
@@ -3467,7 +3487,7 @@ async function sendSectionChat(instanceId,preset){
   var inp=document.getElementById(instanceId+"-input");
   var text=String(preset||(inp&&inp.value)||"").trim();
   if(!text)return;
-  if(inp)inp.value="";
+  if(inp){inp.value="";autoGrowTextarea(inp);}
   entry.lastText=text;
   var bucket=chatBucket(entry.bucketKey);
   var lastAi=null;
@@ -3762,7 +3782,7 @@ async function sendChat(preset,forceKey){
     subj={key:forceKey,id:forcedId,name:forcedId?subjectName(forcedId):(forceKey.indexOf("__name__:")===0?forceKey.slice(9):"")};
   }
   var bucket=chatBucket(subj.key);
-  inp.value="";lastChatText=text;lastChatKey=subj.key;
+  inp.value="";autoGrowTextarea(inp);lastChatText=text;lastChatKey=subj.key;
   if(subj.key===GENERAL_CHAT_KEY)chatGeneralSession=true;
   /* picking a numbered source candidate from the previous reply */
   var lastAi=null;
