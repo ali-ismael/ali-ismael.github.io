@@ -229,6 +229,17 @@ nav#mainNav button{flex:0 0 auto;white-space:nowrap;padding:6px 11px;min-height:
 .chatChips .btn{padding:6px 12px;min-height:38px;font-size:.88rem}
 .chatRow{display:flex;gap:8px;align-items:stretch}
 .chatRow input{margin:0;flex:1}
+.explainSection{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px;margin:12px 0}
+.explainSection>h4{margin:0 0 8px;font-size:1.08rem}
+.sectionChat{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}
+.sectionChatToggle{width:100%;text-align:start}
+.sectionChatPanel{display:none;margin-top:10px}
+.sectionChatPanel.open{display:block}
+.sectionChatBox{max-height:340px}
+.sectionChat .chatRow{flex-wrap:wrap}
+.sectionChat .chatRow input{flex:1 1 180px;min-height:44px}
+@media(max-width:700px){.explainSection{padding:12px}.sectionChat .chatRow .btn{flex:1}}
+@media print{.sectionChat{display:none!important}}
 .visualBox{margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);overflow:hidden}
 .visualBox figcaption{font-weight:900;margin-bottom:10px}
 .visualTableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
@@ -1305,7 +1316,7 @@ function normalizeChatStore(raw,subjects,preferredId){
   }
   if(raw&&typeof raw==="object"){
     Object.keys(raw).forEach(function(key){
-      if(key===GENERAL_CHAT_KEY||key.indexOf("__name__:")===0||valid[key])put(key,raw[key]);
+      if(key===GENERAL_CHAT_KEY||key.indexOf("__name__:")===0||key.indexOf("__section__:")===0||valid[key])put(key,raw[key]);
       else put(GENERAL_CHAT_KEY,raw[key]);
     });
   }
@@ -1317,6 +1328,123 @@ function moveChatBucket(store,fromKey,toKey){
   if(msgs.length)store[toKey]=normalizeChatMessages(store[toKey]).concat(msgs);
   delete store[fromKey];
   return store;
+}
+
+/* --- per-section explanation chat --- */
+function hashText(value){
+  var h=5381,str=String(value||"");
+  for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
+function sectionChatKey(subjectKey,sectionTitle,occurrence){
+  var title=normalizeQuestionReferenceText(sectionTitle||"الشرح")||"الشرح";
+  return "__section__:"+encodeURIComponent(String(subjectKey||GENERAL_CHAT_KEY))+":"+
+    hashText(title)+((occurrence||0)>0?"-"+occurrence:"");
+}
+function sectionChatSubjectKey(key){
+  var m=String(key||"").match(/^__section__:([^:]+):/);
+  if(!m)return "";
+  try{return decodeURIComponent(m[1]);}catch(e){return m[1];}
+}
+function moveSectionChatBuckets(store,fromSubjectKey,toSubjectKey){
+  if(!store||!fromSubjectKey||!toSubjectKey||fromSubjectKey===toSubjectKey)return store;
+  Object.keys(store).forEach(function(key){
+    if(sectionChatSubjectKey(key)!==String(fromSubjectKey))return;
+    var suffix=key.slice(("__section__:"+encodeURIComponent(String(fromSubjectKey))+":").length);
+    moveChatBucket(store,key,"__section__:"+encodeURIComponent(String(toSubjectKey))+":"+suffix);
+  });
+  return store;
+}
+function explanationHeadingTitle(line,prevBlank,nextLine){
+  var raw=String(line||"").trim();
+  if(!raw||raw.length>100)return "";
+  var markdown=/^#{1,6}\s+/.test(raw);
+  var bold=/^(?:\*\*|__).+(?:\*\*|__)[:：]?$/.test(raw);
+  var title=raw.replace(/^#{1,6}\s+/,"").replace(/^(?:\*\*|__)/,"").replace(/(?:\*\*|__)[:：]?$/,"").trim();
+  if(!title||title.length<2||title.length>90)return "";
+  if(/^[•\-*]\s/.test(raw)&&!markdown)return "";
+  var words=title.split(/\s+/).filter(Boolean);
+  if(words.length>11)return "";
+  if(/[؟?!؛;]$/.test(title))return "";
+  if(markdown||bold)return title.replace(/[:：]$/,"").trim();
+  var numbered=title.match(/^(?:\d+|[٠-٩]+)\s*[.)\-]\s*(.+)$/);
+  if(numbered){
+    var rest=numbered[1].trim();
+    if(rest.length<=70&&rest.split(/\s+/).length<=9&&!/[.؟?!]$/.test(rest))return rest.replace(/[:：]$/,"").trim();
+    return "";
+  }
+  var known=/^(?:مقدمة|تمهيد|تعريف|الفكرة(?: الأساسية)?|الشرح|مثال(?: تطبيقي)?|أمثلة|تطبيق|خطوات(?: الحل)?|أخطاء شائعة|ملخص(?: سريع)?|الخلاصة|أسئلة تحقق|أهم النقاط|ملاحظات|أنواع|أسباب|نتائج|خصائص|مقارنة|الفرق|قانون|معادلة|جدول|رسمة|مخطط|أولًا|اولا|ثانيًا|ثانيا|ثالثًا|ثالثا|رابعًا|رابعا|خامسًا|خامسا|introduction|definition|the idea|explanation|example|examples|application|steps|common mistakes|summary|conclusion|check questions|key points|notes|types|causes|results|properties|comparison|difference|formula|table|diagram|first|second|third|fourth|fifth)(?:\s|:|：|-|—|$)/i;
+  if(known.test(title)&&!/[.؟?!]$/.test(title))return title.replace(/[:：]$/,"").trim();
+  if(/[:：]$/.test(title)&&words.length<=8&&!/[.؟?!]/.test(title))return title.replace(/[:：]$/,"").trim();
+  /* A short standalone line between blank lines is a topic heading. */
+  if(prevBlank&&nextLine&&words.length<=7&&title.length<=60&&!/[.،,؟?!؛;:=+<>]/.test(title)&&!/\d\s*[=+\-×÷]\s*\d/.test(title))
+    return title;
+  return "";
+}
+function splitExplanationSections(body,fallbackTitle){
+  var text=cleanSourceText(body||"").replace(/\r\n?/g,"\n").trim();
+  var fallback=String(fallbackTitle||"الشرح").trim()||"الشرح";
+  if(!text)return [{title:fallback,body:""}];
+  var lines=text.split("\n"),sections=[],current=null;
+  function pushCurrent(){
+    if(!current)return;
+    current.body=current.lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    delete current.lines;
+    if(current.body||!sections.length)sections.push(current);
+    current=null;
+  }
+  for(var i=0;i<lines.length;i++){
+    var prevBlank=i===0||!lines[i-1].trim();
+    var nextLine="";
+    for(var j=i+1;j<lines.length;j++)if(lines[j].trim()){nextLine=lines[j].trim();break;}
+    var heading=explanationHeadingTitle(lines[i],prevBlank,nextLine);
+    /* Do not turn the opening line into a separate empty topic unless
+       another heading follows; it still becomes that section's title. */
+    if(heading){
+      pushCurrent();
+      current={title:heading,lines:[]};
+    }else{
+      if(!current)current={title:fallback,lines:[]};
+      current.lines.push(lines[i]);
+    }
+  }
+  pushCurrent();
+  sections=sections.filter(function(sec){return sec.body;});
+  if(!sections.length)return [{title:fallback,body:text}];
+  if(sections.length>12){
+    var tail=sections.slice(11);
+    sections=sections.slice(0,11);
+    sections.push({title:tail[0].title,body:tail.map(function(sec,i){
+      return (i?sec.title+"\n":"")+sec.body;
+    }).join("\n\n")});
+  }
+  var seen={};
+  sections.forEach(function(sec){
+    var norm=normalizeQuestionReferenceText(sec.title)||"الشرح";
+    sec.occurrence=seen[norm]||0;seen[norm]=(seen[norm]||0)+1;
+  });
+  return sections;
+}
+function assignVisualsToSections(sections,visuals){
+  var secs=(sections||[]).map(function(sec){
+    return {title:sec.title,body:sec.body,occurrence:sec.occurrence||0,visuals:[]};
+  });
+  var unmatched=[];
+  normalizeVisuals(visuals).forEach(function(v){
+    var vWords=normalizeQuestionReferenceText((v.title||"")+" "+(v.note||""))
+      .split(/\s+/).filter(function(w){return w.length>=3;});
+    var best=-1,bestScore=0;
+    secs.forEach(function(sec,i){
+      var hay=normalizeQuestionReferenceText(sec.title+" "+sec.body);
+      var score=0;
+      vWords.forEach(function(w){if(hay.indexOf(w)>=0)score++;});
+      if(/(جدول|رسمة|رسمه|مخطط|table|diagram|chart|graph)/i.test(sec.title))score+=2;
+      if(score>bestScore){bestScore=score;best=i;}
+    });
+    if(best>=0&&bestScore>0)secs[best].visuals.push(v);
+    else unmatched.push(v);
+  });
+  return {sections:secs,unmatched:unmatched};
 }
 
 /* ===== i18n: every UI string switches AR <-> EN =====
@@ -1335,7 +1463,7 @@ sourceCandidate:"مصدر {n}",sourceTooBig:"في ملف كبير أوي، هن�
 sourcePruned:"مساحة المصادر اتملت، فشيلنا أقدم ملفات المصدر عشان نفضي مكان للجديد.",
 generalChat:"محادثة عامة",generalChatOption:"محادثة عامة (من غير مادة)",chatTitle:"💬 اتكلم واسأل",chatTitleSubject:"💬 اتكلم واسأل — {subject}",
 chatHintSubject:"أهلًا يا {name}، دي محادثة مادة «{subject}» لوحدها، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة، أو «وريني المصدر» عشان تتأكد.",
-chatHintGeneral:"أهلًا يا {name}، دي محادثة عامة من غير مادة، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة.",chatHintNew:"أهلًا يا {name}، دي محادثة المادة الجديدة دي لوحدها. اسأل عن أي جزء مش فاهمه، ولما تحفظ المادة هتتحفظ المحادثة معاها.",chatGreetNew:"أهلًا يا {name} 👋 اسألني عن أي جزء مش فاهمه في الملفات دي.",openChat:"💬 الشات",
+chatHintGeneral:"أهلًا يا {name}، دي محادثة عامة من غير مادة، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة.",chatHintNew:"أهلًا يا {name}، دي محادثة المادة الجديدة دي لوحدها. اسأل عن أي جزء مش فاهمه، ولما تحفظ المادة هتتحفظ المحادثة معاها.",chatGreetNew:"أهلًا يا {name} 👋 اسألني عن أي جزء مش فاهمه في الملفات دي.",openChat:"💬 الشات",askSection:"💬 اسأل عن الجزء ده",sectionChatTitle:"💬 شات الجزء: {section}",sectionChatHint:"أهلًا يا {name}، الشات ده خاص بجزء «{section}» بس. اسألني عنه أو قول «وريني المصدر».",sectionPresetReexplain:"عيد شرح الجزء ده تاني ببساطة",sectionPresetExample:"اديني مثال على الجزء ده",sectionPresetSummary:"لخص الجزء ده",clearSectionChat:"مسح شات الجزء",sectionChatCleared:"اتمسح شات الجزء ده بس",sendWord:"ابعت",
 chatGreetSubject:"أهلًا يا {name} 👋 دي محادثة مادة «{subject}» لوحدها، ولسه ما اتكلمناش فيها. اسألني عن أي جزء مش فاهمه.",
 chatGreetGeneral:"أهلًا يا {name} 👋 دي محادثة عامة، ولسه ما اتكلمناش فيها. اسألني عن أي جزء مش فاهمه.",
 typing:"يتم الرد…",chatError:"معلش يا {name}، ما قدرتش أرد دلوقتي. دوس «جرّب تاني» تحت.",tryAgain:"جرّب تاني",cancel:"إلغاء",
@@ -1405,7 +1533,7 @@ sourceCandidate:"Source {n}",sourceTooBig:"One file is very large; we will work 
 sourcePruned:"Source storage was full, so the oldest source files were removed to make room for the new ones.",
 generalChat:"General chat",generalChatOption:"General chat (no subject)",chatTitle:"💬 Chat and ask",chatTitleSubject:"💬 Chat and ask — {subject}",
 chatHintSubject:"Hi {name}, this chat belongs to “{subject}” only. Ask about anything you do not understand, say “I do not understand question 2”, or “show me the source” to verify.",
-chatHintGeneral:"Hi {name}, this is a general chat with no subject. Ask about anything you do not understand, or say “I do not understand question 2”.",chatHintNew:"Hi {name}, this chat belongs to this new subject only. Ask about anything you do not understand; when you save the subject, the chat is saved with it.",chatGreetNew:"Hi {name} 👋 Ask me about anything in these files you do not understand.",openChat:"💬 Chat",
+chatHintGeneral:"Hi {name}, this is a general chat with no subject. Ask about anything you do not understand, or say “I do not understand question 2”.",chatHintNew:"Hi {name}, this chat belongs to this new subject only. Ask about anything you do not understand; when you save the subject, the chat is saved with it.",chatGreetNew:"Hi {name} 👋 Ask me about anything in these files you do not understand.",openChat:"💬 Chat",askSection:"💬 Ask about this section",sectionChatTitle:"💬 Section chat: {section}",sectionChatHint:"Hi {name}, this chat is only about “{section}”. Ask me about it or say “show me the source”.",sectionPresetReexplain:"Explain this section again simply",sectionPresetExample:"Give me an example for this section",sectionPresetSummary:"Summarize this section",clearSectionChat:"Clear section chat",sectionChatCleared:"Cleared this section chat only",sendWord:"Send",
 chatGreetSubject:"Hi {name} 👋 This chat belongs to “{subject}” only, and we have not talked here yet. Ask me about anything you do not understand.",
 chatGreetGeneral:"Hi {name} 👋 This is a general chat, and we have not talked here yet. Ask me about anything you do not understand.",
 typing:"Replying…",chatError:"Sorry {name}, I could not reply right now. Tap “Try again” below.",tryAgain:"Try again",cancel:"Cancel",
@@ -1731,7 +1859,7 @@ function applyStaticI18n(){
   }
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize};}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject"};
@@ -1740,6 +1868,7 @@ var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBus
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
 var uploadChatKey=null,chatHiddenForUpload=false;
+var sectionChatRegistry={},sectionChatSeq=0,openSectionChats={},sectionChatBusy={},lastExplanationRendered=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
@@ -2191,6 +2320,14 @@ function chatBucket(key){
 }
 function retagChatMaterial(fromKey,toKey){
   if(typeof moveSourcesSubject==="function")moveSourcesSubject(fromKey,toKey);
+  moveSectionChatBuckets(state.chat,fromKey,toKey);
+  Object.keys(sectionChatRegistry).forEach(function(id){
+    var entry=sectionChatRegistry[id];
+    if(entry&&entry.subjectKey===fromKey){
+      entry.subjectKey=toKey;
+      entry.bucketKey=sectionChatKey(toKey,entry.title,entry.occurrence);
+    }
+  });
   if(draftsChatKey===fromKey)draftsChatKey=toKey;
   if(aiContextChatKey===fromKey)aiContextChatKey=toKey;
   if(lastExplanation&&lastExplanation.subjectKey===fromKey)lastExplanation.subjectKey=toKey;
@@ -2384,7 +2521,10 @@ function addSubject(){var v=stripDemoWord(document.getElementById("newSubject").
 function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
   state.subjects=state.subjects.filter(function(s){return s.id!==id;});
   state.questions=state.questions.filter(function(q){return q.subjectId!==id;});
-  if(state.chat)delete state.chat[id];
+  if(state.chat){delete state.chat[id];
+    Object.keys(state.chat).forEach(function(key){
+      if(sectionChatSubjectKey(key)===id)delete state.chat[key];
+    });}
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
   if(state.chatSubjectId===id)state.chatSubjectId="";
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
@@ -2631,7 +2771,7 @@ function aiPrompt(mode,topic,contentText,count,batchSources){
   var base=langRule+sourceLegendText(batchSources)+"أنت مدرّس عربي شاطر. المحتوى اللي جاي من صور شرح أو ملف طالب (نص مستخرج و/أو صور مرفقة).  قواعد الكتابة (مهمة جدًا): اكتب بنص عادي نظيف فقط. ممنوع نهائيًا صيغ LaTeX: ما تحطش المعادلة بين علامتي دولار، وما تكتبش أوامر مثل Delta أو frac بصيغة برمجية. اكتب المعادلات كنص عادي، مثال: Y = C + S ومثال: MPC = ΔC ÷ ΔY. ممنوع رموز التنسيق: لا عناوين بعلامات شباك، ولا نجوم حول الكلمات المهمة، ولا علامات اقتباس برمجية. العنوان اكتبه في سطر لوحده من غير أي رمز قبله، والنقاط ابدأها بـ •. المصطلحات والحروف الإنجليزية اكتبها عادي كما هي، مثل MPC وAPC وY وC، من غير ما تحاوطها بأي علامات. ";
   if(mode==="explain"){
     return base+VISUAL_PROMPT_RULES+"اشرح "+(topic?("الجزء ده تحديدًا: «"+topic+"»"):"أهم أفكار المحتوى")+
-    " شرحًا بسيطًا بالعربي (لهجة مصرية خفيفة مقبولة)، بأمثلة عملية، وخطوات مرتبة، وأخطاء شائعة، وفي الآخر ملخص سريع و3 أسئلة تحقق صغيرة بإجاباتها. لو الجزء المطلوب مش موجود في المحتوى قول كده صراحة واشرح أقرب جزء موجود. لو في رسمة أو جدول حط بيانات إعادة رسمه في visuals واشرحه جزءًا جزءًا داخل explanation. رجّع JSON فقط بالشكل ده بدون أي كلام تاني: {\"explanation\":\"الشرح كامل\",\"source\":{\"input\":1,\"page\":null},\"visuals\":["+VISUAL_SCHEMA+"]}\n\nالمحتوى:\n"+contentText;
+    " شرحًا بسيطًا بالعربي (لهجة مصرية خفيفة مقبولة)، بأمثلة عملية، وخطوات مرتبة، وأخطاء شائعة، قسّم الشرح إلى أجزاء/موضوعات واضحة، وكل جزء يبدأ بعنوان قصير في سطر لوحده وينتهي بنقطتين رأسيتين، وبعده شرح الجزء ده بس، عشان كل جزء يبقى له شات خاص بيه. وفي الآخر ملخص سريع و3 أسئلة تحقق صغيرة بإجاباتها. لو الجزء المطلوب مش موجود في المحتوى قول كده صراحة واشرح أقرب جزء موجود. لو في رسمة أو جدول حط بيانات إعادة رسمه في visuals واشرحه جزءًا جزءًا داخل explanation. رجّع JSON فقط بالشكل ده بدون أي كلام تاني: {\"explanation\":\"الشرح كامل\",\"source\":{\"input\":1,\"page\":null},\"visuals\":["+VISUAL_SCHEMA+"]}\n\nالمحتوى:\n"+contentText;
   }
   var schema='{"questions":[{"text":"نص السؤال","type":"mcq|truefalse","options":["اختيار1","اختيار2","اختيار3","اختيار4"],"correct":0,"topic":"الموضوع","difficulty":"easy|medium|hard","explanation":"ليه الإجابة دي صح (ولو صح وغلط والإجابة غلط: ليه غلط وإيه الصح)","important":true,"importantReason":"ليه مهم","source":{"input":1,"page":null},'+VISUAL_SCHEMA+'}]}';
   var typeRules=" قواعد النوع: سؤال الاختيار من متعدد type=mcq وبـ4 اختيارات وcorrect رقم الاختيار الصح من 0. سؤال صح وغلط type=truefalse وoptions=[\"صح\",\"غلط\"] وcorrect=0 لو العبارة صح و1 لو غلط. في explanation اشرح دايمًا ليه الإجابة الصح صح، ولو سؤال صح وغلط وإجابته غلط اشرح ليه العبارة غلط وإيه المعلومة الصح. متذكرش أبدًا إن السؤال جاي من صورة أو ملف معين.";
@@ -2650,6 +2790,205 @@ function renderAiText(md){
   });
   return html;
 }
+
+/* --- explanation sections, each with its own chat --- */
+function sectionChatMessagesHtml(entry){
+  var msgs=chatBucket(entry.bucketKey);
+  if(!msgs.length)return '<div class="chatMsg ai">'+esc(t("sectionChatHint",{name:studentFirstName(),section:entry.title}))+"</div>";
+  return msgs.map(function(m){
+    var srcHtml=(m.sources&&m.sources.length)?
+      '<div class="sourceCandidates">'+m.sources.map(function(r,i){
+        return sourceViewHtml(r,r.label||null,r.candidate?i:null);
+      }).join("")+"</div>":"";
+    return '<div class="chatMsg '+(m.role==="me"?"me":"ai")+'">'+
+      (m.role==="me"?esc(m.text):renderAiText(m.text))+srcHtml+"</div>";
+  }).join("");
+}
+function renderSectionChat(instanceId){
+  var entry=sectionChatRegistry[instanceId];if(!entry)return;
+  var box=document.getElementById(instanceId+"-box");if(!box)return;
+  box.innerHTML=sectionChatMessagesHtml(entry);
+  hydrateSourceViews(box);
+  box.scrollTop=box.scrollHeight;
+}
+function toggleSectionChat(instanceId){
+  var entry=sectionChatRegistry[instanceId];if(!entry)return;
+  var panel=document.getElementById(instanceId+"-panel");
+  var btn=document.getElementById(instanceId+"-toggle");
+  if(!panel)return;
+  var open=!panel.classList.contains("open");
+  panel.classList.toggle("open",open);
+  if(btn)btn.setAttribute("aria-expanded",open?"true":"false");
+  openSectionChats[entry.bucketKey]=open;
+  if(open){renderSectionChat(instanceId);
+    var inp=document.getElementById(instanceId+"-input");if(inp)inp.focus();}
+}
+function explanationHtml(expl,subjectKey,subjectNameValue,originKey){
+  expl=expl||{};
+  originKey=originKey||"explanation";
+  Object.keys(sectionChatRegistry).forEach(function(id){
+    if(sectionChatRegistry[id].originKey===originKey)delete sectionChatRegistry[id];
+  });
+  var split=splitExplanationSections(expl.body||"",expl.title||t("explanationDefaultTitle"));
+  var assigned=assignVisualsToSections(split,expl.visuals||[]);
+  var allRefs=[];
+  (expl.sourceRefs||[]).forEach(function(r){var n=normalizeSourceRef(r);if(n)allRefs.push(n);});
+  var html=assigned.unmatched.length?visualsHtml(assigned.unmatched,subjectKey):"";
+  html+=assigned.sections.map(function(sec,index){
+    var instanceId="sectionChat"+(++sectionChatSeq);
+    var bucketKey=sectionChatKey(subjectKey,sec.title,sec.occurrence);
+    var refs=[];
+    sec.visuals.forEach(function(v){if(v.sourceRef)refs.push(v.sourceRef);});
+    allRefs.forEach(function(r){
+      if(!refs.some(function(x){return x.fileId===r.fileId&&x.page===r.page;}))refs.push(r);
+    });
+    var entry={
+      instanceId:instanceId,originKey:originKey,bucketKey:bucketKey,
+      subjectKey:subjectKey,subjectName:subjectNameValue||"",
+      explanationTitle:expl.title||"",title:sec.title,body:sec.body,
+      occurrence:sec.occurrence||0,visuals:sec.visuals,
+      contextVisuals:sec.visuals.concat(index===0?assigned.unmatched:[]),
+      sourceRefs:refs,lastText:""
+    };
+    sectionChatRegistry[instanceId]=entry;
+    var open=!!openSectionChats[bucketKey];
+    return '<section class="explainSection"><h4>'+richText(sec.title)+"</h4>"+
+      visualsHtml(sec.visuals,subjectKey)+
+      '<div class="aiText">'+renderAiText(sec.body)+"</div>"+
+      '<div class="sectionChat no-print">'+
+      '<button class="btn sectionChatToggle" type="button" id="'+instanceId+'-toggle" aria-expanded="'+(open?"true":"false")+
+        '" onclick="toggleSectionChat(\''+instanceId+'\')">'+esc(t("askSection"))+"</button>"+
+      '<div class="sectionChatPanel'+(open?" open":"")+'" id="'+instanceId+'-panel">'+
+      '<p class="muted small">'+esc(t("sectionChatTitle",{section:sec.title}))+"</p>"+
+      '<div class="chatBox sectionChatBox" id="'+instanceId+'-box">'+sectionChatMessagesHtml(entry)+"</div>"+
+      '<div class="chatChips">'+
+      '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'source\')">'+esc(t("showSource"))+"</button>"+
+      '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'reexplain\')">'+esc(t("sectionPresetReexplain"))+"</button>"+
+      '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'example\')">'+esc(t("sectionPresetExample"))+"</button>"+
+      '<button class="btn" type="button" onclick="sendSectionChatPreset(\''+instanceId+'\',\'summary\')">'+esc(t("sectionPresetSummary"))+"</button>"+
+      "</div>"+
+      '<div class="chatRow">'+
+      '<input id="'+instanceId+'-input" placeholder="'+esc(t("chatPlaceholder"))+
+        '" onkeydown="if(event.key===\'Enter\')sendSectionChat(\''+instanceId+'\')">'+
+      '<button class="btn primary" type="button" id="'+instanceId+'-send" onclick="sendSectionChat(\''+instanceId+'\')">'+esc(t("sendWord"))+"</button>"+
+      '<button class="btn" type="button" onclick="clearSectionChat(\''+instanceId+'\')">'+esc(t("clearSectionChat"))+"</button>"+
+      "</div></div></div></section>";
+  }).join("");
+  return html;
+}
+function renderLastExplanation(){
+  var resultEl=document.getElementById("aiResult");
+  if(!resultEl||!lastExplanation||!lastExplanationRendered)return;
+  var subjName=lastExplanation.subjectName||"";
+  if(!subjName&&state.subjects.some(function(x){return x.id===lastExplanation.subjectKey;}))
+    subjName=subjectName(lastExplanation.subjectKey);
+  resultEl.innerHTML='<div class="qitem"><h3>'+esc(t("explanationTitle"))+"</h3>"+
+    explanationHtml(lastExplanation,lastExplanation.subjectKey,subjName,"current-explanation")+
+    (lastExplanation.failed?'<p class="muted small">'+esc(t("someImagesFailed"))+"</p>":"")+
+    sourceButtonHtml(lastExplanation.sourceRefs&&lastExplanation.sourceRefs[0],lastExplanation.subjectKey)+
+    '<button class="btn primary" onclick="saveExplanationNote()">'+esc(t("saveExplanation"))+"</button></div>";
+  hydrateSourceViews(resultEl);
+}
+function sendSectionChatPreset(instanceId,key){
+  var map={source:"presetSource",reexplain:"sectionPresetReexplain",
+    example:"sectionPresetExample",summary:"sectionPresetSummary"};
+  sendSectionChat(instanceId,t(map[key]||"sectionPresetReexplain"));
+}
+function clearSectionChat(instanceId){
+  var entry=sectionChatRegistry[instanceId];if(!entry)return;
+  state.chat[entry.bucketKey]=[];save();renderSectionChat(instanceId);
+  toast(t("sectionChatCleared"));
+}
+async function answerSectionSourceRequest(entry,bucket){
+  var name=studentFirstName(),ref=null;
+  for(var i=0;i<(entry.sourceRefs||[]).length;i++){
+    if(await getSource(entry.sourceRefs[i].fileId)){ref=entry.sourceRefs[i];break;}
+  }
+  if(ref){
+    bucket.push({role:"ai",text:t("sourceHere",{name:name}),sources:[ref]});
+  }else{
+    var candidates=await listSources(entry.subjectKey);
+    if(candidates.length){
+      bucket.push({role:"ai",text:t("sourceCandidates",{name:name}),
+        sources:candidates.slice(0,12).map(function(r,i){
+          return {fileId:r.id,page:null,candidate:true,label:t("sourceCandidate",{n:arNum(i+1)})};
+        })});
+    }else bucket.push({role:"ai",text:t("sourceNone",{name:name})});
+  }
+  save();renderSectionChat(entry.instanceId);
+}
+function retrySectionChat(instanceId){
+  var entry=sectionChatRegistry[instanceId];if(!entry||!entry.lastText)return;
+  var bucket=chatBucket(entry.bucketKey);
+  if(bucket.length&&bucket[bucket.length-1].role==="ai")bucket.pop();
+  if(bucket.length&&bucket[bucket.length-1].role==="me")bucket.pop();
+  save();sendSectionChat(instanceId,entry.lastText);
+}
+async function sendSectionChat(instanceId,preset){
+  var entry=sectionChatRegistry[instanceId];
+  if(!entry||sectionChatBusy[instanceId])return;
+  var inp=document.getElementById(instanceId+"-input");
+  var text=String(preset||(inp&&inp.value)||"").trim();
+  if(!text)return;
+  if(inp)inp.value="";
+  entry.lastText=text;
+  var bucket=chatBucket(entry.bucketKey);
+  var lastAi=null;
+  for(var li=bucket.length-1;li>=0;li--)if(bucket[li].role==="ai"){lastAi=bucket[li];break;}
+  var pick=(lastAi&&lastAi.sources&&lastAi.sources.some(function(x){return x.candidate;}))?
+    parseCandidatePick(text,lastAi.sources.length):null;
+  bucket.push({role:"me",text:text});save();renderSectionChat(instanceId);
+  if(pick!=null){
+    var chosen=lastAi.sources[pick];
+    bucket.push({role:"ai",text:t("sourceHere",{name:studentFirstName()}),
+      sources:[{fileId:chosen.fileId,page:chosen.page||null}]});
+    save();renderSectionChat(instanceId);return;
+  }
+  var sendBtn=document.getElementById(instanceId+"-send");
+  sectionChatBusy[instanceId]=true;if(sendBtn)sendBtn.disabled=true;
+  try{
+    if(isSourceRequest(text)){await answerSectionSourceRequest(entry,bucket);return;}
+    var box=document.getElementById(instanceId+"-box");
+    if(box){
+      var typing=document.createElement("div");
+      typing.className="chatMsg ai";typing.textContent=t("typing");
+      box.appendChild(typing);box.scrollTop=box.scrollHeight;
+    }
+    var name=studentFirstName();
+    var history=bucket.slice(-12).map(function(m){
+      return (m.role==="me"?name:"المدرّس")+": "+m.text;
+    }).join("\n");
+    var visualContext=(entry.contextVisuals||[]).length?
+      "\n\nالرسمة/الجدول الخاص بالجزء ده:\n"+entry.contextVisuals.map(visualText).join("\n\n"):"";
+    var langRule=isEn()?
+      "Reply in English only, because the student's interface is English. Address him naturally by his name "+name+", like: Sure, "+name+", let me explain this section again simply. ":
+      "اشرح ببساطة بالعربي وبأمثلة قصيرة، وناديه باسمه "+name+" طبيعي في كلامك، زي: تمام يا "+name+"، أعيد لك الجزء ده ببساطة. ";
+    var prompt="أنت مدرّس ودود بيذاكر مع طالب اسمه "+name+
+      (entry.subjectName?(" في مادة «"+entry.subjectName+"»"):"")+
+      ". الشات ده خاص بجزء واحد بس من الشرح اسمه «"+entry.title+"»، فركّز إجابتك على الجزء ده وسياقه، وما تخلطش أجزاء تانية إلا لو لزم لتوضيح نقطة فيه. "+
+      langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، والمعادلات كنص عادي مثل Y = C + S. لو في رسمة أو جدول في سياق الجزء اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح.\n\n"+
+      "عنوان الشرح الكلي: "+(entry.explanationTitle||entry.title)+"\n"+
+      "الجزء الحالي: "+entry.title+"\nشرح الجزء:\n"+String(entry.body||"").slice(0,8000)+
+      visualContext+"\n\nمحادثة الجزء ده:\n"+history+"\nالمدرّس:";
+    var reply=await callGemini(prompt,[],false,null);
+    bucket.push({role:"ai",text:cleanSourceText(reply).trim()});save();
+    renderSectionChat(instanceId);
+  }catch(e){
+    bucket.push({role:"ai",text:t("chatError",{name:studentFirstName()})});
+    save();renderSectionChat(instanceId);
+    var box2=document.getElementById(instanceId+"-box");
+    if(box2){
+      var rb=document.createElement("button");
+      rb.className="btn primary";rb.type="button";rb.textContent=t("tryAgain");
+      rb.onclick=function(){retrySectionChat(instanceId);};
+      box2.appendChild(rb);box2.scrollTop=box2.scrollHeight;
+    }
+  }finally{
+    sectionChatBusy[instanceId]=false;
+    var btn=document.getElementById(instanceId+"-send");
+    if(btn)btn.disabled=false;
+  }
+}
 async function runAiMode(mode){
   if(aiBusy)return;
   selectAiMode(mode);
@@ -2657,7 +2996,7 @@ async function runAiMode(mode){
   var statusEl=document.getElementById("aiStatus"),resultEl=document.getElementById("aiResult");
   var topic=document.getElementById("aiTopic").value.trim();
   var runChatKey=currentChatSubject().key;
-  aiBusy=true;
+  aiBusy=true;lastExplanationRendered=false;
   document.querySelectorAll("[data-ai-btn]").forEach(function(b){b.disabled=true;});
   resultEl.innerHTML="";
   try{
@@ -2727,13 +3066,11 @@ async function runAiMode(mode){
       if(!sections.length)throw new Error(t("busyMsg"));
       var txt=sections.join("\n\n");
       lastExplanation={title:topic||t("explanationDefaultTitle"),body:txt,visuals:explainVisuals,
-        sourceRefs:explainSources,date:Date.now(),subjectKey:runChatKey};
+        sourceRefs:explainSources,date:Date.now(),subjectKey:runChatKey,
+        subjectName:currentChatSubject().name||"",failed:failed};
       if(explainVisuals.length)lastAiContext=(lastAiContext+"\n\n"+explainVisuals.map(visualText).join("\n\n")).slice(0,16000);
-      resultEl.innerHTML='<div class="qitem"><h3>'+esc(t("explanationTitle"))+"</h3>"+
-        visualsHtml(explainVisuals,runChatKey)+'<div class="aiText">'+renderAiText(txt)+"</div>"+
-        (failed?'<p class="muted small">'+esc(t("someImagesFailed"))+"</p>":"")+
-        sourceButtonHtml(explainSources[0],runChatKey)+
-        '<button class="btn primary" onclick="saveExplanationNote()">'+esc(t("saveExplanation"))+"</button></div>";
+      lastExplanationRendered=true;
+      renderLastExplanation();
       statusEl.textContent=t("explainDone");
     }else{
       var all=[];
@@ -2953,6 +3290,11 @@ function saveExplanationNote(){
   var sid=ensureDraftSubject();
   if(!sid)return;
   if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
+  if(lastExplanation.subjectKey&&lastExplanation.subjectKey!==sid){
+    moveSectionChatBuckets(state.chat,lastExplanation.subjectKey,sid);
+    retagChatMaterial(lastExplanation.subjectKey,sid);
+  }
+  lastExplanation.subjectKey=sid;lastExplanation.subjectName=subjectName(sid);
   state.notes.unshift({id:uid(),subjectId:sid,title:lastExplanation.title,body:lastExplanation.body,visuals:normalizeVisuals(lastExplanation.visuals),sourceRefs:lastExplanation.sourceRefs||[],date:Date.now()});
   save();renderNotes();setChatSubject(sid);toast(t("explanationSaved"));
 }
@@ -2960,7 +3302,7 @@ function renderNotes(){
   var el=document.getElementById("notesList");if(!el)return;
   el.innerHTML=(state.notes&&state.notes.length)?state.notes.map(function(n){
     return'<div class="qitem"><strong>'+richText(n.title)+'</strong> <span class="badge">'+esc(subjectName(n.subjectId))+'</span> <span class="badge">'+new Date(n.date).toLocaleDateString(dateLocale())+'</span>'+
-    '<details><summary>'+esc(t("showExplanation"))+'</summary>'+visualsHtml(n.visuals,n.subjectId)+'<div class="aiText">'+renderAiText(n.body)+'</div>'+
+    '<details><summary>'+esc(t("showExplanation"))+'</summary>'+explanationHtml(n,n.subjectId,subjectName(n.subjectId),"note:"+(n.id||n.title))+
     sourceButtonHtml(n.sourceRefs&&n.sourceRefs[0],n.subjectId)+'</details>'+
     '<button class="btn danger" onclick="deleteNote(\''+esc(n.id)+'\')">'+esc(t("deleteWord"))+'</button></div>';
   }).join(""):'<p class="muted">'+esc(t("noNotes"))+'</p>';
@@ -3188,7 +3530,7 @@ function setLang(l){
   if(retryBtn)retryBtn.textContent=t("tryAgain");
   var sendBtn=document.getElementById("chatSendBtn");
   if(sendBtn)sendBtn.textContent=isEn()?"Send":"ابعت";
-  if(typeof renderAll==="function"&&authUser){renderAll();renderDrafts();}
+  if(typeof renderAll==="function"&&authUser){renderAll();renderDrafts();if(typeof renderLastExplanation==="function")renderLastExplanation();}
   else if(typeof renderChat==="function")renderChat();
   if(typeof toggleManualType==="function")toggleManualType();
 }
@@ -3202,7 +3544,7 @@ function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:s
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
-  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
+  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
@@ -3245,14 +3587,16 @@ function renderAuthUser(){
 function enterApp(user){
   authUser=user;
   document.body.classList.remove("auth-locked");
-  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
+  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
+  var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
   initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
   go("dashboard");
 }
 function leaveApp(){
   authUser=null;
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:""};
-  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
+  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
+  var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
   document.body.classList.remove("focus");
   renderAuthUser();showAuthGate(false);setAuthBusy(false);
