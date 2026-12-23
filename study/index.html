@@ -10,6 +10,13 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مساعد المذاكرة">
 <style>
 :root{--bg:#f4f6fb;--surface:#fff;--surface2:#eef2ff;--text:#172033;--muted:#64748b;--border:#dbe2ef;--accent:#4f46e5;--accent2:#06b6d4;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--shadow:0 10px 30px rgba(15,23,42,.08);--radius:16px}
 html[data-theme="dark"]{--bg:#0b1220;--surface:#131c2e;--surface2:#1b2740;--text:#e8eef9;--muted:#9fb0c7;--border:#263650;--accent:#818cf8;--accent2:#22d3ee;--shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -389,6 +396,83 @@ th,td{padding:10px 12px}
 }
 @media(prefers-reduced-motion:reduce){.btn,nav button{transition:none}}
 @media print{.view.active{display:block}#reportArea,#myAccountArea{display:block}}
+
+/* ===== Professional navbar (2026-12-23) ===== */
+header{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);
+  border-bottom:1px solid var(--border);box-shadow:none}
+.bar{max-width:1280px;margin:auto;padding:0 20px;min-height:64px;display:flex;align-items:center;gap:20px;flex-wrap:nowrap}
+.logo{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;background:none;border:0;padding:6px 0;cursor:pointer;
+  font-weight:900;font-size:1.08rem;color:var(--text);white-space:nowrap}
+.logoMark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;font-size:1.15rem;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
+.logoText{letter-spacing:-.01em}
+nav#mainNav{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:visible}
+nav#mainNav button{position:relative;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;white-space:nowrap;
+  background:transparent;border:0;border-radius:10px;padding:9px 12px;min-height:42px;
+  font-size:.94rem;font-weight:600;color:var(--muted);cursor:pointer;
+  transition:color .15s ease,background .15s ease}
+nav#mainNav button:hover{color:var(--text);background:var(--surface2);box-shadow:none}
+nav#mainNav button:active{transform:none}
+nav#mainNav button.active{color:var(--accent);font-weight:800;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+nav#mainNav button.active::after{content:"";position:absolute;inset-inline:14px;bottom:2px;height:3px;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.navIcon{width:19px;height:19px;flex:0 0 auto}
+#moreNavBtn{display:none}
+.headerActions{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-inline-start:auto}
+.userChip{display:none;align-items:center;gap:9px;padding-inline-end:4px}
+.userChip.show{display:inline-flex}
+.avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:1rem}
+.userChip .who{font-weight:800;font-size:.95rem;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.iconBtn{display:inline-grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:11px;cursor:pointer;
+  background:transparent;border:1px solid transparent;color:var(--muted);font-weight:800;font-size:.85rem;padding:0;min-height:40px}
+.iconBtn:hover{background:var(--surface2);color:var(--text)}
+.iconBtn .navIcon{width:20px;height:20px}
+.langBtn{width:auto;padding:0 10px;border-color:var(--border)}
+#moreNavSheet{display:none}
+body.focus nav#mainNav,body.focus .headerActions{display:none}
+/* Tablet / small laptop: condensed, still one clean row */
+@media(max-width:1280px){nav#mainNav .navIcon{display:none}}
+@media(max-width:1180px){
+  .bar{gap:14px;padding-inline:16px}
+  .logoText{display:none}
+  nav#mainNav button{padding:9px 9px;font-size:.9rem;gap:6px}
+  .userChip .who{display:none}
+}
+@media(max-width:940px){
+  nav#mainNav .navIcon{display:none}
+  nav#mainNav button{padding:9px 8px;font-size:.88rem}
+}
+/* Phone: top bar = logo + actions; bottom bar = 5 main + More */
+@media(max-width:760px){
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  body.focus{padding-bottom:0}
+  .bar{min-height:58px;padding-inline:14px;gap:10px}
+  .logoText{display:inline;font-size:1rem}
+  .logoMark{width:34px;height:34px;border-radius:10px}
+  .userChip .who{display:none}
+  .avatar{width:34px;height:34px}
+  nav#mainNav{position:fixed;inset-inline:0;bottom:0;z-index:60;display:flex;align-items:stretch;gap:0;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);
+    border-top:1px solid var(--border);box-shadow:0 -8px 28px rgba(15,23,42,.12)}
+  nav#mainNav button{flex:1 1 0;flex-direction:column;gap:3px;padding:7px 2px 5px;min-height:56px;border-radius:12px;
+    font-size:.72rem;font-weight:700;line-height:1.2}
+  nav#mainNav button .navIcon{display:block;width:22px;height:22px}
+  nav#mainNav button[data-mobile="more"]{display:none}
+  #moreNavBtn{display:inline-flex}
+  nav#mainNav button.active::after{inset-inline:auto;top:0;bottom:auto;width:26px;height:3px}
+  body.focus nav#mainNav{display:none}
+  #moreNavSheet{position:fixed;inset-inline:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:61;
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:8px}
+  #moreNavSheet.show{display:flex;flex-direction:column;gap:2px}
+  #moreNavSheet button{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:transparent;border:0;
+    border-radius:11px;padding:13px 14px;min-height:50px;font-weight:700;color:var(--text);cursor:pointer}
+  #moreNavSheet button:hover{background:var(--surface2)}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){.logoText{font-size:.92rem}.iconBtn{width:38px;height:38px}}
+@media print{header,#moreNavSheet{display:none!important}}
 </style>
 </head>
 <body class="auth-locked">
@@ -431,20 +515,34 @@ th,td{padding:10px 12px}
   </div>
 </section>
 <header><div class="bar">
-  <div class="logo">🎓 <span data-i18n="app">مساعد المذاكرة الذكي</span></div>
-  <nav id="mainNav">
-    <button data-view="landing" class="active" data-i18n="home">الرئيسية</button>
-    <button data-view="dashboard" data-i18n="dashboard">لوحة التحكم</button>
-    <button data-view="upload" data-i18n="upload">الرفع والتحليل</button>
-    <button data-view="library" data-i18n="library">المكتبة والخطة</button>
-    <button data-view="exam" data-i18n="exam">الامتحان</button>
-    <button data-view="report" data-i18n="report">التقرير</button>
-    <button data-view="myaccount">حسابي</button>
-    <button data-view="account">الباقات</button>
+  <button type="button" class="logo" onclick="go('landing')" aria-label="مساعد المذاكرة الذكي">
+    <span class="logoMark" aria-hidden="true">🎓</span>
+    <span class="logoText" data-i18n="app">مساعد المذاكرة الذكي</span>
+  </button>
+  <nav id="mainNav" aria-label="التنقل الرئيسي">
+    <button type="button" data-view="landing" data-mobile="main" class="active"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span data-i18n="home">الرئيسية</span></button>
+    <button type="button" data-view="upload" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg><span data-i18n="upload">الرفع والتحليل</span></button>
+    <button type="button" data-view="library" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span data-i18n="library">المكتبة والخطة</span></button>
+    <button type="button" data-view="exam" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9 14 2 2 4-4"/></svg><span data-i18n="exam">الامتحان</span></button>
+    <button type="button" data-view="report" data-mobile="more"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span data-i18n="report">التقرير</span></button>
+    <button type="button" data-view="account" data-mobile="more"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>الباقات</span></button>
+    <button type="button" data-view="myaccount" data-mobile="main"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span>حسابي</span></button>
+    <button type="button" id="moreNavBtn" data-mobile="morebtn" aria-haspopup="true" aria-expanded="false" onclick="toggleMoreNav(event)"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span>المزيد</span></button>
   </nav>
-  <span class="userChip" id="userChip"><span class="who" id="userWho"></span><button class="btn" type="button" onclick="signOutUser()">تسجيل خروج</button></span>
-  <button class="btn themeBtn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
-  <button class="btn themeBtn" onclick="toggleLang()" id="langBtn">EN</button>
+  <div class="headerActions">
+    <span class="userChip" id="userChip">
+      <span class="avatar" id="userAvatar" aria-hidden="true">🎓</span>
+      <span class="who" id="userWho"></span>
+      <button class="iconBtn" id="logoutBtn" type="button" onclick="signOutUser()" title="تسجيل خروج" aria-label="تسجيل خروج"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
+    </span>
+    <button class="iconBtn themeBtn" type="button" onclick="toggleTheme()" title="الوضع الليلي/النهاري" aria-label="الوضع الليلي/النهاري"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+    <button class="iconBtn langBtn themeBtn" type="button" onclick="toggleLang()" id="langBtn">EN</button>
+  </div>
+  <div id="moreNavSheet" role="menu">
+    <button type="button" role="menuitem" onclick="go('dashboard')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="dashboard">لوحة التحكم</span></button>
+    <button type="button" role="menuitem" onclick="go('report')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span data-i18n="report">التقرير</span></button>
+    <button type="button" role="menuitem" onclick="go('account')"><svg class="navIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg><span>الباقات</span></button>
+  </div>
 </div></header>
 
 <main>
@@ -456,6 +554,7 @@ th,td{padding:10px 12px}
     <p>ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.</p>
     <button class="btn" onclick="go('upload')" data-i18n="quickStart">ابدأ بسرعة: ارفع ملفًا الآن ←</button>
     <button class="btn" onclick="go('dashboard')">لوحة التحكم</button>
+    <button class="btn" id="installBtn" style="display:none" onclick="installApp()">📲 ثبّت التطبيق على جهازك</button>
   </div>
   <div class="grid">
     <div class="card"><h3>📄 استخراج من PDF</h3><p class="muted">قراءة نص PDF صفحة بصفحة داخل المتصفح (pdf.js) وتحويل الأسئلة المرقّمة والاختيارات إلى بنك أسئلة قابل للتحرير.</p></div>
@@ -472,6 +571,7 @@ th,td{padding:10px 12px}
 <section class="view" id="view-dashboard">
   <h2 data-i18n="dashboard">لوحة التحكم</h2>
   <div class="grid statGrid5" id="dashStats"></div>
+  <div id="dashCountdown"></div>
   <div class="card"><h3>موادي</h3>
     <div class="row"><input id="newSubject" placeholder="اسم مادة جديدة… مثال: فيزياء" style="margin:0" oninput="typedNewSubjectChanged(this)"><button class="btn primary" onclick="addSubject()">+ إضافة مادة</button>
     <button class="btn" onclick="go('upload')">⬆ رفع ملف جديد</button></div>
@@ -1557,7 +1657,7 @@ function assignVisualsToSections(sections,visuals){
 function uiLang(){try{return (typeof state!=="undefined"&&state&&state.lang)==="en"?"en":"ar";}catch(e){return "ar";}}
 function isEn(){return uiLang()==="en";}
 var STR={
-ar:{appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
+ar:{dashboard:"لوحة التحكم",appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
 sourceImage:"الصورة المصدر",sourcePdfPage:"صفحة {page} من الملف المصدر",sourcePdf:"الملف المصدر",sourceFile:"الملف المصدر",sourceLoading:"يتم تجهيز المصدر…",
 sourceMissing:"المصدر ده مش محفوظ على الجهاز — غالبًا اترفع قبل ما نضيف حفظ المصادر. ارفعه تاني وهيتحفظ وتقدر ترجع له في أي وقت.",
 sourceNone:"معلش يا {name}، الملفات اللي اترفعت قبل ما نضيف حفظ المصادر ما اتحفظتش، فمش هقدر أوريك الصورة أو الـPDF بتاع الشرح ده. ارفع الصورة أو الـPDF مرة واحدة تاني، وبعدها اسألني «وريني المصدر» وهبعتها لك على طول.",
@@ -1626,8 +1726,8 @@ authEmailPrompt:"اكتب الإيميل اللي وصلك عليه الرابط
 authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب رابط دخول جديد.",authSetupNeeded:"تسجيل الدخول لسه بيتركّب — صاحب الموقع يكمل خطوة الإعداد اللي تحت الأول.",
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
-chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها"},
-en:{appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
+chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات"},
+en:{dashboard:"Dashboard",appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
 sourceNone:"Sorry {name}, files uploaded before source saving was added were not kept, so I cannot show you the image or PDF behind this. Upload the image or PDF once more, then ask me to show the source and I will send it right away.",
@@ -1696,7 +1796,7 @@ authEmailPrompt:"Enter the email the link was sent to so we can finish signing y
 authBadEmail2:"That email does not look right — request a new sign-in link.",authSetupNeeded:"Sign-in is still being set up — the site owner needs to finish the setup step below first.",
 authLibMissing:"The sign-in service did not load — check your connection and refresh the page.",authConfigBad:"Sign-in settings are not correct — contact the site owner.",
 authChecking:"Checking your account…",explanationDefaultTitle:"Explanation",visualImportantReason:"It has an important diagram or table",heroQuick:"Quick start: upload a file now →",
-chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me"}};
+chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me",installApp:"📲 Install the app on your device",installIos:"From the Share button in Safari choose Add to Home Screen",installDone:"App installed ✅",syncOn:"☁️ Sync is on: your subjects, questions and chats appear on any device you sign in on",syncOff:"📱 Your data is on this device only for now",syncNote:"Original images and files stay on the device you uploaded them from",examDateLabel:"Exam date",setExamDate:"Save date",examInDays:"⏳ {n} days left until the {subject} exam",examToday:"🔥 Your {subject} exam is today — good luck",examPassed:"The {subject} exam has passed",noExamDate:"Set the exam date and we will build your countdown plan",todayTasks:"Today tasks",planProgress:"Done {done} of {total} tasks",taskReviewTopic:"Review topic: {topic}",taskImportant:"Solve the important ⭐ questions ({n})",taskQuestions:"Solve {n} questions from the bank",taskMock:"Full mock exam",taskChatQuiz:"Let the chat quiz you on your weakest part",taskFinalReview:"Light final review + sleep early",countdownTitle:"⏳ Exam countdown"}};
 function t(key,vars){
   var lang=uiLang(),str=(STR[lang]&&STR[lang][key])||STR.ar[key]||key;
   if(vars)Object.keys(vars).forEach(function(k){str=str.split("{"+k+"}").join(String(vars[k]));});
@@ -1876,7 +1976,7 @@ var STATIC_EN={
 "الصق الإعدادات مكان":"Paste the settings in place of",
 "في أول السكربت داخل ملف الموقع، وبعدين انشر التحديث على نفس الرابط.":"at the top of the script in the site file, then publish the update on the same link.",
 "الرئيسية":"Home","لوحة التحكم":"Dashboard","الرفع والتحليل":"Upload & Analysis","المكتبة والخطة":"Library & Plan",
-"الامتحان":"Exam","التقرير":"Report","الحساب والباقات":"Account & Plans","تسجيل خروج":"Sign out",
+"الامتحان":"Exam","التقرير":"Report","الحساب والباقات":"Account & Plans","تسجيل خروج":"Sign out","المزيد":"More","الباقات":"Packages",
 "حسابك وبياناتك محفوظة على جهازك":"Your account and data are saved on your device",
 "حوّل ملفاتك وامتحاناتك السابقة إلى بنك أسئلة وخطة مذاكرة":"Turn your files and past exams into a question bank and study plan",
 "ارفع ملفات PDF كبيرة أو صور امتحانات، وسيستخرج التطبيق الأسئلة والاختيارات، يرصد الأسئلة المتكررة، يبني لك خطة مراجعة بالأولوية، ثم يختبرك بامتحان تفاعلي مؤقّت مع تقرير أخطاء مفصّل.":"Upload large PDFs or exam images and the app extracts questions and options, spots repeated questions, builds a priority review plan, then tests you with a timed interactive exam and a detailed mistakes report.",
@@ -2021,11 +2121,52 @@ function applyStaticI18n(){
   }
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness};}
+
+/* ===== exam countdown plan ===== */
+function examDayKey(d){var x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");}
+function daysUntilExam(dateStr,now){
+  if(!dateStr)return null;
+  var parts=String(dateStr).split("-");if(parts.length!==3)return null;
+  var exam=new Date(+parts[0],+parts[1]-1,+parts[2]);
+  var today=new Date(now||Date.now());today=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  return Math.round((exam-today)/86400000);
+}
+function buildExamPlan(subject,questions,notes,dateStr,now,readinessPct){
+  var left=daysUntilExam(dateStr,now);
+  if(left===null)return null;
+  var qs=(questions||[]).filter(function(q){return q.subjectId===subject.id;});
+  var topics=[];
+  qs.forEach(function(q){var tp=String(q.topic||"").trim();if(tp&&topics.indexOf(tp)<0)topics.push(tp);});
+  (notes||[]).filter(function(n){return n.subjectId===subject.id;}).forEach(function(n){
+    splitExplanationSections(n.text||"").forEach(function(sec){if(sec.title&&topics.indexOf(sec.title)<0)topics.push(sec.title);});
+  });
+  var important=qs.filter(function(q){return q.important;}).length;
+  var days=[],studyDays=Math.max(left,0);
+  for(var i=0;i<=studyDays;i++){
+    var d=new Date(now||Date.now());d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);
+    var key=examDayKey(d),tasks=[],remaining=studyDays-i;
+    if(remaining===0){tasks.push({id:"final",kind:"final"});}
+    else if(remaining===1){tasks.push({id:"mock",kind:"mock"});if(important)tasks.push({id:"important",kind:"important",n:important});}
+    else{
+      if(topics.length){
+        var perDay=Math.max(1,Math.ceil(topics.length/Math.max(remaining-1,1)));
+        for(var k=0;k<perDay;k++){var tp=topics[(i*perDay+k)%topics.length];tasks.push({id:"topic-"+tp,kind:"topic",topic:tp});}
+      }
+      var qPerDay=qs.length?Math.max(3,Math.ceil(qs.length/Math.max(remaining-1,1))):0;
+      if(qPerDay)tasks.push({id:"questions",kind:"questions",n:qPerDay});
+      if(readinessPct!=null&&readinessPct<70)tasks.push({id:"chatquiz",kind:"chatquiz"});
+      if(i%3===2)tasks.push({id:"mock",kind:"mock"});
+    }
+    days.push({date:key,daysLeft:remaining,tasks:tasks});
+  }
+  return {daysLeft:left,days:days,topics:topics,important:important,totalQuestions:qs.length};
+}
+
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[]};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",updatedAt:"studyapp_updated_at"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
@@ -2035,7 +2176,67 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var authUser=null,authBusy=false;
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function save(){if(!authUser)return;try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));}catch(e){toast(t("saveFailed"));}}
+function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));}catch(e){toast(t("saveFailed"));}}
+/* ===== Firestore sync (graceful local fallback; source files stay on-device) ===== */
+var cloudSyncTimer=null,cloudSyncReady=false,applyingCloud=false,cloudUnsub=null,lastPushedAt=0;
+function localUpdatedAt(){try{return Number(JSON.parse(localStorage.getItem(userKey(LS.updatedAt))||"0"))||0;}catch(e){return 0;}}
+function syncPayload(){
+  var chat=JSON.parse(JSON.stringify(state.chat||{}));
+  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},updatedAt:localUpdatedAt()};
+  var guard=0;
+  while(JSON.stringify(payload).length>900000&&guard++<5000){
+    var oldestKey=null,oldestAt=Infinity;
+    Object.keys(chat).forEach(function(k){if(chat[k]&&chat[k].length&&(chat[k][0].at||0)<oldestAt){oldestAt=chat[k][0].at||0;oldestKey=k;}});
+    if(!oldestKey)break;chat[oldestKey].shift();
+  }
+  return payload;
+}
+function cloudDoc(){if(!authUser||typeof firebase==="undefined"||!firebase.firestore)return null;try{return firebase.firestore().collection("users").doc(authUser.uid).collection("study").doc("state");}catch(e){return null;}}
+function scheduleCloudSync(){if(!cloudSyncReady||applyingCloud)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(pushCloudSync,1200);}
+function pushCloudSync(){var ref=cloudDoc();if(!ref||!cloudSyncReady)return Promise.resolve(false);var payload=syncPayload();lastPushedAt=payload.updatedAt;return ref.set(payload).then(function(){renderSyncStatus();return true;}).catch(function(){cloudSyncReady=false;renderSyncStatus();return false;});}
+function applyCloudData(data){
+  applyingCloud=true;
+  try{
+    state.subjects=Array.isArray(data.subjects)?data.subjects:[];
+    state.questions=Array.isArray(data.questions)?data.questions:[];
+    state.results=Array.isArray(data.results)?data.results:[];
+    state.plan=Array.isArray(data.plan)?data.plan:[];
+    state.profile=data.profile||state.profile;
+    state.notes=Array.isArray(data.notes)?data.notes:[];
+    state.practice=Array.isArray(data.practice)?data.practice:[];
+    state.examPlans=data.examPlans&&typeof data.examPlans==="object"?data.examPlans:{};
+    state.chatSubjectId=data.chatSubjectId||"";
+    migrateStudyData(state);
+    state.chat=normalizeChatStore(data.chat||{},state.subjects,state.chatSubjectId);
+    try{localStorage.setItem(userKey(LS.updatedAt),JSON.stringify(Number(data.updatedAt)||Date.now()));}catch(e){}
+    saveLocalOnly();
+  }finally{applyingCloud=false;}
+  renderAll();renderDrafts();if(typeof renderChat==="function")renderChat();
+}
+function startCloudSync(){
+  cloudSyncReady=false;renderSyncStatus();
+  var ref=cloudDoc();if(!ref)return Promise.resolve(false);
+  return ref.get().then(function(snap){
+    cloudSyncReady=true;
+    var remoteAt=snap.exists?(Number((snap.data()||{}).updatedAt)||0):0;
+    if(snap.exists&&remoteAt>localUpdatedAt())applyCloudData(snap.data()||{});
+    else if(localUpdatedAt()>=remoteAt){if(!localUpdatedAt()){try{localStorage.setItem(userKey(LS.updatedAt),JSON.stringify(Date.now()));}catch(e){}}pushCloudSync();}
+    renderSyncStatus();
+    if(cloudUnsub)cloudUnsub();
+    cloudUnsub=ref.onSnapshot(function(s2){
+      if(!s2.exists||applyingCloud)return;
+      var d=s2.data()||{},at=Number(d.updatedAt)||0;
+      if(at>localUpdatedAt()&&at!==lastPushedAt)applyCloudData(d);
+    },function(){cloudSyncReady=false;renderSyncStatus();});
+    return true;
+  }).catch(function(){cloudSyncReady=false;renderSyncStatus();return false;});
+}
+function stopCloudSync(){cloudSyncReady=false;clearTimeout(cloudSyncTimer);if(cloudUnsub){try{cloudUnsub();}catch(e){}cloudUnsub=null;}}
+function renderSyncStatus(){
+  var el=document.getElementById("syncStatus");if(!el)return;
+  el.textContent=(cloudSyncReady?t("syncOn"):t("syncOff"))+" — "+t("syncNote");
+}
+function save(){if(!authUser)return;if(!applyingCloud){try{localStorage.setItem(userKey(LS.updatedAt),JSON.stringify(Date.now()));}catch(e){}}saveLocalOnly();scheduleCloudSync();}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none";},3200);}
 
 /* ===== source files in IndexedDB (per user + subject) =====
@@ -2405,7 +2606,7 @@ async function downloadOriginalSource(el){
   a.download=rec.name||("source."+(rec.type==="pdf"?"pdf":"txt"));
   a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.updatedAt];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -2426,7 +2627,7 @@ function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];
+  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};
   if(authUser&&!state.profile.name)state.profile.name=localStorage.getItem("studyapp_pending_name")||authUser.displayName||String(authUser.email||"").split("@")[0]||"";
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -2590,9 +2791,16 @@ function activateChatSubject(subject){
   save();showChatCard();
 }
 function diffLabel(d){return t(d==="easy"?"easy":d==="hard"?"hard":"medium");}
+function toggleMoreNav(ev){if(ev)ev.stopPropagation();var sh=document.getElementById("moreNavSheet"),btn=document.getElementById("moreNavBtn");
+  var open=sh.classList.toggle("show");if(btn)btn.setAttribute("aria-expanded",open?"true":"false");}
+function closeMoreNav(){var sh=document.getElementById("moreNavSheet"),btn=document.getElementById("moreNavBtn");
+  if(sh)sh.classList.remove("show");if(btn)btn.setAttribute("aria-expanded","false");}
 function go(view){
+  closeMoreNav();
   document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+view);});
   document.querySelectorAll("#mainNav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view);});
+  var moreBtn=document.getElementById("moreNavBtn");
+  if(moreBtn)moreBtn.classList.toggle("active",["report","account","dashboard"].indexOf(view)>=0);
   window.scrollTo({top:0,behavior:"smooth"});renderAll();
 }
 function fillSubjectSelects(){
@@ -2690,6 +2898,68 @@ function openSubjectExam(id){
   var e=document.getElementById("eSubject");
   if(e)e.value=id;
 }
+
+function taskLabel(task){
+  if(task.kind==="topic")return t("taskReviewTopic",{topic:task.topic});
+  if(task.kind==="important")return t("taskImportant",{n:arNum(task.n)});
+  if(task.kind==="questions")return t("taskQuestions",{n:arNum(task.n)});
+  if(task.kind==="mock")return t("taskMock");
+  if(task.kind==="chatquiz")return t("taskChatQuiz");
+  return t("taskFinalReview");
+}
+function examPlanHtml(sub){
+  var plan=(state.examPlans||{})[sub.id]||{};
+  var rd=subjectReadiness(sub.id,state.results,state.practice);
+  var built=plan.date?buildExamPlan(sub,state.questions,state.notes,plan.date,Date.now(),rd.measured?rd.pct:null):null;
+  var html='<div class="row" style="margin-top:10px;align-items:center"><label class="small">'+esc(t("examDateLabel"))+'</label>'+
+    '<input type="date" id="examDate-'+esc(sub.id)+'" value="'+esc(plan.date||"")+'" style="margin:0;max-width:190px">'+
+    '<button class="btn" onclick="setExamDate(\''+esc(sub.id)+'\')">'+esc(t("setExamDate"))+'</button></div>';
+  if(!built){return html+'<div class="small muted">'+esc(t("noExamDate"))+'</div>';}
+  if(built.daysLeft<0)return html+'<div class="small muted">'+esc(t("examPassed",{subject:sub.name}))+'</div>';
+  html+='<div class="small"><strong>'+esc(built.daysLeft===0?t("examToday",{subject:sub.name}):t("examInDays",{n:arNum(built.daysLeft),subject:sub.name}))+'</strong></div>';
+  var today=built.days[0],doneMap=plan.done||{};
+  var total=0,done=0;
+  built.days.forEach(function(day){day.tasks.forEach(function(task){total++;if(doneMap[day.date+"|"+task.id])done++;});});
+  html+='<div class="small muted">'+esc(t("planProgress",{done:arNum(done),total:arNum(total)}))+'</div>'+
+    '<div class="progress"><i style="width:'+(total?Math.round(done/total*100):0)+'%"></i></div>'+
+    '<div class="small"><strong>'+esc(t("todayTasks"))+'</strong></div>';
+  today.tasks.forEach(function(task){
+    var key=today.date+"|"+task.id;
+    html+='<label class="row small" style="align-items:center;gap:8px;cursor:pointer"><input type="checkbox" '+(doneMap[key]?"checked":"")+
+      ' onchange="togglePlanTask(\''+esc(sub.id)+'\',\''+esc(key)+'\',this.checked)" style="width:auto;margin:0"> '+esc(taskLabel(task))+'</label>';
+  });
+  return html;
+}
+function setExamDate(id){
+  var inp=document.getElementById("examDate-"+id);if(!inp||!inp.value)return;
+  if(!state.examPlans)state.examPlans={};
+  var prev=state.examPlans[id]||{};
+  state.examPlans[id]={date:inp.value,done:prev.done||{}};
+  save();renderAll();
+}
+function togglePlanTask(id,key,checked){
+  if(!state.examPlans)state.examPlans={};
+  if(!state.examPlans[id])state.examPlans[id]={date:"",done:{}};
+  if(!state.examPlans[id].done)state.examPlans[id].done={};
+  state.examPlans[id].done[key]=!!checked;
+  save();renderMyAccount();renderDashboard();
+}
+function renderDashCountdown(){
+  var el=document.getElementById("dashCountdown");if(!el)return;
+  var items=state.subjects.map(function(sub){
+    var plan=(state.examPlans||{})[sub.id];
+    if(!plan||!plan.date)return null;
+    var left=daysUntilExam(plan.date);
+    if(left===null||left<0)return null;
+    return {sub:sub,left:left};
+  }).filter(Boolean).sort(function(a,b){return a.left-b.left;});
+  if(!items.length){el.innerHTML="";return;}
+  el.innerHTML='<div class="card"><h3>'+esc(t("countdownTitle"))+'</h3>'+items.map(function(x){
+    return '<div class="row"><strong>'+esc(x.sub.name)+'</strong><span class="badge">'+
+      esc(x.left===0?t("examToday",{subject:x.sub.name}):t("examInDays",{n:arNum(x.left),subject:x.sub.name}))+'</span></div>';
+  }).join("")+'</div>';
+}
+
 function renderMyAccount(){
   var el=document.getElementById("myAccountArea");if(!el)return;
   var name=(state.profile&&state.profile.name)||(authUser&&authUser.displayName)||t("studentWord");
@@ -2703,7 +2973,10 @@ function renderMyAccount(){
   var html='<div class="card"><p><strong>'+esc(name)+'</strong><br>'+
     '<span class="muted" dir="ltr">'+esc(email)+'</span></p>'+
     '<p class="muted">'+esc(t("accountSummary"))+'</p>'+
-    '<p class="small muted">'+esc(t("readinessHint"))+'</p></div>'+
+    '<p class="small muted">'+esc(t("readinessHint"))+'</p>'+
+    '<p class="small muted" id="syncStatus"></p>'+
+    '<button class="btn" onclick="go(\'dashboard\')">📊 '+esc(t("dashboard"))+'</button> '+
+    '<button class="btn" id="installBtnAccount" style="display:none" onclick="installApp()">'+esc(t("installApp"))+'</button></div>'+
     '<div class="grid statGrid4">'+stats.map(function(x){
       return '<div class="card"><div class="muted">'+esc(x[0])+'</div><div class="stat">'+esc(x[1])+'</div></div>';
     }).join("")+'</div>'+
@@ -2722,7 +2995,7 @@ function renderMyAccount(){
       return '<div class="qitem"><div class="row"><strong>'+esc(sub.name)+'</strong>'+
         '<span class="badge">'+esc(t("questionsBadge",{n:arNum(qs.length)}))+'</span>'+
         '<span class="badge">'+esc(t("attemptsBadge",{n:arNum(rd.attempts)}))+'</span></div>'+
-        readinessHtml(rd)+
+        readinessHtml(rd)+examPlanHtml(sub)+
         '<div class="small muted">'+(last?esc(t("lastActivity",{date:new Date(last).toLocaleString(dateLocale())})):esc(t("noActivityYet")))+'</div>'+
         '<div class="row" style="margin-top:8px">'+
         '<button class="btn" onclick="openSubjectInLibrary(\''+esc(sub.id)+'\')">'+esc(t("openSubject"))+'</button>'+
@@ -2731,9 +3004,10 @@ function renderMyAccount(){
         '</div></div>';
     }).join("");
   }
-  el.innerHTML=html;
+  el.innerHTML=html;renderSyncStatus();updateInstallButtons();
 }
 function renderDashboard(){
+  renderDashCountdown();
   var r=state.results,avg=r.length?Math.round(r.reduce(function(a,x){return a+x.score;},0)/r.length):0,
       best=r.length?Math.max.apply(null,r.map(function(x){return x.score;})):0;
   document.getElementById("dashStats").innerHTML=
@@ -2766,7 +3040,7 @@ function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
     });}
   if(Array.isArray(state.practice))state.practice=state.practice.filter(function(x){return x.subjectId!==id;});
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
-  if(state.chatSubjectId===id)state.chatSubjectId="";
+  if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
 
 /* ---- upload & extraction ---- */
@@ -3768,6 +4042,8 @@ function setLang(l){
   applyStaticI18n();
   var themeBtn=document.querySelector(".themeBtn");
   if(themeBtn)themeBtn.title=t("themeTitle");
+  var logoutBtn=document.getElementById("logoutBtn");
+  if(logoutBtn){logoutBtn.title=isEn()?"Sign out":"تسجيل خروج";logoutBtn.setAttribute("aria-label",logoutBtn.title);}
   var langBtn=document.getElementById("langBtn");
   if(langBtn)langBtn.textContent=state.lang==="ar"?"EN":"عربي";
   var cancelBtn=document.getElementById("aiCancelBtn"),retryBtn=document.getElementById("aiRetryBtn");
@@ -3785,10 +4061,10 @@ function toggleTheme(){var t=document.documentElement.dataset.theme==="dark"?"li
 function saveProfile(){state.profile.name=document.getElementById("profileName").value.trim();save();renderAuthUser();
   if(authUser&&authUser.updateProfile)authUser.updateProfile({displayName:state.profile.name}).catch(function(){});
   toast(t("nameSaved"));}
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[]},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{}},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[]};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:(authUser&&authUser.displayName)||""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
   drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
@@ -3824,6 +4100,8 @@ function renderAuthUser(){
   var email=(authUser&&authUser.email)||"";
   if(chip)chip.classList.toggle("show",!!authUser);
   if(who)who.textContent=firstNameOf(name)||email;
+  var av=document.getElementById("userAvatar");
+  if(av)av.textContent=(firstNameOf(name)||email||"🎓").trim().charAt(0).toUpperCase()||"🎓";
   var an=document.getElementById("accountName"),ae=document.getElementById("accountEmail");
   if(an)an.textContent=name||t("studentWord");
   if(ae)ae.textContent=email||"—";
@@ -3835,11 +4113,12 @@ function enterApp(user){
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
   var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
   initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
-  go("landing");
+  go("landing");startCloudSync();
 }
 function leaveApp(){
+  stopCloudSync();
   authUser=null;
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[]};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
@@ -3929,7 +4208,9 @@ function initAuth(){
 if(typeof document!=="undefined"){
   document.addEventListener("DOMContentLoaded",function(){
     initAuth();initImageViewer();
-    document.querySelectorAll("#mainNav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
+    document.querySelectorAll("#mainNav button[data-view]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
+    document.addEventListener("click",function(ev){var sh=document.getElementById("moreNavSheet");
+      if(sh&&sh.classList.contains("show")&&!sh.contains(ev.target))closeMoreNav();});
     var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
     dz.addEventListener("click",function(){fi.click();});
     fi.addEventListener("change",function(){handleFiles([...fi.files]);fi.value="";});
@@ -3946,7 +4227,7 @@ if(typeof document!=="undefined"){
         state.plan=d.plan||[];state.profile=d.profile||{name:""};state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
-        state.practice=Array.isArray(d.practice)?d.practice:[];
+        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};
         chatSubjectApplied=false;
         save();renderAll();renderChat();toast(t("imported"));
       }catch(e){toast(t("importFailed")+e.message);}
@@ -3954,6 +4235,35 @@ if(typeof document!=="undefined"){
     });
   });
 }
+
+/* ===== PWA install ===== */
+var deferredInstallPrompt=null;
+function isIosDevice(){return typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent||"");}
+function isStandaloneApp(){return (typeof window!=="undefined"&&!!window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||(typeof navigator!=="undefined"&&navigator.standalone===true);}
+function updateInstallButtons(){
+  var show=!isStandaloneApp()&&(!!deferredInstallPrompt||isIosDevice());
+  ["installBtn","installBtnAccount"].forEach(function(id){
+    var b=document.getElementById(id);if(b){b.style.display=show?"":"none";b.textContent=t("installApp");}
+  });
+}
+if(typeof window!=="undefined")window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredInstallPrompt=e;updateInstallButtons();});
+if(typeof window!=="undefined")window.addEventListener("appinstalled",function(){deferredInstallPrompt=null;updateInstallButtons();toast(t("installDone"));});
+function installApp(){
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(function(){deferredInstallPrompt=null;updateInstallButtons();});
+  }else if(isIosDevice()){toast(t("installIos"));}
+}
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+  var swReloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){
+    if(swReloaded)return;swReloaded=true;
+  });
+}
+if(typeof document!=="undefined")updateInstallButtons();
 </script>
 </body>
 </html>
