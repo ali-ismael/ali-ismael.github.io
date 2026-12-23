@@ -312,7 +312,7 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
     <button data-view="library" data-i18n="library">المكتبة والخطة</button>
     <button data-view="exam" data-i18n="exam">الامتحان</button>
     <button data-view="report" data-i18n="report">التقرير</button>
-    <button data-view="account" data-i18n="account">الحساب والباقات</button>
+    <button data-view="account">الباقات</button>
   </nav>
   <span class="userChip" id="userChip"><span class="who" id="userWho"></span><button class="btn" type="button" onclick="signOutUser()">تسجيل خروج</button></span>
   <button class="btn themeBtn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
@@ -340,8 +340,8 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
   </div>
   <h2 data-i18n="packages">الباقات</h2>
   <div class="grid">
-    <div class="card"><h3>مجانية محدودة</h3><p class="stat">0</p><ul><li>بنك أسئلة محلي خاص بيك</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
-    <div class="card"><h3>مدفوعة شهرية <span class="badge">قريبًا — عرض محلي فقط</span></h3><p class="stat">—</p><ul><li>مزامنة سحابية بين الأجهزة (غير مفعّلة حاليًا)</li><li>حدود رفع أعلى وتحليل أعمق</li><li>دفع حقيقي غير متاح في هذه النسخة المحلية</li></ul><button class="btn" onclick="go('account')">عرض التفاصيل</button></div>
+    <div class="card"><h3>المجانية <span class="badge">شغالة دلوقتي ✅</span></h3><p class="stat">0</p><ul><li>بنك أسئلة محلي خاص بيك</li><li>رفع PDF وصور ومعالجة على الجهاز</li><li>امتحانات وتقارير أساسية</li></ul><button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
+    <div class="card"><h3>المدفوعة الشهرية <span class="badge">قريبًا إن شاء الله</span></h3><p class="stat">—</p><ul><li>مزايا إضافية هنعلن عنها وقت الإطلاق</li></ul><button class="btn" onclick="go('account')">عرض التفاصيل</button></div>
   </div>
 </section>
 
@@ -355,6 +355,34 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
     <div id="subjectsList"></div>
   </div>
   <div class="card"><h3>أحدث النتائج</h3><div id="recentResults"></div></div>
+  <details class="card"><summary>⚙️ الإعدادات</summary>
+    <div class="grid">
+    <div class="card"><h3>حسابي</h3>
+      <p><strong id="accountName">—</strong><br><span class="muted" id="accountEmail" dir="ltr">—</span></p>
+      <label>اسمك</label><input id="profileName" placeholder="اسم الطالب">
+      <button class="btn primary" onclick="saveProfile()">حفظ الاسم</button>
+      <button class="btn danger" onclick="signOutUser()">تسجيل خروج</button>
+      <p class="small muted">موادك وأسئلتك ونتائجك محفوظة على هذا الجهاز ومربوطة بحسابك، فلو دخل حساب تاني على نفس الجهاز بياناتك مش هتظهر له.</p>
+      <label>لغة الواجهة / UI language</label>
+      <div class="row"><button class="btn" onclick="setLang('ar')">العربية</button><button class="btn" onclick="setLang('en')">English</button></div>
+    </div>
+    <div class="card"><h3>✅ جاهز للعمل</h3>
+      <p class="small muted">مفتاحك المجاني الخاص لشرح الصور وحل الأسئلة وتوليدها. يتحفظ على جهازك فقط (localStorage) ولا يتبعت لأي مكان غير Google.</p>
+      <label>API Key</label><input id="geminiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
+      <div class="row"><button class="btn primary" onclick="saveGeminiKey()">حفظ المفتاح</button>
+      <button class="btn danger" onclick="clearGeminiKey()">مسح المفتاح</button></div>
+      <p class="small" id="geminiStatus"></p>
+      <p class="small muted">تجيبه مجانًا من: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio — API Keys</a><br>
+      1) افتح الرابط وسجّل بحساب Google. 2) اضغط Create API key. 3) انسخ المفتاح والصقه هنا واضغط حفظ.</p>
+    </div>
+    <div class="card"><h3>بياناتي</h3>
+      <button class="btn" onclick="exportData()">⬇ تصدير JSON</button>
+      <label style="display:block;margin-top:12px">استيراد JSON</label>
+      <input type="file" id="importFile" accept=".json,application/json">
+      <button class="btn danger" onclick="clearData()">🗑 مسح بيانات حسابي على هذا الجهاز</button>
+    </div>
+    </div>
+  </details>
 </section>
 
 <!-- 3 UPLOAD -->
@@ -483,38 +511,20 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
   <div id="reportArea"><div class="card"><p class="muted">لا نتائج بعد — ابدأ امتحانًا أولًا.</p><button class="btn primary" onclick="go('exam')">إلى الامتحان</button></div></div>
 </section>
 
-<!-- 7 ACCOUNT -->
+<!-- 7 PACKAGES -->
 <section class="view" id="view-account">
-  <h2 data-i18n="account">الحساب والباقات</h2>
+  <h2>الباقات</h2>
   <div class="grid">
-    <div class="card"><h3>حسابي</h3>
-      <p><strong id="accountName">—</strong><br><span class="muted" id="accountEmail" dir="ltr">—</span></p>
-      <label>اسمك</label><input id="profileName" placeholder="اسم الطالب">
-      <button class="btn primary" onclick="saveProfile()">حفظ الاسم</button>
-      <button class="btn danger" onclick="signOutUser()">تسجيل خروج</button>
-      <p class="small muted">موادك وأسئلتك ونتائجك محفوظة على هذا الجهاز ومربوطة بحسابك، فلو دخل حساب تاني على نفس الجهاز بياناتك مش هتظهر له.</p>
-      <label>لغة الواجهة / UI language</label>
-      <div class="row"><button class="btn" onclick="setLang('ar')">العربية</button><button class="btn" onclick="setLang('en')">English</button></div>
-    </div>
-    <div class="card"><h3>الباقات</h3>
-      <p><strong>مجانية محدودة:</strong> كل المزايا المحلية الحالية.</p>
-      <p><strong>مدفوعة شهرية:</strong> <span class="badge">غير مفعّلة</span> لا يوجد دفع حقيقي في هذه النسخة؛ العرض للتوضيح فقط.</p>
-    </div>
-    <div class="card"><h3>✅ جاهز للعمل</h3>
-      <p class="small muted">مفتاحك المجاني الخاص لشرح الصور وحل الأسئلة وتوليدها. يتحفظ على جهازك فقط (localStorage) ولا يتبعت لأي مكان غير Google.</p>
-      <label>API Key</label><input id="geminiKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
-      <div class="row"><button class="btn primary" onclick="saveGeminiKey()">حفظ المفتاح</button>
-      <button class="btn danger" onclick="clearGeminiKey()">مسح المفتاح</button></div>
-      <p class="small" id="geminiStatus"></p>
-      <p class="small muted">تجيبه مجانًا من: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio — API Keys</a><br>
-      1) افتح الرابط وسجّل بحساب Google. 2) اضغط Create API key. 3) انسخ المفتاح والصقه هنا واضغط حفظ.</p>
-    </div>
-    <div class="card"><h3>بياناتي</h3>
-      <button class="btn" onclick="exportData()">⬇ تصدير JSON</button>
-      <label style="display:block;margin-top:12px">استيراد JSON</label>
-      <input type="file" id="importFile" accept=".json,application/json">
-      <button class="btn danger" onclick="clearData()">🗑 مسح بيانات حسابي على هذا الجهاز</button>
-    </div>
+    <div class="card"><h3>المجانية <span class="badge">شغالة دلوقتي ✅</span></h3><p class="stat">0</p>
+      <ul><li>بنك أسئلة محلي خاص بيك</li><li>رفع PDF وصور ومعالجة على الجهاز</li>
+      <li>شرح وحل وتوليد أسئلة ومحادثة لكل مادة</li><li>امتحانات وتقارير أخطاء</li></ul>
+      <button class="btn primary" onclick="go('dashboard')">استخدمها الآن</button></div>
+    <div class="card"><h3>المدفوعة الشهرية <span class="badge">قريبًا إن شاء الله</span></h3><p class="stat">—</p>
+      <ul><li>مزايا إضافية هنعلن عنها وقت الإطلاق</li></ul>
+      <button class="btn" disabled>قريبًا إن شاء الله</button></div>
+    <div class="card"><h3>المدفوعة السنوية <span class="badge">قريبًا إن شاء الله</span></h3><p class="stat">—</p>
+      <ul><li>مزايا إضافية هنعلن عنها وقت الإطلاق</li></ul>
+      <button class="btn" disabled>قريبًا إن شاء الله</button></div>
   </div>
 </section>
 </main>
@@ -1324,7 +1334,7 @@ explanationTitle:"📖 الشرح",saveExplanation:"💾 حفظ الشرح في 
 generatedN:"اتولّد {n} سؤالًا",solvedN:"اتحلّ {n} سؤالًا",importantOfThem:" — منها ",reviewImportantFirst:"الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.",
 reviewBelow:"✅ خلص — راجع الأسئلة تحت واحفظها",cancelledMsg:"اتلغى. تقدر تبدأ تاني في أي وقت.",
 busyMsg:"معلش، ما قدرناش نكمل دلوقتي. دوس «جرّب تاني» وهيشتغل.",noValidQuestions:"ما طلعش أسئلة صالحة — جرّب صورة أوضح أو ملف تاني.",
-keyNotWorking:"المفتاح مش شغال — راجعه والصقه تاني في الحساب والباقات.",pasteKeyFirst:"الصق المفتاح أولًا",keySaved:"حُفظ مفتاحك على جهازك ✅",keyCleared:"اتمسح المفتاح",
+keyNotWorking:"المفتاح مش شغال — راجعه والصقه تاني في إعدادات لوحة التحكم.",pasteKeyFirst:"الصق المفتاح أولًا",keySaved:"حُفظ مفتاحك على جهازك ✅",keyCleared:"اتمسح المفتاح",
 keyOwnStatus:"✅ شغال بمفتاحك الخاص المحفوظ على هذا الجهاز.",keyReadyStatus:"✅ جاهز — ارفع واشتغل على طول، من غير مفتاح. (اختياري: حط مفتاحك الخاص لو عايز حصتك لوحدك.)",
 noExplanationToSave:"لا شرح لحفظه",explanationSaved:"اتحفظ الشرح في ملاحظات المادة ✅",showExplanation:"عرض الشرح",
 noNotes:"لا ملاحظات شرح بعد — ارفع صور شرح واختر «اشرح لي جزء معيّن».",
@@ -1394,7 +1404,7 @@ explanationTitle:"📖 Explanation",saveExplanation:"💾 Save explanation to su
 generatedN:"Generated {n} questions",solvedN:"Solved {n} questions",importantOfThem:" — including ",reviewImportantFirst:"Important questions ⭐ first. Review them and save them to the subject bank below.",
 reviewBelow:"✅ Done — review the questions below and save them",cancelledMsg:"Cancelled. You can start again anytime.",
 busyMsg:"Sorry, we could not finish right now. Tap “Try again” and it should work.",noValidQuestions:"No valid questions came out — try a clearer image or another file.",
-keyNotWorking:"The key is not working — check it and paste it again in Account & Plans.",pasteKeyFirst:"Paste the key first",keySaved:"Your key was saved on this device ✅",keyCleared:"Key cleared",
+keyNotWorking:"The key is not working — check it and paste it again in the Dashboard settings.",pasteKeyFirst:"Paste the key first",keySaved:"Your key was saved on this device ✅",keyCleared:"Key cleared",
 keyOwnStatus:"✅ Working with your own key saved on this device.",keyReadyStatus:"✅ Ready — upload and start right away, no key needed. (Optional: add your own key for your own quota.)",
 noExplanationToSave:"No explanation to save",explanationSaved:"Explanation saved to subject notes ✅",showExplanation:"Show explanation",
 noNotes:"No saved explanations yet — upload explanation images and choose “Explain a part for me”.",
@@ -1565,7 +1575,10 @@ var STATIC_EN={
 "ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم — جاهز — ارفع واشتغل على طول، من غير أي مفتاح.":"Upload explanation images or a questions PDF: explain a part, generate questions, or solve questions and pick the important ones — ready to use, no key needed.",
 "🔒 بياناتك لوحدك":"🔒 Your data stays yours",
 "موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.":"Your subjects, questions and results are saved in your browser under your account, with JSON export and import.",
-"الباقات":"Plans","مجانية محدودة":"Limited free","بنك أسئلة محلي خاص بيك":"Your own local question bank",
+"الباقات":"Packages","⚙️ الإعدادات":"⚙️ Settings","المجانية":"Free","شغالة دلوقتي ✅":"Active now ✅",
+"شرح وحل وتوليد أسئلة ومحادثة لكل مادة":"Explain, solve, generate questions and chat per subject","امتحانات وتقارير أخطاء":"Exams and mistakes reports",
+"المدفوعة الشهرية":"Monthly paid","المدفوعة السنوية":"Yearly paid","قريبًا إن شاء الله":"Coming soon, God willing",
+"مزايا إضافية هنعلن عنها وقت الإطلاق":"Extra features will be announced at launch","مجانية محدودة":"Limited free","بنك أسئلة محلي خاص بيك":"Your own local question bank",
 "رفع PDF وصور ومعالجة على الجهاز":"PDF and image upload, processed on your device","امتحانات وتقارير أساسية":"Basic exams and reports",
 "استخدمها الآن":"Use it now","مدفوعة شهرية":"Monthly paid","قريبًا — عرض محلي فقط":"Coming soon — local preview only",
 "مزامنة سحابية بين الأجهزة (غير مفعّلة حاليًا)":"Cloud sync between devices (not active yet)",
