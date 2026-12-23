@@ -261,7 +261,21 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
 .sourceModalCard{background:var(--surface);color:var(--text);border-radius:18px;max-width:min(960px,100%);max-height:92dvh;overflow:auto;padding:16px;box-shadow:var(--shadow)}
 .sourceModalCard img{display:block;width:100%;max-height:74dvh;object-fit:contain;background:#fff;border-radius:10px}
 .sourceCandidates{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-@media print{#sourceModal,.sourceBtn{display:none!important}}
+@media print{#sourceModal,#imgViewer,.sourceBtn{display:none!important}}
+/* ===== image viewer: zoom / pan / rotate, background scroll locked ===== */
+body.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
+html.viewer-locked{overflow:hidden!important;overscroll-behavior:none}
+#imgViewer{display:none;position:fixed;inset:0;z-index:200;background:rgba(2,6,23,.96);flex-direction:column;overscroll-behavior:none;touch-action:none}
+#imgViewer.show{display:flex}
+.viewerBar{display:flex;align-items:center;gap:6px;padding:10px 12px;color:#fff;flex-wrap:wrap}
+.viewerBar .viewerTitle{flex:1;font-weight:800;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewerBar button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;min-width:44px;min-height:44px;padding:8px 13px;cursor:pointer;font-weight:800;font-size:1rem}
+.viewerBar button:active{background:rgba(255,255,255,.3)}
+.viewerZoom{min-width:58px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+#viewerStage{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#viewerStage.dragging{cursor:grabbing}
+#viewerImg{position:absolute;left:50%;top:50%;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform}
+.viewerHint{color:rgba(255,255,255,.75);text-align:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));font-size:.88rem}
 </style>
 </head>
 <body class="auth-locked">
@@ -536,6 +550,20 @@ html[dir="ltr"] .sourceBtn{margin:6px 0 0 4px}
     <button class="btn" type="button" id="sourceModalClose" onclick="closeSourceModal()">إغلاق ✕</button></div>
     <div id="sourceModalBody"></div>
   </div>
+</div>
+<div id="imgViewer" role="dialog" aria-modal="true">
+  <div class="viewerBar">
+    <span class="viewerTitle" id="viewerTitle"></span>
+    <button type="button" id="viewerZoomOut" onclick="viewerZoomStep(0.8)" aria-label="تصغير">−</button>
+    <span class="viewerZoom" id="viewerZoomPct">100%</span>
+    <button type="button" id="viewerZoomIn" onclick="viewerZoomStep(1.25)" aria-label="تكبير">+</button>
+    <button type="button" id="viewerRotL" onclick="viewerRotate(-90)" aria-label="تدوير شمال">⟲</button>
+    <button type="button" id="viewerRotR" onclick="viewerRotate(90)" aria-label="تدوير يمين">⟳</button>
+    <button type="button" id="viewerReset" onclick="viewerReset()">إعادة ضبط</button>
+    <button type="button" id="viewerClose" onclick="closeImageViewer()">إغلاق ✕</button>
+  </div>
+  <div id="viewerStage"><img id="viewerImg" alt="" draggable="false"></div>
+  <div class="viewerHint" id="viewerHint"></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1297,7 +1325,7 @@ function moveChatBucket(store,fromKey,toKey){
 function uiLang(){try{return (typeof state!=="undefined"&&state&&state.lang)==="en"?"en":"ar";}catch(e){return "ar";}}
 function isEn(){return uiLang()==="en";}
 var STR={
-ar:{appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
+ar:{appTitle:"مساعد المذاكرة الذكي",source:"المصدر",showSource:"وريني المصدر",close:"إغلاق ✕",enlarge:"تكبير",zoomIn:"تكبير",zoomOut:"تصغير",rotateLeft:"تدوير شمال",rotateRight:"تدوير يمين",resetView:"إعادة ضبط",viewerHint:"كبّر بعجلة الفأرة أو بإصبعين، واسحب الصورة لتحريكها، ودوس مرتين للتكبير والتصغير",openOriginal:"فتح الملف الأصلي",downloadOriginal:"تنزيل الملف الأصلي",
 sourceImage:"الصورة المصدر",sourcePdfPage:"صفحة {page} من الملف المصدر",sourcePdf:"الملف المصدر",sourceFile:"الملف المصدر",sourceLoading:"يتم تجهيز المصدر…",
 sourceMissing:"المصدر ده مش محفوظ على الجهاز — غالبًا اترفع قبل ما نضيف حفظ المصادر. ارفعه تاني وهيتحفظ وتقدر ترجع له في أي وقت.",
 sourceNone:"معلش يا {name}، الملفات اللي اترفعت قبل ما نضيف حفظ المصادر ما اتحفظتش، فمش هقدر أوريك الصورة أو الـPDF بتاع الشرح ده. ارفع الصورة أو الـPDF مرة واحدة تاني، وبعدها اسألني «وريني المصدر» وهبعتها لك على طول.",
@@ -1367,7 +1395,7 @@ authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب راب�
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
 chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي"},
-en:{appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",openOriginal:"Open original file",downloadOriginal:"Download original file",
+en:{appTitle:"Smart Study Assistant",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
 sourceNone:"Sorry {name}, files uploaded before source saving was added were not kept, so I cannot show you the image or PDF behind this. Upload the image or PDF once more, then ask me to show the source and I will send it right away.",
@@ -1703,7 +1731,7 @@ function applyStaticI18n(){
   }
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml};}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject"};
@@ -1880,22 +1908,187 @@ function hydrateSourceViews(root){
   });
 }
 function sourceViewFromEl(el){return el&&el.closest?el.closest(".sourceView"):null;}
+/* --- background scroll lock while any viewer/modal is open --- */
+var scrollLockCount=0,savedScrollY=0;
+function lockBackgroundScroll(){
+  if(scrollLockCount===0){
+    savedScrollY=window.scrollY||window.pageYOffset||0;
+    document.documentElement.classList.add("viewer-locked");
+    document.body.classList.add("viewer-locked");
+  }
+  scrollLockCount++;
+}
+function unlockBackgroundScroll(){
+  scrollLockCount=Math.max(0,scrollLockCount-1);
+  if(scrollLockCount===0){
+    document.documentElement.classList.remove("viewer-locked");
+    document.body.classList.remove("viewer-locked");
+    window.scrollTo(0,savedScrollY);
+  }
+}
 function openSourceModal(title,bodyHtml){
   var modal=document.getElementById("sourceModal");if(!modal)return;
   document.getElementById("sourceModalTitle").textContent=title||t("source");
   document.getElementById("sourceModalClose").textContent=t("close");
   var body=document.getElementById("sourceModalBody");
-  body.innerHTML=bodyHtml;modal.classList.add("show");hydrateSourceViews(body);
+  var wasOpen=modal.classList.contains("show");
+  body.innerHTML=bodyHtml;modal.classList.add("show");
+  if(!wasOpen)lockBackgroundScroll();
+  hydrateSourceViews(body);
 }
 function closeSourceModal(){
   var modal=document.getElementById("sourceModal");
-  if(modal)modal.classList.remove("show");
+  if(modal&&modal.classList.contains("show")){modal.classList.remove("show");unlockBackgroundScroll();}
+}
+/* --- image viewer: wheel / pinch zoom, drag pan, rotate, reset --- */
+var viewerState={scale:1,x:0,y:0,rot:0};
+function clampViewerScale(s){return Math.min(6,Math.max(0.5,s));}
+function viewerFitSize(stageW,stageH,natW,natH,rot){
+  if(!natW||!natH)return{w:stageW,h:stageH};
+  var swapped=Math.abs(rot%180)===90;
+  var fit=Math.min(stageW/(swapped?natH:natW),stageH/(swapped?natW:natH));
+  if(!(fit>0))fit=1;
+  return{w:Math.round(natW*fit),h:Math.round(natH*fit)};
+}
+function applyViewerTransform(){
+  var img=document.getElementById("viewerImg"),stage=document.getElementById("viewerStage");
+  if(!img||!stage)return;
+  var fit=viewerFitSize(stage.clientWidth,stage.clientHeight,img.naturalWidth,img.naturalHeight,viewerState.rot);
+  img.style.width=fit.w+"px";img.style.height=fit.h+"px";
+  img.style.marginLeft=(-fit.w/2)+"px";img.style.marginTop=(-fit.h/2)+"px";
+  img.style.transform="translate("+viewerState.x+"px,"+viewerState.y+"px) rotate("+viewerState.rot+"deg) scale("+viewerState.scale+")";
+  var pct=document.getElementById("viewerZoomPct");
+  if(pct)pct.textContent=Math.round(viewerState.scale*100)+"%";
+}
+function viewerZoomAt(factor,cx,cy){
+  var stage=document.getElementById("viewerStage");if(!stage)return;
+  var rect=stage.getBoundingClientRect();
+  var px=(cx==null?rect.width/2:cx-rect.left)-rect.width/2;
+  var py=(cy==null?rect.height/2:cy-rect.top)-rect.height/2;
+  var old=viewerState.scale;
+  viewerState.scale=clampViewerScale(old*factor);
+  var ratio=viewerState.scale/old;
+  viewerState.x=px-(px-viewerState.x)*ratio;
+  viewerState.y=py-(py-viewerState.y)*ratio;
+  applyViewerTransform();
+}
+function viewerZoomStep(factor){viewerZoomAt(factor,null,null);}
+function viewerRotate(deg){
+  viewerState.rot=((viewerState.rot+deg)%360+360)%360;
+  applyViewerTransform();
+}
+function viewerReset(){
+  viewerState={scale:1,x:0,y:0,rot:0};
+  applyViewerTransform();
+}
+function openImageViewer(src,label){
+  initImageViewer();
+  var viewer=document.getElementById("imgViewer"),img=document.getElementById("viewerImg");
+  if(!viewer||!img||!src)return;
+  document.getElementById("viewerTitle").textContent=label||t("sourceImage");
+  document.getElementById("viewerClose").textContent=t("close");
+  document.getElementById("viewerReset").textContent=t("resetView");
+  document.getElementById("viewerHint").textContent=t("viewerHint");
+  document.getElementById("viewerZoomIn").setAttribute("aria-label",t("zoomIn"));
+  document.getElementById("viewerZoomIn").title=t("zoomIn");
+  document.getElementById("viewerZoomOut").setAttribute("aria-label",t("zoomOut"));
+  document.getElementById("viewerZoomOut").title=t("zoomOut");
+  document.getElementById("viewerRotL").setAttribute("aria-label",t("rotateLeft"));
+  document.getElementById("viewerRotL").title=t("rotateLeft");
+  document.getElementById("viewerRotR").setAttribute("aria-label",t("rotateRight"));
+  document.getElementById("viewerRotR").title=t("rotateRight");
+  viewerState={scale:1,x:0,y:0,rot:0};
+  img.alt=label||"";
+  img.onload=function(){applyViewerTransform();};
+  img.src=src;
+  var wasOpen=viewer.classList.contains("show");
+  viewer.classList.add("show");
+  if(!wasOpen)lockBackgroundScroll();
+  applyViewerTransform();
+}
+function closeImageViewer(){
+  var viewer=document.getElementById("imgViewer");
+  if(viewer&&viewer.classList.contains("show")){viewer.classList.remove("show");unlockBackgroundScroll();}
+}
+function initImageViewer(){
+  var viewer=document.getElementById("imgViewer"),stage=document.getElementById("viewerStage");
+  if(!viewer||!stage||stage.dataset.viewerInit)return;
+  stage.dataset.viewerInit="1";
+  /* nothing behind the viewer may scroll: swallow wheel/touchmove on it */
+  viewer.addEventListener("wheel",function(e){
+    e.preventDefault();
+    viewerZoomAt(e.deltaY<0?1.12:0.89,e.clientX,e.clientY);
+  },{passive:false});
+  viewer.addEventListener("touchmove",function(e){e.preventDefault();},{passive:false});
+  var pointers={},pinchDist=0,lastTap=0,moved=0,downTarget=null;
+  function pointerList(){return Object.keys(pointers).map(function(k){return pointers[k];});}
+  stage.addEventListener("pointerdown",function(e){
+    stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved=0;downTarget=e.target;
+    var list=pointerList();
+    if(list.length===2)pinchDist=Math.hypot(list[0].x-list[1].x,list[0].y-list[1].y);
+    stage.classList.add("dragging");
+  });
+  stage.addEventListener("pointermove",function(e){
+    var prev=pointers[e.pointerId];if(!prev)return;
+    var list=pointerList();
+    if(list.length===2){
+      pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+      var now=pointerList();
+      var dist=Math.hypot(now[0].x-now[1].x,now[0].y-now[1].y);
+      var midX=(now[0].x+now[1].x)/2,midY=(now[0].y+now[1].y)/2;
+      if(pinchDist>0&&dist>0)viewerZoomAt(dist/pinchDist,midX,midY);
+      pinchDist=dist;moved+=10;
+      return;
+    }
+    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved+=Math.abs(dx)+Math.abs(dy);
+    viewerState.x+=dx;viewerState.y+=dy;
+    applyViewerTransform();
+  });
+  function endPointer(e){
+    var wasPinch=pointerList().length>1;
+    delete pointers[e.pointerId];
+    if(!pointerList().length)stage.classList.remove("dragging");
+    pinchDist=0;
+    if(wasPinch)return;
+    var now=Date.now();
+    if(moved<8&&now-lastTap<350){
+      lastTap=0;
+      if(viewerState.scale>1.05){viewerState.scale=1;viewerState.x=0;viewerState.y=0;applyViewerTransform();}
+      else viewerZoomAt(2.5,e.clientX,e.clientY);
+      return;
+    }
+    if(moved<8)lastTap=now;
+    /* tap on the empty backdrop (not the image) closes */
+    if(moved<8&&downTarget===stage)setTimeout(function(){
+      if(Date.now()-lastTap>=350)closeImageViewer();
+    },360);
+  }
+  stage.addEventListener("pointerup",endPointer);
+  stage.addEventListener("pointercancel",endPointer);
+  stage.addEventListener("dblclick",function(e){e.preventDefault();});
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape")return;
+    if(viewer.classList.contains("show"))closeImageViewer();
+    else closeSourceModal();
+  });
+  window.addEventListener("resize",function(){
+    if(viewer.classList.contains("show"))applyViewerTransform();
+  });
 }
 function enlargeSource(el){
   var view=sourceViewFromEl(el);if(!view)return;
   var ref={fileId:view.getAttribute("data-source-file"),page:parseInt(view.getAttribute("data-source-page"),10)||null};
   var label=(view.querySelector(".sourceMeta")||{}).textContent||t("source");
-  openSourceModal(label,sourceViewHtml(ref,label));
+  var img=view.querySelector(".sourceImg");
+  if(img&&img.src&&img.style.display!=="none"){openImageViewer(img.src,label);return;}
+  sourceDisplay(ref).then(function(disp){
+    if(disp&&disp.url)openImageViewer(disp.url,sourceLabelFor(ref,disp.rec));
+    else openSourceModal(label,sourceViewHtml(ref,label));
+  }).catch(function(){openSourceModal(label,sourceViewHtml(ref,label));});
 }
 async function showSourceById(fileId,page,encSubjectKey){
   var subjectKey="";try{subjectKey=decodeURIComponent(encSubjectKey||"");}catch(e){}
@@ -3146,7 +3339,7 @@ function initAuth(){
 
 if(typeof document!=="undefined"){
   document.addEventListener("DOMContentLoaded",function(){
-    initAuth();
+    initAuth();initImageViewer();
     document.querySelectorAll("#mainNav button").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.view);});});
     var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
     dz.addEventListener("click",function(){fi.click();});
