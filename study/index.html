@@ -401,12 +401,12 @@ th,td{padding:10px 12px}
 header{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px) saturate(1.4);
   border-bottom:1px solid var(--border);box-shadow:none}
 .bar{max-width:1280px;margin:auto;padding:0 20px;min-height:64px;display:flex;align-items:center;gap:20px;flex-wrap:nowrap}
-.logo{display:inline-flex;align-items:center;gap:10px;flex:0 0 auto;background:none;border:0;padding:6px 0;cursor:pointer;
-  font-weight:900;font-size:1.08rem;color:var(--text);white-space:nowrap}
+.logo{display:inline-flex;align-items:center;gap:10px;flex:0 0 232px;width:232px;min-width:0;overflow:hidden;background:none;border:0;padding:6px 0;cursor:pointer;
+  font-weight:900;font-size:1.02rem;color:var(--text);white-space:nowrap}
 .logoMark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;font-size:1.15rem;
   background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
-.logoText{letter-spacing:-.01em}
-nav#mainNav{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:visible}
+.logoText{letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis}
+nav#mainNav{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:hidden}
 nav#mainNav button{position:relative;display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;white-space:nowrap;
   background:transparent;border:0;border-radius:10px;padding:9px 12px;min-height:42px;
   font-size:.94rem;font-weight:600;color:var(--muted);cursor:pointer;
@@ -432,11 +432,16 @@ nav#mainNav button.active::after{content:"";position:absolute;inset-inline:14px;
 #moreNavSheet{display:none}
 body.focus nav#mainNav,body.focus .headerActions{display:none}
 /* Tablet / small laptop: condensed, still one clean row */
-@media(max-width:1280px){nav#mainNav .navIcon{display:none}}
+@media(max-width:1420px){
+  nav#mainNav .navIcon{display:none}
+  .bar{gap:16px}
+  nav#mainNav button{padding:9px 8px;font-size:.9rem}
+}
 @media(max-width:1180px){
   .bar{gap:14px;padding-inline:16px}
+  .logo{flex-basis:38px;width:38px}
   .logoText{display:none}
-  nav#mainNav button{padding:9px 9px;font-size:.9rem;gap:6px}
+  nav#mainNav button{padding:9px 7px;font-size:.88rem;gap:6px}
   .userChip .who{display:none}
 }
 @media(max-width:940px){
@@ -448,6 +453,7 @@ body.focus nav#mainNav,body.focus .headerActions{display:none}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   body.focus{padding-bottom:0}
   .bar{min-height:58px;padding-inline:14px;gap:10px}
+  .logo{flex:0 1 auto;width:auto}
   .logoText{display:inline;font-size:1rem}
   .logoMark{width:34px;height:34px;border-radius:10px}
   .userChip .who{display:none}
