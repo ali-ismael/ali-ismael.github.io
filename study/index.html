@@ -1067,7 +1067,113 @@ function isTransientAiStatus(st){return [408,429,500,502,503,504,524].indexOf(st
 function aiRetryDelay(attempt,status){var base=status===429?4000:1500;return Math.min(8000,base*Math.pow(2,attempt));}
 function dedupeQuestions(all){var uniq=[];(all||[]).forEach(function(q){if(q&&!uniq.some(function(u){return similarity(u.text,q.text)>=0.85;}))uniq.push(q);});return uniq;}
 function arNum(n){try{return Number(n).toLocaleString("ar-EG");}catch(e){return String(n);}}
-if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText};}
+/* --- chat question context: numbered exactly as shown in review --- */
+function clipContextText(value,max){
+  var t=cleanMathText(cleanSourceText(value||"")).replace(/\s+/g," ").trim();
+  max=Math.max(0,Math.floor(max||0));
+  if(!max)return "";
+  return t.length>max?t.slice(0,Math.max(0,max-1)).trim()+"…":t;
+}
+function questionForChatContext(q,index,budget){
+  q=q||{};budget=Math.max(240,Math.floor(budget||900));
+  var opts=(q.options||[]).slice(0,q.type==="truefalse"?2:4);
+  var correctText=q.type==="truefalse"?answerLabel(q,q.correct):
+    (answerLabel(q,q.correct)+(opts[q.correct]?" — "+clipContextText(opts[q.correct],Math.min(220,Math.max(60,budget*.18))):""));
+  var visual=q.visual?visualText(q.visual):(q.visuals?normalizeVisuals(q.visuals).map(visualText).join("\n"):"");
+  var lines=[
+    "السؤال "+(index+1)+" ("+arNum(index+1)+")"+
+      (q.important?" ⭐ مهم":"")+
+      (q.topic?" — الموضوع: "+clipContextText(q.topic,80):"")+
+      (q.difficulty?" — الصعوبة: "+({easy:"سهل",medium:"متوسط",hard:"صعب"}[q.difficulty]||q.difficulty):"")+":",
+    clipContextText(q.text||q.question||"",Math.min(750,Math.max(140,budget*.36)))
+  ];
+  if(opts.length)lines.push("الاختيارات: "+opts.map(function(o,j){
+    return (q.type==="truefalse"?"":"أبجد"[j]+") ")+clipContextText(o,Math.min(200,Math.max(45,budget*.1)));
+  }).join(" | "));
+  lines.push("الإجابة الصحيحة: "+correctText);
+  if(q.explanation)lines.push("الشرح: "+clipContextText(q.explanation,Math.min(420,Math.max(70,budget*.24))));
+  if(q.importantReason)lines.push("ليه مهم: "+clipContextText(q.importantReason,Math.min(200,Math.max(50,budget*.12))));
+  if(visual)lines.push("الرسمة/الجدول: "+clipContextText(visual,Math.min(750,Math.max(90,budget*.3))));
+  return lines.join("\n");
+}
+function numberedQuestionsContext(list,maxChars){
+  list=Array.isArray(list)?list:[];
+  if(!list.length)return "";
+  maxChars=Math.max(1200,Math.floor(maxChars||26000));
+  var perQuestion=Math.max(240,Math.floor(maxChars/list.length));
+  return list.map(function(q,i){return questionForChatContext(q,i,perQuestion);}).join("\n\n");
+}
+function normalizeQuestionReferenceText(text){
+  return String(text||"")
+    .replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);})
+    .replace(/[ً-ٰٟـ]/g,"")
+    .replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+    .replace(/\s+/g," ").trim();
+}
+function resolveQuestionReference(text,reviewCount,bankCount){
+  var t=normalizeQuestionReferenceText(text);
+  var wantsBank=/(?:البنك|المحفوظ|المحفوظه|المحفوظة)/.test(t);
+  var source=wantsBank&&bankCount?"bank":(reviewCount?"review":(bankCount?"bank":"review"));
+  var count=source==="bank"?(bankCount||0):(reviewCount||0);
+  if(!count)return null;
+  var number=null;
+  if(/(?:السؤال\s+)?قبل\s+الاخير/.test(t))number=count-1;
+  else if(/السؤال\s+الاخير|اخر\s+سؤال/.test(t))number=count;
+  if(number==null){
+    var numeric=t.match(/(?:السؤال|سؤال|رقم)\s*(?:رقم\s*)?(\d{1,3})(?!\d)/);
+    if(numeric)number=parseInt(numeric[1],10);
+  }
+  if(number==null){
+    var ordinals={
+      "الحادي والثلاثين":31,"الواحد والتلاتين":31,"الثاني والثلاثين":32,"الاتنين والتلاتين":32,
+      "الحادي والعشرين":21,"الواحد والعشرين":21,"الثاني والعشرين":22,"الاتنين والعشرين":22,
+      "الثالث والعشرين":23,"التالت والعشرين":23,"الرابع والعشرين":24,"الخامس والعشرين":25,
+      "السادس والعشرين":26,"السابع والعشرين":27,"الثامن والعشرين":28,"التاسع والعشرين":29,
+      "الثلاثين":30,"التلاتين":30,"الحادي عشر":11,"الثاني عشر":12,"التاني عشر":12,
+      "الثالث عشر":13,"التالت عشر":13,"الرابع عشر":14,"الخامس عشر":15,"السادس عشر":16,
+      "السابع عشر":17,"الثامن عشر":18,"التاسع عشر":19,"العشرين":20,
+      "الاول":1,"الثاني":2,"التاني":2,"الثالث":3,"التالت":3,"الرابع":4,"الخامس":5,
+      "السادس":6,"السابع":7,"الثامن":8,"التاسع":9,"العاشر":10
+    };
+    var phrases=Object.keys(ordinals).sort(function(a,b){return b.length-a.length;});
+    for(var i=0;i<phrases.length;i++){
+      if(new RegExp("(?:^|\\s)السؤال\\s+"+phrases[i].replace(/ /g,"\\s+")+"(?:\\s|$)").test(t)){
+        number=ordinals[phrases[i]];break;
+      }
+    }
+  }
+  if(number==null)return null;
+  return {source:source,number:number,index:number-1,count:count,outOfRange:number<1||number>count};
+}
+function chatQuestionsContext(review,bank,subjectName,userText){
+  review=Array.isArray(review)?review:[];bank=Array.isArray(bank)?bank:[];
+  if(!review.length&&!bank.length)return "";
+  var ref=resolveQuestionReference(userText,review.length,bank.length);
+  var sections=[];
+  if(ref&&!ref.outOfRange){
+    var focusedList=ref.source==="bank"?bank:review;
+    sections.push("السؤال المقصود الآن من كلام الطالب هو "+
+      (ref.source==="bank"?"السؤال المحفوظ في البنك رقم ":"السؤال المعروض للمراجعة رقم ")+
+      ref.number+" ("+arNum(ref.number)+") من "+ref.count+":\n"+
+      questionForChatContext(focusedList[ref.index],ref.index,1900)+
+      "\nاشرح هذا السؤال مباشرة، وابدأ بذكر رقمه، ولا تسأل الطالب أنهي سؤال يقصد.");
+  }else if(ref&&ref.outOfRange){
+    sections.push("الطالب أشار إلى السؤال رقم "+ref.number+"، لكن القائمة المقصودة فيها "+ref.count+
+      " سؤالًا فقط. وضّح له العدد واطلب رقمًا داخل النطاق؛ دي الحالة الوحيدة اللي تسأل فيها عن الرقم.");
+  }
+  if(review.length){
+    sections.push("الأسئلة المستخرجة المعروضة الآن للمراجعة، مرقّمة بنفس ترتيب ظهورها للطالب ("+review.length+" سؤالًا). "+
+      "أي إشارة مثل السؤال التاني أو الثاني أو ٢ أو العاشر أو الأخير تعني الرقم المقابل في القائمة دي، واشرحه مباشرة من غير ما تسأل أنهي سؤال:\n\n"+
+      numberedQuestionsContext(review,26000));
+  }
+  if(bank.length){
+    sections.push("أسئلة محفوظة في بنك مادة «"+clipContextText(subjectName||"المادة المختارة",80)+"» ("+bank.length+" سؤالًا)، مرقّمة بترتيبها في البنك. "+
+      (review.length?"استخدم ترقيم البنك فقط لو الطالب قال صراحة من البنك أو المحفوظ؛ غير كده الترقيم الافتراضي لقائمة المراجعة اللي فوق.":"أي إشارة لرقم سؤال تعني الرقم المقابل في القائمة دي، واشرحه مباشرة من غير ما تسأل أنهي سؤال.")+
+      "\n\n"+numberedQuestionsContext(bank,review.length?10000:26000));
+  }
+  return sections.join("\n\n");
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext};}
 
 /* ---------- app state (browser only) ---------- */
 var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat"};
@@ -1515,7 +1621,7 @@ async function runAiMode(mode){
         (imp?' — منها <span class="badge important">⭐ '+imp+" مهم</span>":"")+
         '<div class="muted small">الأسئلة المهمة ⭐ الأول. راجعهم واحفظهم في بنك المادة من تحت.</div>'+
         (failed?'<div class="muted small">في صور ما اتعالجتش، جرّب ترفعها لوحدها.</div>':"")+"</div>"+
-        preview.map(function(q){return '<div class="qitem'+(q.important?' important':'')+'"><strong>'+richText(q.text)+"</strong> "+typeBadge(q)+visualHtml(q.visual)+
+        preview.map(function(q){var draftIndex=drafts.indexOf(q);return '<div class="qitem'+(q.important?' important':'')+'"><strong>السؤال '+arNum(draftIndex+1)+' — '+richText(q.text)+"</strong> "+typeBadge(q)+visualHtml(q.visual)+
           (q.important?'<span class="badge important">⭐ مهم</span>':"")+
           (q.type==="truefalse"?'<div><strong>العبارة دي: '+answerLabel(q,q.correct)+"</strong></div>":"")+
           optionsHtml(q)+
@@ -1549,7 +1655,7 @@ function studentFirstName(){
 function renderChat(){
   var box=document.getElementById("chatBox");if(!box)return;
   var hint=document.getElementById("chatHint");
-  if(hint)hint.textContent="أهلًا يا "+studentFirstName()+"، اسأل عن أي جزء مش فاهمه وهيتشرح لك تاني ببساطة.";
+  if(hint)hint.textContent="أهلًا يا "+studentFirstName()+"، اسأل عن أي جزء مش فاهمه، أو قول «السؤال التاني مش فاهمه» وهيتشرح لك تاني ببساطة.";
   box.innerHTML=(state.chat||[]).map(function(m){
     return '<div class="chatMsg '+(m.role==="me"?"me":"ai")+'">'+(m.role==="me"?esc(m.text):renderAiText(m.text))+"</div>";
   }).join("");
@@ -1570,10 +1676,19 @@ async function sendChat(preset){
   try{
     var name=studentFirstName();
     var history=state.chat.slice(-12).map(function(m){return (m.role==="me"?name:"المدرّس")+": "+m.text;}).join("\n");
-    var context=(lastExplanation?("الشرح اللي اتقال:\n"+lastExplanation.body.slice(0,8000)+
+    var selectedSubjectId="";
+    (drafts.length?["draftSubject"]:["draftSubject","fSubject","eSubject"]).forEach(function(id){
+      if(selectedSubjectId)return;
+      var el=document.getElementById(id),value=el?el.value:"";
+      if(value&&value!=="all"&&state.subjects.some(function(x){return x.id===value;}))selectedSubjectId=value;
+    });
+    var bankQuestions=selectedSubjectId?state.questions.filter(function(q){return q.subjectId===selectedSubjectId;}):[];
+    var questionsContext=chatQuestionsContext(drafts,bankQuestions,selectedSubjectId?subjectName(selectedSubjectId):"",text);
+    var context=(questionsContext?questionsContext+"\n\n":"")+
+      (lastExplanation?("الشرح اللي اتقال:\n"+lastExplanation.body.slice(0,questionsContext?4000:8000)+
       (lastExplanation.visuals&&lastExplanation.visuals.length?"\nالرسومات والجداول:\n"+lastExplanation.visuals.map(visualText).join("\n\n"):"")+"\n\n"):"")+
-      (lastAiContext?("المادة:\n"+lastAiContext.slice(0,6000)):"");
-    var prompt="أنت مدرّس عربي ودود بيذاكر مع طالب اسمه "+name+". ناديه باسمه "+name+" طبيعي في كلامك، زي: تمام يا "+name+"، أعيدها لك ببساطة. اشرح ببساطة بالعربي وبأمثلة قصيرة، ورد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو في رسمة أو جدول في السياق اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
+      (lastAiContext?("المادة:\n"+lastAiContext.slice(0,questionsContext?3000:6000)):"");
+    var prompt="أنت مدرّس عربي ودود بيذاكر مع طالب اسمه "+name+". ناديه باسمه "+name+" طبيعي في كلامك، زي: تمام يا "+name+"، أعيدها لك ببساطة. اشرح ببساطة بالعربي وبأمثلة قصيرة، ورد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو في رسمة أو جدول في السياق اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب. مهم جدًا: الأسئلة في السياق مرقّمة بنفس ترتيب ظهورها للطالب؛ لو قال السؤال التاني أو الثاني أو ٢ أو العاشر أو الأخير أو قبل الأخير، فأنت عارف السؤال المقصود من الترقيم، فاشرحه مباشرة واذكر رقمه، وممنوع تسأله أنهي سؤال يقصد أو تطلب منه يحدده. لو في قائمة مراجعة وقائمة بنك، الترقيم الافتراضي لقائمة المراجعة إلا لو قال صراحة من البنك أو المحفوظ.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
     var reply=await callGemini(prompt,[],false,null);
     state.chat.push({role:"ai",text:cleanSourceText(reply).trim()});save();
   }catch(e){
@@ -1623,7 +1738,7 @@ function renderDrafts(){
   if(!drafts.length){el.innerHTML='<div class="empty"><p class="muted">لا أسئلة بعد — ارفع صور شرح أو ملف أسئلة من فوق، واختار عايز البرنامج يعمل إيه.</p></div>';return;}
   el.innerHTML=drafts.map(function(d,i){
     var tf=d.type==="truefalse";
-    return'<div class="qitem'+(d.important?' important':'')+'"><label>السؤال '+(i+1)+' </label>'+typeBadge(d)+(d.important?'<span class="badge important">⭐ مهم</span>':"")+
+    return'<div class="qitem'+(d.important?' important':'')+'"><label>السؤال '+arNum(i+1)+' </label>'+typeBadge(d)+(d.important?'<span class="badge important">⭐ مهم</span>':"")+
     '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(d.text)+"</textarea>"+visualHtml(d.visual)+
     (tf?'':d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="اختيار '+"أبجد"[j]+(j===d.correct?" ✅ الصح":"")+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join(""))+
     '<div class="row"><div><label>'+(tf?"العبارة دي":"الإجابة الصحيحة")+'</label><select onchange="drafts['+i+'].correct=+this.value;renderDrafts()">'+
