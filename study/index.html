@@ -722,7 +722,7 @@ html[data-theme="dark"] .badge.reviewed{background:#123324;color:#86efac}
   </div>
 
 
-  <div class="card" id="chatCard"><h3 id="chatTitle">💬 اتكلم واسأل</h3>
+  <div id="uploadChatSlot"><div class="card" id="chatCard"><h3 id="chatTitle">💬 اتكلم واسأل</h3>
     <label>مادة المحادثة</label><select id="chatSubject" onchange="setChatSubject(this.value)"></select>
     <p class="muted small" id="chatHint">اسأل عن أي جزء مش فاهمه، وهيتشرح لك تاني ببساطة.</p>
     <div class="chatBox" id="chatBox"></div>
@@ -741,7 +741,7 @@ html[data-theme="dark"] .badge.reviewed{background:#123324;color:#86efac}
       <button class="btn primary chatSend" type="button" id="chatSendBtn" onclick="sendChat()">ابعت</button>
       <button class="btn chatClear" type="button" onclick="clearChat()">مسح المحادثة</button>
     </div>
-  </div>
+  </div></div>
 
   <div class="card"><h3>مراجعة الأسئلة المستخرجة <span class="badge" id="draftCount">0</span></h3>
     <label>حفظ في مادة</label><select id="draftSubject" onchange="setChatSubject(this.value)"></select>
@@ -780,6 +780,7 @@ html[data-theme="dark"] .badge.reviewed{background:#123324;color:#86efac}
   </div><div id="libStats" class="muted small"></div><div id="libraryList"></div></div>
 
   <div class="card"><h3>📝 ملاحظات الشرح المحفوظة</h3><div id="notesList"></div></div>
+  <div id="libraryChatSlot"></div>
 
   <div class="card"><h3>🗓️ خطة المراجعة (بالأولوية: التكرار + الصعوبة)</h3>
     <div class="row no-print"><button class="btn primary" onclick="generatePlan()">توليد / تحديث الخطة</button>
@@ -2417,6 +2418,7 @@ var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBus
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
 var uploadChatKey=null,chatHiddenForUpload=false,uploadSessionActive=false;
+var expandedNoteSubjectId="";
 var sectionChatRegistry={},sectionChatSeq=0,openSectionChats={},sectionChatBusy={},lastExplanationRendered=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -3104,11 +3106,39 @@ function activateChatSubject(subject){
   save();showChatCard();
 }
 function diffLabel(d){return t(d==="easy"?"easy":d==="hard"?"hard":"medium");}
+/* The ONE general subject chat card lives in Upload, and moves under the
+   saved explanations in Library — same node, same history, no dup IDs. */
+function placeChatCard(view){
+  var card=document.getElementById("chatCard");if(!card)return;
+  var slot=document.getElementById(view==="library"?"libraryChatSlot":"uploadChatSlot");
+  if(slot&&card.parentNode!==slot)slot.appendChild(card);
+  if(view==="library"&&!uploadSessionActive){
+    var f=document.getElementById("fSubject");
+    var sid=(f&&state.subjects.some(function(x){return x.id===f.value;}))?f.value:
+      (expandedNoteSubjectId&&state.subjects.some(function(x){return x.id===expandedNoteSubjectId;})?expandedNoteSubjectId:
+      ((state.notes&&state.notes[0]&&state.subjects.some(function(x){return x.id===state.notes[0].subjectId;}))?state.notes[0].subjectId:""));
+    if(sid){state.chatSubjectId=sid;syncChatSubjectSelects(sid);}
+    if(!chatHiddenForUpload)card.style.display="";
+  }
+}
+function noteToggled(el,subjectId){
+  if(el.open){
+    expandedNoteSubjectId=subjectId||"";
+    if(expandedNoteSubjectId&&!uploadSessionActive){
+      state.chatSubjectId=expandedNoteSubjectId;
+      syncChatSubjectSelects(expandedNoteSubjectId);
+      save();renderChat();
+    }
+  }else if(expandedNoteSubjectId===subjectId){
+    expandedNoteSubjectId="";updateChatChips();
+  }
+}
 function go(view){
   document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+view);});
   document.querySelectorAll("#mainNav button").forEach(function(b){b.classList.toggle("active",b.dataset.view===view);});
   var accBtn=document.getElementById("accountBtn");
   if(accBtn)accBtn.classList.toggle("active",view==="myaccount");
+  if(view==="library"||view==="upload")placeChatCard(view);
   window.scrollTo({top:0,behavior:"smooth"});renderAll();
 }
 function fillSubjectSelects(){
@@ -4491,6 +4521,7 @@ function studentFirstName(){
 function chatHasMaterialSync(subj){
   if(!subj||!subj.key)return false;
   if(draftsChatKey===subj.key&&drafts.length)return true;
+  if(expandedNoteSubjectId&&subj.id===expandedNoteSubjectId)return true;
   if(lastExplanationRendered&&lastExplanation&&lastExplanation.subjectKey===subj.key&&
     (String(lastExplanation.body||"").trim()||(lastExplanation.visuals||[]).length))return true;
   return false;
@@ -4674,7 +4705,7 @@ function renderNotes(){
   var el=document.getElementById("notesList");if(!el)return;
   el.innerHTML=(state.notes&&state.notes.length)?state.notes.map(function(n){
     return'<div class="qitem"><strong>'+richText(n.title)+'</strong> <span class="badge">'+esc(subjectName(n.subjectId))+'</span> <span class="badge">'+new Date(n.date).toLocaleDateString(dateLocale())+'</span>'+
-    '<details><summary>'+esc(t("showExplanation"))+'</summary>'+explanationHtml(n,n.subjectId,subjectName(n.subjectId),"note:"+(n.id||n.title))+
+    '<details ontoggle="noteToggled(this,\''+esc(n.subjectId)+'\')"><summary>'+esc(t("showExplanation"))+'</summary>'+explanationHtml(n,n.subjectId,subjectName(n.subjectId),"note:"+(n.id||n.title))+
     sourceButtonHtml(n.sourceRefs&&n.sourceRefs[0],n.subjectId)+'</details>'+
     '<button class="btn danger" onclick="deleteNote(\''+esc(n.id)+'\')">'+esc(t("deleteWord"))+'</button></div>';
   }).join(""):'<p class="muted">'+esc(t("noNotes"))+'</p>';
@@ -4758,7 +4789,13 @@ function addManual(){
 
 /* ---- library & plan ---- */
 function renderLibrary(){
-  var fs=document.getElementById("fSubject").value||"all",ft=document.getElementById("fTopic").value||"all",
+  var fs=document.getElementById("fSubject").value||"all";
+  var libView=document.getElementById("view-library");
+  if(libView&&libView.classList.contains("active")&&!uploadSessionActive&&
+     state.subjects.some(function(x){return x.id===fs;})&&state.chatSubjectId!==fs){
+    state.chatSubjectId=fs;syncChatSubjectSelects(fs);
+    if(typeof renderChat==="function")renderChat();
+  }ft=document.getElementById("fTopic").value||"all",
       q=(document.getElementById("fSearch").value||"").trim(),sort=document.getElementById("fSort").value;
   var counts=repetitionCounts(state.questions);
   var items=state.questions.map(function(x,i){return{q:x,rep:counts[i]};})
