@@ -519,6 +519,24 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
   .chatRow input,.chatRow textarea{flex:1 1 0;min-height:48px;font-size:16px}
   .chatRow .chatSend,.sectionChat .chatRow .chatSend{padding:10px 18px}
 }
+
+/* ===== Privacy, spaced review, dispute, share, file counter ===== */
+.privacyLink{background:none;border:0;color:var(--accent);font-weight:800;cursor:pointer;padding:6px;text-decoration:underline}
+.siteFooter{text-align:center;padding:8px 0 4px}
+#privacyModal,#reviewModal{display:none;position:fixed;inset:0;z-index:120;background:rgba(2,6,23,.62);padding:18px;overflow:auto}
+#privacyModal.open,#reviewModal.open{display:flex;align-items:flex-start;justify-content:center}
+.modalCard{width:min(760px,100%);background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:22px;margin:auto}
+.modalCard h2{margin-top:0}.modalCard li{margin:8px 0}
+.reviewDueCard{border-color:var(--warn)}
+.fileCounter{display:none;margin:10px 0;font-weight:900}
+.fileCounter.show{display:block}
+.disputeBtn{margin-inline-start:8px}
+.badge.disputed{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+.badge.reviewed{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+html[data-theme="dark"] .badge.disputed{background:#3b1620;color:#fca5a5}
+html[data-theme="dark"] .badge.reviewed{background:#123324;color:#86efac}
+.shareBox{word-break:break-all;direction:ltr;text-align:left}
+@media(max-width:700px){.modalCard{padding:17px 14px}.disputeBtn{margin-inline-start:0;margin-top:8px}}
 </style>
 </head>
 <body class="auth-checking">
@@ -553,6 +571,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
     <div class="authOr">أو</div>
     <button class="btn googleBtn" type="button" data-auth-action onclick="signInWithGoogle()">تسجيل الدخول بجوجل</button>
     <div id="authMsg" role="status" aria-live="polite"></div>
+    <p class="small" style="text-align:center"><button type="button" class="privacyLink" onclick="openPrivacy()">سياسة الخصوصية</button></p>
     <div id="authSetup">
       <strong>⚙️ خطوة إعداد لصاحب الموقع</strong>
       <p class="small">تسجيل الدخول لسه محتاج ربط Firebase مرة واحدة:</p>
@@ -604,6 +623,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
     <button class="btn" onclick="go('dashboard')">لوحة التحكم</button>
     <button class="btn" onclick="go('report')">التقرير</button>
     <button class="btn" id="installBtn" style="display:none" onclick="installApp()">📲 ثبّت التطبيق على جهازك</button>
+    <button class="btn" type="button" onclick="openPrivacy()">سياسة الخصوصية</button>
   </div>
   <div class="grid">
     <div class="card"><h3>📄 استخراج من PDF</h3><p class="muted">قراءة نص PDF صفحة بصفحة داخل المتصفح (pdf.js) وتحويل الأسئلة المرقّمة والاختيارات إلى بنك أسئلة قابل للتحرير.</p></div>
@@ -621,6 +641,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
   <h2 data-i18n="dashboard">لوحة التحكم</h2>
   <div class="grid statGrid5" id="dashStats"></div>
   <div id="dashCountdown"></div>
+  <div id="dashReviewDue"></div>
   <div class="card"><h3>موادي</h3>
     <div class="row"><input id="newSubject" placeholder="اسم مادة جديدة… مثال: فيزياء" style="margin:0" oninput="typedNewSubjectChanged(this)"><button class="btn primary" onclick="addSubject()">+ إضافة مادة</button>
     <button class="btn" onclick="go('upload')">⬆ رفع ملف جديد</button></div>
@@ -667,6 +688,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
       <input type="file" id="fileInput" multiple accept=".pdf,image/*,.txt" hidden>
     </div>
     <p class="small muted">ملحوظة صادقة: PDF الممسوح ضوئيًا (صور) لا يحتوي نصًا قابلًا للاستخراج — حوّل صفحاته لصور وارفعها ليعالجها OCR. جودة OCR العربي تتفاوت، وخط اليد ضعيف عادة.</p>
+    <div id="fileCounter" class="fileCounter" role="status" aria-live="polite"></div>
     <div id="fileProgress"></div>
     <details><summary>النص المستخرج الخام (للمراجعة)</summary><textarea id="rawText" rows="8" readonly></textarea></details>
   </div>
@@ -684,6 +706,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
       <button class="btn" data-ai-btn data-ai-mode="solve" aria-pressed="false" onclick="runAiMode('solve')">✅ حلّ الأسئلة وطلّع المهم<small>يحل الأسئلة غير المحلولة ويعلّم الأهم ⭐</small></button>
       <button class="btn" data-ai-btn data-ai-mode="classic" aria-pressed="false" onclick="runClassic()">🔍 استخراج عادي بدون ذكاء اصطناعي<small>OCR وقراءة PDF كما كان</small></button>
     </div>
+    <div id="aiFileCounter" class="fileCounter" role="status" aria-live="polite"></div>
     <div class="aiStatus muted" id="aiStatus"></div><div class="row" style="margin-top:6px"><button class="btn danger" type="button" id="aiCancelBtn" style="display:none" onclick="cancelAi()">إلغاء</button><button class="btn primary" type="button" id="aiRetryBtn" style="display:none" onclick="retryAi()">جرّب تاني</button></div>
     <div id="aiResult"></div>
   </div>
@@ -765,6 +788,8 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
     </div>
     <label><input type="checkbox" id="eInstant" style="width:auto"> تصحيح فوري مع الشرح بعد كل إجابة</label><br><br>
     <button class="btn primary" onclick="startExam()">▶ ابدأ الامتحان (وضع التركيز)</button>
+    <button class="btn" type="button" onclick="shareExamFromSetup()">🔗 شارك الامتحان مع صحابك</button>
+    <div id="shareExamBox"></div>
   </div>
   <div class="card" id="examArea" style="display:none">
     <div class="row"><div class="timer" id="examTimer">--:--</div><div class="muted" id="examMeta"></div>
@@ -807,6 +832,7 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
       <button class="btn" disabled>قريبًا إن شاء الله</button></div>
   </div>
 </section>
+<footer class="siteFooter"><button type="button" class="privacyLink" onclick="openPrivacy()">سياسة الخصوصية</button></footer>
 </main>
 <div id="sourceModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSourceModal()">
   <div class="sourceModalCard">
@@ -828,6 +854,16 @@ textarea.autoGrow.explainTopic{flex:1 1 220px;min-width:0;min-height:48px}
   </div>
   <div id="viewerStage"><img id="viewerImg" alt="" draggable="false"></div>
   <div class="viewerHint" id="viewerHint"></div>
+</div>
+<div id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle" onclick="if(event.target===this)closePrivacy()">
+  <div class="modalCard"><div class="row"><h2 id="privacyTitle" style="flex:1">سياسة الخصوصية</h2>
+  <button class="btn" type="button" onclick="closePrivacy()">إغلاق ✕</button></div>
+  <div id="privacyBody"></div></div>
+</div>
+<div id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+  <div class="modalCard"><div class="row"><h2 id="reviewTitle" style="flex:1">مراجعة الأسئلة الغلط</h2>
+  <button class="btn" type="button" onclick="closeReviewSession()">إغلاق ✕</button></div>
+  <div id="reviewBody"></div></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1775,7 +1811,7 @@ authEmailPrompt:"اكتب الإيميل اللي وصلك عليه الرابط
 authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب رابط دخول جديد.",authSetupNeeded:"تسجيل الدخول لسه بيتركّب — صاحب الموقع يكمل خطوة الإعداد اللي تحت الأول.",
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
-chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات"},
+chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات",privacy:"سياسة الخصوصية",privacyTitle:"سياسة الخصوصية — ذاكرها",privacyIntro:"ذاكرها معمول عشان يساعدك تذاكر من ملفاتك. دي أهم حاجات لازم تعرفها عن بياناتك قبل ما ترفع أي ملف:",privacyGoogle:"الملفات والصور والنصوص اللي تطلب شرحها أو حلّها أو توليد أسئلة منها أو مناقشتها في الشات بتتبعت لخدمة Google Gemini عشان تتحلل ويتولد الرد. ما ترفعش ملفات فيها بيانات حساسة مش عايز تبعتها لجوجل.",privacyFirebase:"حسابك وبيانات المذاكرة (المواد والأسئلة والنتائج والملاحظات والمحادثات وخطط المراجعة) بتتحفظ وتتزامن عن طريق Firebase التابع لجوجل، عشان تلاقيها على أي جهاز تدخل منه بنفس الحساب.",privacyLocal:"الصور والملفات الأصلية اللي بترفعها للتحقق من المصدر بتفضل محفوظة على الجهاز اللي رفعتها منه، ومش بتتزامن مع باقي بياناتك. مفتاحك الخاص لو حطيته بنفسك بيتحفظ على جهازك بس.",privacyShare:"لو شاركت امتحانًا بلينك، الأسئلة والإجابات الصحيحة والشرح اللي في الامتحان ده بتكون موجودة جوه اللينك نفسه، فأي حد معاه اللينك يقدر يشوفها. ما تشاركش لينك فيه حاجة خاصة.",privacyDelete:"تقدر تمسح بيانات حسابك من إعدادات لوحة التحكم في أي وقت. المسح بيشيل موادك وأسئلتك ونتائجك ومحادثاتك وملفات المصدر من الجهاز، وبيزامن المسح لحسابك. حساب الدخول نفسه مش بيتمسح من الزرار ده.",privacyNoSell:"إحنا مش بنبيع بياناتك. استخدامك للشرح والحل معناه إنك موافق على إرسال المحتوى اللي اخترته لجوجل للمعالجة زي ما هو موضح فوق.",reviewDueTitle:"🔁 مراجعة الأسئلة الغلط",reviewDueCount:"عندك {n} سؤال غلط مستحق للمراجعة النهاردة",reviewDueNone:"مفيش مراجعات مستحقة دلوقتي. الأسئلة اللي تغلط فيها هترجع لك بعد يوم، وبعدين ٣ أيام، وبعدين أسبوع.",reviewNextDue:"المراجعة الجاية: {date} ({n} سؤال)",startReview:"ابدأ المراجعة",reviewProgress:"سؤال {i} من {n}",reviewCorrect:"✅ صح! هنبعد بيه للمراجعة اللي بعدها.",reviewWrong:"❌ غلط. هيرجع لك بكرة تاني عشان يثبت.",reviewDone:"خلصت مراجعة النهاردة 🎉",reviewReveal:"شوف الإجابة والشرح",reviewSelfCorrect:"جاوبت صح",reviewSelfWrong:"جاوبت غلط",reviewChatQuestion:"سؤال من الشات",reviewScheduled:"اتجدولت مراجعة الأسئلة الغلط: بعد يوم و٣ أيام وأسبوع 🔁",disputeAnswer:"الإجابة دي غلط",disputeChecking:"يتم التأكد من الإجابة…",disputeConfirmed:"اتأكدنا: الإجابة الأصلية صح ✅",disputeCorrected:"كان عندك حق، صلحنا الإجابة ✅",disputeUncertain:"لسه مش متأكدين من الإجابة دي، علّمناها للمراجعة ⚠️",disputeFailed:"معلش، ما قدرناش نتأكد دلوقتي. جرّب تاني.",disputedBadge:"⚠️ الإجابة متنازع عليها",reviewedBadge:"✅ اتراجعت الإجابة",shareExam:"🔗 شارك الامتحان مع صحابك",shareCopied:"اتنسخ لينك الامتحان ✅ ابعته لصحابك",shareCopyManual:"انسخ لينك الامتحان ده وابعه لصحابك:",shareTooBig:"الامتحان ده كبير أوي على لينك واحد. قلّل عدد الأسئلة وجرّب تاني.",shareImported:"وصلتك نسخة امتحان مشترك ✅ اختار الوقت ودوس ابدأ",shareInvalid:"لينك الامتحان ده مش سليم أو ناقص.",sharedExamSubject:"امتحان مشترك — {subject}",filesDoneCounter:"خلص {done} من {total} ملف",closeWord:"إغلاق ✕"},
 en:{dashboard:"Dashboard",report:"Report",appTitle:"Zakerha",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
@@ -1845,7 +1881,7 @@ authEmailPrompt:"Enter the email the link was sent to so we can finish signing y
 authBadEmail2:"That email does not look right — request a new sign-in link.",authSetupNeeded:"Sign-in is still being set up — the site owner needs to finish the setup step below first.",
 authLibMissing:"The sign-in service did not load — check your connection and refresh the page.",authConfigBad:"Sign-in settings are not correct — contact the site owner.",
 authChecking:"Checking your account…",explanationDefaultTitle:"Explanation",visualImportantReason:"It has an important diagram or table",heroQuick:"Quick start: upload a file now →",
-chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me",installApp:"📲 Install the app on your device",installIos:"From the Share button in Safari choose Add to Home Screen",installDone:"App installed ✅",syncOn:"☁️ Sync is on: your subjects, questions and chats appear on any device you sign in on",syncOff:"📱 Your data is on this device only for now",syncNote:"Original images and files stay on the device you uploaded them from",examDateLabel:"Exam date",setExamDate:"Save date",examInDays:"⏳ {n} days left until the {subject} exam",examToday:"🔥 Your {subject} exam is today — good luck",examPassed:"The {subject} exam has passed",noExamDate:"Set the exam date and we will build your countdown plan",todayTasks:"Today tasks",planProgress:"Done {done} of {total} tasks",taskReviewTopic:"Review topic: {topic}",taskImportant:"Solve the important ⭐ questions ({n})",taskQuestions:"Solve {n} questions from the bank",taskMock:"Full mock exam",taskChatQuiz:"Let the chat quiz you on your weakest part",taskFinalReview:"Light final review + sleep early",countdownTitle:"⏳ Exam countdown"}};
+chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me",installApp:"📲 Install the app on your device",installIos:"From the Share button in Safari choose Add to Home Screen",installDone:"App installed ✅",syncOn:"☁️ Sync is on: your subjects, questions and chats appear on any device you sign in on",syncOff:"📱 Your data is on this device only for now",syncNote:"Original images and files stay on the device you uploaded them from",examDateLabel:"Exam date",setExamDate:"Save date",examInDays:"⏳ {n} days left until the {subject} exam",examToday:"🔥 Your {subject} exam is today — good luck",examPassed:"The {subject} exam has passed",noExamDate:"Set the exam date and we will build your countdown plan",todayTasks:"Today tasks",planProgress:"Done {done} of {total} tasks",taskReviewTopic:"Review topic: {topic}",taskImportant:"Solve the important ⭐ questions ({n})",taskQuestions:"Solve {n} questions from the bank",taskMock:"Full mock exam",taskChatQuiz:"Let the chat quiz you on your weakest part",taskFinalReview:"Light final review + sleep early",countdownTitle:"⏳ Exam countdown",privacy:"Privacy Policy",privacyTitle:"Privacy Policy — Zakerha",privacyIntro:"Zakerha helps you study from your own files. Here is what you should know about your data before uploading anything:",privacyGoogle:"Files, images and text you ask to explain, solve, generate questions from, or discuss in chat are sent to Google Gemini for analysis and to generate the reply. Do not upload files containing sensitive data you do not want sent to Google.",privacyFirebase:"Your account and study data (subjects, questions, results, notes, chats and review plans) are stored and synced through Google Firebase, so you can find them on any device where you sign in with the same account.",privacyLocal:"Original images and files you upload for source checking stay on the device you uploaded them from and are not synced with the rest of your data. Your own key, if you add one, is saved only on your device.",privacyShare:"If you share an exam by link, its questions, correct answers and explanations are contained inside the link itself, so anyone with the link can see them. Do not share a link containing anything private.",privacyDelete:"You can delete your account data from the Dashboard settings at any time. Deleting removes your subjects, questions, results, chats and source files from the device and syncs the deletion to your account. The sign-in account itself is not deleted by that button.",privacyNoSell:"We do not sell your data. Using explain/solve means you agree to send the content you chose to Google for processing, as described above.",reviewDueTitle:"🔁 Wrong-question review",reviewDueCount:"You have {n} wrong questions due for review today",reviewDueNone:"No reviews are due right now. Questions you miss come back after 1 day, then 3 days, then a week.",reviewNextDue:"Next review: {date} ({n} questions)",startReview:"Start review",reviewProgress:"Question {i} of {n}",reviewCorrect:"✅ Correct! We will space it to the next review.",reviewWrong:"❌ Wrong. It will come back tomorrow so it sticks.",reviewDone:"Today's review is done 🎉",reviewReveal:"Show answer and explanation",reviewSelfCorrect:"I answered correctly",reviewSelfWrong:"I answered wrongly",reviewChatQuestion:"Question from chat",reviewScheduled:"Wrong questions scheduled for review after 1, 3 and 7 days 🔁",disputeAnswer:"This answer is wrong",disputeChecking:"Checking the answer…",disputeConfirmed:"We checked: the original answer is correct ✅",disputeCorrected:"You were right — we fixed the answer ✅",disputeUncertain:"We still are not sure about this answer, so it is flagged for review ⚠️",disputeFailed:"Sorry, we could not check it right now. Try again.",disputedBadge:"⚠️ Answer disputed",reviewedBadge:"✅ Answer rechecked",shareExam:"🔗 Share this exam with friends",shareCopied:"Exam link copied ✅ Send it to your friends",shareCopyManual:"Copy this exam link and send it to your friends:",shareTooBig:"This exam is too large for one link. Reduce the number of questions and try again.",shareImported:"A shared exam arrived ✅ Choose the time and press Start",shareInvalid:"This exam link is invalid or incomplete.",sharedExamSubject:"Shared exam — {subject}",filesDoneCounter:"Finished {done} of {total} files",closeWord:"Close ✕"}};
 function t(key,vars){
   var lang=uiLang(),str=(STR[lang]&&STR[lang][key])||STR.ar[key]||key;
   if(vars)Object.keys(vars).forEach(function(k){str=str.split("{"+k+"}").join(String(vars[k]));});
@@ -2009,7 +2045,7 @@ function overallReadiness(results,practice,now){
 var STATIC_EN={
 "ذاكرها":"Zakerha",
 "سجّل دخولك عشان تكمل مذاكرتك، وبيانات كل حساب محفوظة لوحدها على هذا الجهاز.":"Sign in to continue studying. Each account's data is kept separately on this device.",
-"تسجيل دخول":"Sign in","إنشاء حساب":"Create account","اسمك":"Your name","الإيميل":"Email",
+"تسجيل دخول":"Sign in","إنشاء حساب":"Create account","سياسة الخصوصية":"Privacy Policy","مراجعة الأسئلة الغلط":"Wrong-question review","اسمك":"Your name","الإيميل":"Email",
 "إنشاء حساب وإرسال رابط التأكيد":"Create account and send confirmation link",
 "هنبعت لك رابط تأكيد على إيميلك، افتحه وهتدخل على طول من غير كلمة سر.":"We will send a confirmation link to your email. Open it and you will enter right away, no password needed.",
 "الإيميل اللي سجلت بيه":"The email you registered with","ابعت لي رابط الدخول":"Send me a sign-in link",
@@ -2126,7 +2162,7 @@ function applyStaticI18n(){
       var dyn={chatBox:1,draftsList:1,libraryList:1,notesList:1,subjectsList:1,dashStats:1,
         recentResults:1,examQuestion:1,examFeedback:1,reportArea:1,aiResult:1,planList:1,
         libStats:1,aiFilesInfo:1,aiStatus:1,fileProgress:1,geminiStatus:1,accountName:1,myAccountArea:1,
-        userWho:1,chatTitle:1,chatHint:1,sourceModalBody:1,toast:1,authMsg:1};
+        userWho:1,chatTitle:1,chatHint:1,sourceModalBody:1,toast:1,authMsg:1,privacyBody:1,reviewBody:1,dashReviewDue:1,shareExamBox:1,fileCounter:1,aiFileCounter:1};
       var el=node.parentNode;
       while(el&&el!==document.body){if(el.id&&dyn[el.id])return NodeFilter.FILTER_REJECT;el=el.parentNode;}
       return NodeFilter.FILTER_ACCEPT;
@@ -2229,11 +2265,123 @@ function resolveDisplayName(candidates,email){
   }
   return "";
 }
-if(typeof module!=="undefined"&&module.exports){module.exports={resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
+
+/* ===== spaced review (1 / 3 / 7 days) + shared-exam links (pure) ===== */
+var REVIEW_INTERVAL_DAYS=[1,3,7];
+function reviewSnapshot(q,subjectId,subjectNameValue){
+  q=q||{};
+  var text=String(q.text||q.question||"").trim();
+  var options=Array.isArray(q.options)?q.options.slice(0,4).map(function(o){return String(o==null?"":o);}):[];
+  var type=q.type==="truefalse"?"truefalse":(q.type==="chat"?"chat":"mcq");
+  if(type==="truefalse"&&options.length<2)options=["صح","غلط"];
+  var qid=q.questionId||q.id||("chat:"+hashText(text));
+  return {id:"rev:"+qid,questionId:String(qid),subjectId:subjectId||q.subjectId||"",
+    subjectName:subjectNameValue||q.subjectName||"",text:text,type:type,options:options,
+    correct:(q.correct==null||isNaN(Number(q.correct)))?null:Number(q.correct),
+    explanation:String(q.explanation||""),topic:String(q.topic||"عام"),
+    difficulty:["easy","medium","hard"].indexOf(q.difficulty)>=0?q.difficulty:"medium",
+    visual:normalizeVisual(q.visual),sourceRef:normalizeSourceRef(q.sourceRef),
+    important:!!q.important,importantReason:String(q.importantReason||"")};
+}
+function normalizeReviewQueue(raw){
+  if(!Array.isArray(raw))return [];
+  var seen={},out=[];
+  raw.forEach(function(item){
+    if(!item||!String(item.text||"").trim())return;
+    var snap=reviewSnapshot(item,item.subjectId,item.subjectName);
+    if(seen[snap.id])return;seen[snap.id]=1;
+    snap.stage=Math.min(2,Math.max(0,parseInt(item.stage,10)||0));
+    snap.dueAt=Number(item.dueAt)||0;
+    snap.lastWrongAt=Number(item.lastWrongAt)||0;
+    snap.lastReviewedAt=Number(item.lastReviewedAt)||0;
+    snap.reviews=Math.max(0,parseInt(item.reviews,10)||0);
+    out.push(snap);
+  });
+  return out.sort(function(a,b){return a.dueAt-b.dueAt;});
+}
+function scheduleWrongReview(queue,snapshot,now){
+  now=Number(now)||Date.now();
+  var q=normalizeReviewQueue(queue);
+  var snap=reviewSnapshot(snapshot,snapshot&&snapshot.subjectId,snapshot&&snapshot.subjectName);
+  if(!snap.text)return q;
+  var existing=null;
+  q.forEach(function(x){if(x.id===snap.id)existing=x;});
+  if(existing){
+    Object.keys(snap).forEach(function(k){existing[k]=snap[k];});
+    existing.stage=0;existing.dueAt=now+REVIEW_INTERVAL_DAYS[0]*86400000;
+    existing.lastWrongAt=now;
+  }else{
+    snap.stage=0;snap.dueAt=now+REVIEW_INTERVAL_DAYS[0]*86400000;
+    snap.lastWrongAt=now;snap.lastReviewedAt=0;snap.reviews=0;
+    q.push(snap);
+  }
+  return q.sort(function(a,b){return a.dueAt-b.dueAt;});
+}
+function applyReviewOutcome(queue,reviewId,correct,now){
+  now=Number(now)||Date.now();
+  var q=normalizeReviewQueue(queue),out=[];
+  q.forEach(function(item){
+    if(item.id!==reviewId){out.push(item);return;}
+    item.reviews=(item.reviews||0)+1;item.lastReviewedAt=now;
+    if(!correct){
+      item.stage=0;item.lastWrongAt=now;
+      item.dueAt=now+REVIEW_INTERVAL_DAYS[0]*86400000;out.push(item);
+    }else if(item.stage>=REVIEW_INTERVAL_DAYS.length-1){
+      /* correct after the 7-day gap: graduated, leaves the queue */
+    }else{
+      item.stage+=1;
+      item.dueAt=now+REVIEW_INTERVAL_DAYS[item.stage]*86400000;out.push(item);
+    }
+  });
+  return out.sort(function(a,b){return a.dueAt-b.dueAt;});
+}
+function dueReviewItems(queue,now){
+  now=Number(now)||Date.now();
+  return normalizeReviewQueue(queue).filter(function(x){return x.dueAt<=now;});
+}
+function bytesToBase64Url(bytes){
+  var bin="";bytes.forEach(function(b){bin+=String.fromCharCode(b);});
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function base64UrlToBytes(str){
+  var b64=String(str||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  var bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function encodeSharePayload(payload){
+  var json=JSON.stringify(payload);
+  var bytes=new TextEncoder().encode(json);
+  return bytesToBase64Url(bytes);
+}
+function decodeSharePayload(str){
+  var bytes=base64UrlToBytes(str);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function sanitizeSharedExam(payload){
+  if(!payload||typeof payload!=="object")return null;
+  var raw=Array.isArray(payload.questions)?payload.questions:[];
+  var questions=raw.slice(0,100).map(function(q){
+    var snap=reviewSnapshot(q,"",payload.subject||"");
+    if(!snap.text||snap.correct==null)return null;
+    if(snap.type!=="truefalse"&&(snap.options.filter(Boolean).length<2))return null;
+    return {text:snap.text,type:snap.type==="chat"?"mcq":snap.type,options:snap.options,
+      correct:snap.correct,explanation:snap.explanation,topic:snap.topic,
+      difficulty:snap.difficulty,visual:snap.visual,important:snap.important,
+      importantReason:snap.importantReason};
+  }).filter(Boolean);
+  if(!questions.length)return null;
+  return {v:1,subject:String(payload.subject||"").slice(0,120),
+    minutes:Math.min(300,Math.max(1,parseInt(payload.minutes,10)||15)),
+    instant:!!payload.instant,questions:questions};
+}
+
+if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",updatedAt:"studyapp_updated_at"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",reviewQueue:"studyapp_review_queue",updatedAt:"studyapp_updated_at"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
@@ -2260,13 +2408,13 @@ function ensureProfileName(){
   return changed;
 }
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));}catch(e){toast(t("saveFailed"));}}
+function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));localStorage.setItem(userKey(LS.reviewQueue),JSON.stringify(state.reviewQueue||[]));}catch(e){toast(t("saveFailed"));}}
 /* ===== Firestore sync (graceful local fallback; source files stay on-device) ===== */
 var cloudSyncTimer=null,cloudSyncReady=false,applyingCloud=false,cloudUnsub=null,lastPushedAt=0;
 function localUpdatedAt(){try{return Number(JSON.parse(localStorage.getItem(userKey(LS.updatedAt))||"0"))||0;}catch(e){return 0;}}
 function syncPayload(){
   var chat=JSON.parse(JSON.stringify(state.chat||{}));
-  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},updatedAt:localUpdatedAt()};
+  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],updatedAt:localUpdatedAt()};
   var guard=0;
   while(JSON.stringify(payload).length>900000&&guard++<5000){
     var oldestKey=null,oldestAt=Infinity;
@@ -2292,6 +2440,7 @@ function applyCloudData(data){
     state.notes=Array.isArray(data.notes)?data.notes:[];
     state.practice=Array.isArray(data.practice)?data.practice:[];
     state.examPlans=data.examPlans&&typeof data.examPlans==="object"?data.examPlans:{};
+    state.reviewQueue=normalizeReviewQueue(data.reviewQueue||[]);
     state.chatSubjectId=data.chatSubjectId||"";
     migrateStudyData(state);
     state.chat=normalizeChatStore(data.chat||{},state.subjects,state.chatSubjectId);
@@ -2696,7 +2845,7 @@ async function downloadOriginalSource(el){
   a.download=rec.name||("source."+(rec.type==="pdf"?"pdf":"txt"));
   a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.updatedAt];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.reviewQueue,LS.updatedAt];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -2717,7 +2866,7 @@ function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};
+  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};state.reviewQueue=normalizeReviewQueue(load(userKey(LS.reviewQueue),[]));
   var profileNameChanged=ensureProfileName();
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -2772,17 +2921,31 @@ function chatBucket(key){
   return state.chat[key];
 }
 function retagPractice(fromKey,toKey){
-  if(!fromKey||fromKey===toKey||!Array.isArray(state.practice))return;
-  state.practice.forEach(function(x){if(x&&x.subjectId===fromKey)x.subjectId=toKey;});
+  if(!fromKey||fromKey===toKey)return;
+  if(Array.isArray(state.practice))state.practice.forEach(function(x){if(x&&x.subjectId===fromKey)x.subjectId=toKey;});
+  if(Array.isArray(state.reviewQueue))state.reviewQueue.forEach(function(x){if(x&&x.subjectId===fromKey)x.subjectId=toKey;});
 }
-function recordChatQuiz(subjectKey,kind,verdict){
+function recordChatQuiz(subjectKey,kind,verdict,questionText,explanation){
   if(!verdict)return null;
   if(!Array.isArray(state.practice))state.practice=[];
   var rec={id:uid(),subjectId:subjectKey||"",kind:kind||"chat",
     correct:verdict==="correct"?1:(verdict==="partial"?0.5:0),total:1,date:Date.now()};
   state.practice.push(rec);
   if(state.practice.length>1000)state.practice=state.practice.slice(-1000);
+  if(verdict==="wrong"&&String(questionText||"").trim()){
+    var subj=state.subjects.find(function(x){return x.id===subjectKey;});
+    state.reviewQueue=scheduleWrongReview(state.reviewQueue,{
+      id:"chat:"+hashText(questionText),text:String(questionText).trim(),type:"chat",
+      options:[],correct:null,explanation:String(explanation||""),
+      topic:t("reviewChatQuestion"),subjectId:subjectKey||"",
+      subjectName:subj?subj.name:""},Date.now());
+  }
   return rec;
+}
+function lastAiChatText(bucket){
+  for(var i=(bucket||[]).length-1;i>=0;i--)
+    if(bucket[i]&&bucket[i].role==="ai"&&String(bucket[i].text||"").trim())return bucket[i].text;
+  return "";
 }
 function retagChatMaterial(fromKey,toKey){
   retagPractice(fromKey,toKey);
@@ -3045,6 +3208,333 @@ function renderDashCountdown(){
   }).join("")+'</div>';
 }
 
+
+/* ===== privacy policy ===== */
+function openPrivacy(){
+  var body=document.getElementById("privacyBody"),modal=document.getElementById("privacyModal");
+  var title=document.getElementById("privacyTitle");
+  if(title)title.textContent=t("privacyTitle");
+  if(body)body.innerHTML='<p>'+esc(t("privacyIntro"))+'</p><ul>'+
+    ["privacyGoogle","privacyFirebase","privacyLocal","privacyShare","privacyDelete","privacyNoSell"]
+    .map(function(k){return '<li>'+esc(t(k))+'</li>';}).join("")+'</ul>';
+  if(modal){modal.classList.add("open");lockBackgroundScroll();}
+}
+function closePrivacy(){
+  var modal=document.getElementById("privacyModal");
+  if(modal&&modal.classList.contains("open")){modal.classList.remove("open");unlockBackgroundScroll();}
+}
+
+/* ===== spaced review UI ===== */
+var reviewSession=null;
+function reviewDueHtml(){
+  var queue=normalizeReviewQueue(state.reviewQueue||[]);
+  var due=dueReviewItems(queue,Date.now());
+  var next=queue.filter(function(x){return x.dueAt>Date.now();})[0];
+  var html='<div class="card reviewDueCard"><h3>'+esc(t("reviewDueTitle"))+'</h3>';
+  if(due.length){
+    html+='<p><strong>'+esc(t("reviewDueCount",{n:arNum(due.length)}))+'</strong></p>'+
+      '<button class="btn primary" type="button" onclick="startReviewSession()">'+esc(t("startReview"))+'</button>';
+  }else{
+    html+='<p class="muted">'+esc(t("reviewDueNone"))+'</p>';
+    if(next)html+='<p class="small muted">'+esc(t("reviewNextDue",{
+      date:new Date(next.dueAt).toLocaleDateString(dateLocale()),
+      n:arNum(queue.filter(function(x){return x.dueAt===next.dueAt;}).length)}))+'</p>';
+  }
+  return html+'</div>';
+}
+function renderReviewDue(){
+  var el=document.getElementById("dashReviewDue");
+  if(el)el.innerHTML=reviewDueHtml();
+}
+function startReviewSession(){
+  var due=dueReviewItems(state.reviewQueue||[],Date.now());
+  if(!due.length)return toast(t("reviewDueNone"));
+  reviewSession={items:due,idx:0,answered:false,correct:false,revealed:false};
+  var modal=document.getElementById("reviewModal");
+  if(modal){modal.classList.add("open");lockBackgroundScroll();}
+  renderReviewSession();
+}
+function closeReviewSession(){
+  reviewSession=null;
+  var modal=document.getElementById("reviewModal");
+  if(modal&&modal.classList.contains("open")){modal.classList.remove("open");unlockBackgroundScroll();}
+  renderAll();
+}
+function renderReviewSession(){
+  var body=document.getElementById("reviewBody");if(!body)return;
+  var title=document.getElementById("reviewTitle");
+  if(title)title.textContent=t("reviewDueTitle");
+  if(!reviewSession||reviewSession.idx>=reviewSession.items.length){
+    body.innerHTML='<div class="empty"><p><strong>'+esc(t("reviewDone"))+'</strong></p>'+
+      '<button class="btn primary" type="button" onclick="closeReviewSession()">'+esc(t("closeWord"))+'</button></div>';
+    return;
+  }
+  var q=reviewSession.items[reviewSession.idx];
+  var html='<p class="muted">'+esc(t("reviewProgress",{i:arNum(reviewSession.idx+1),n:arNum(reviewSession.items.length)}))+
+    (q.subjectName?' • '+esc(q.subjectName):'')+'</p>'+
+    '<div class="qitem"><strong>'+richText(q.text)+'</strong> '+typeBadge(q)+
+    visualHtml(q.visual,q.subjectId);
+  if(q.type==="chat"||!q.options.length||q.correct==null){
+    if(!reviewSession.revealed&&!reviewSession.answered){
+      html+='<div class="row" style="margin-top:10px"><button class="btn" type="button" onclick="revealReviewAnswer()">'+esc(t("reviewReveal"))+'</button></div>';
+    }else{
+      if(q.explanation)html+='<div class="why">💡 '+richText(q.explanation)+'</div>';
+      if(!reviewSession.answered)html+='<div class="row"><button class="btn ok" type="button" onclick="gradeReview(true)">'+esc(t("reviewSelfCorrect"))+'</button>'+
+        '<button class="btn danger" type="button" onclick="gradeReview(false)">'+esc(t("reviewSelfWrong"))+'</button></div>';
+    }
+  }else{
+    html+=q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,j){
+      var cls="opt";
+      if(reviewSession.answered&&j===q.correct)cls+=" correct";
+      if(reviewSession.answered&&reviewSession.chosen===j&&j!==q.correct)cls+=" wrong";
+      var label=q.type==="truefalse"?"":(optLetter(j)+") ");
+      var shown=q.type==="truefalse"?(j===0?t("trueWord"):t("falseWord")):o;
+      return '<button class="'+cls+'" type="button" '+(reviewSession.answered?'disabled':'')+
+        ' onclick="answerReview('+j+')">'+label+richText(shown)+'</button>';
+    }).join("");
+    if(reviewSession.answered&&q.explanation)
+      html+='<div class="why">💡 <strong>'+whyLabel(q)+'</strong> '+richText(q.explanation)+'</div>';
+  }
+  if(reviewSession.answered){
+    html+='<p><strong>'+esc(reviewSession.correct?t("reviewCorrect"):t("reviewWrong"))+'</strong></p>'+
+      '<button class="btn primary" type="button" onclick="nextReview()">'+
+      esc(reviewSession.idx+1>=reviewSession.items.length?t("closeWord"):(isEn()?"Next":"التالي"))+'</button>';
+  }
+  body.innerHTML=html+'</div>';
+}
+function revealReviewAnswer(){
+  if(!reviewSession)return;reviewSession.revealed=true;renderReviewSession();
+}
+function gradeReview(correct){
+  if(!reviewSession||reviewSession.answered)return;
+  var q=reviewSession.items[reviewSession.idx];
+  reviewSession.answered=true;reviewSession.correct=!!correct;reviewSession.revealed=true;
+  state.reviewQueue=applyReviewOutcome(state.reviewQueue,q.id,!!correct,Date.now());
+  save();renderReviewSession();renderReviewDue();
+}
+function answerReview(j){
+  if(!reviewSession||reviewSession.answered)return;
+  var q=reviewSession.items[reviewSession.idx];
+  reviewSession.chosen=j;
+  gradeReview(j===q.correct);
+}
+function nextReview(){
+  if(!reviewSession)return;
+  reviewSession.idx++;reviewSession.answered=false;reviewSession.correct=false;
+  reviewSession.revealed=false;reviewSession.chosen=null;
+  if(reviewSession.idx>=reviewSession.items.length){renderReviewSession();renderAll();}
+  else renderReviewSession();
+}
+
+/* ===== dispute an answer ===== */
+var disputeBusy={};
+function disputeBadgeHtml(q){
+  if(q&&q.disputed)return ' <span class="badge disputed">'+esc(t("disputedBadge"))+'</span>';
+  if(q&&q.answerReviewedAt)return ' <span class="badge reviewed">'+esc(t("reviewedBadge"))+'</span>';
+  return "";
+}
+function disputeButtonHtml(kind,key,q){
+  var busy=!!disputeBusy[kind+":"+key];
+  return disputeBadgeHtml(q)+'<button class="btn disputeBtn" type="button" '+(busy?'disabled':'')+
+    ' onclick="disputeAnswer(\''+kind+'\',\''+esc(String(key))+'\')">'+
+    esc(busy?t("disputeChecking"):t("disputeAnswer"))+'</button>';
+}
+async function recheckAnswer(q,subjectKey){
+  q.disputed=true;q.disputedAt=Date.now();
+  var images=[],sourceText="";
+  if(q.sourceRef){
+    try{
+      var disp=await sourceDisplay(q.sourceRef);
+      if(disp&&disp.url){
+        var parts=String(disp.url).split(",");
+        if(parts.length>1)images.push({mimeType:"image/jpeg",data:parts[1]});
+      }else if(disp&&disp.text)sourceText=disp.text.slice(0,6000);
+    }catch(e){}
+  }
+  var langRule=isEn()?"Write the explanation in English. ":"اكتب الشرح بالعربي البسيط. ";
+  var prompt="راجع إجابة السؤال ده بعناية، والطالب بيقول إن الإجابة المعلّمة صح غلط. "+
+    "حدد الإجابة الصحيحة فعلًا من الاختيارات، ولو المصدر المرفق موجود اعتمد عليه. "+langRule+
+    "رجّع JSON بس بالشكل: {\"verdict\":\"confirmed أو corrected أو uncertain\",\"correct\":رقم الاختيار الصحيح بداية من صفر,\"explanation\":\"سبب الإجابة الصحيحة باختصار\"}. "+
+    "confirmed يعني الإجابة الأصلية صح، corrected يعني كانت غلط وصححتها، uncertain لو السؤال نفسه ناقص أو ملتبس ومش قادر تحسم. "+
+    "ممنوع LaTeX وعلامات الدولار و###.\n\nالسؤال: "+q.text+
+    "\nالاختيارات:\n"+(q.options||[]).map(function(o,j){return j+") "+o;}).join("\n")+
+    "\nالإجابة المعلّمة حاليًا: "+q.correct+
+    (q.explanation?"\nالشرح الحالي: "+q.explanation:"")+
+    (q.visual?"\nالرسمة/الجدول:\n"+visualText(q.visual):"")+
+    (sourceText?"\nنص المصدر:\n"+sourceText:"");
+  var raw=await callGemini(prompt,images,true,null);
+  var parsed=parseGeminiJson(raw);
+  var verdict=String(parsed&&parsed.verdict||"").toLowerCase();
+  var correct=parseInt(parsed&&parsed.correct,10);
+  var max=(q.type==="truefalse"?1:(q.options||[]).length-1);
+  if(["confirmed","corrected","uncertain"].indexOf(verdict)<0)verdict="uncertain";
+  if(verdict!=="uncertain"&&(isNaN(correct)||correct<0||correct>max))verdict="uncertain";
+  if(verdict==="uncertain"){
+    q.disputed=true;
+    if(parsed&&parsed.explanation)q.explanation=cleanMathText(cleanSourceText(parsed.explanation));
+    return verdict;
+  }
+  var changed=correct!==q.correct;
+  q.correct=correct;
+  if(parsed.explanation)q.explanation=cleanMathText(cleanSourceText(parsed.explanation));
+  q.disputed=false;q.answerReviewedAt=Date.now();
+  return changed?"corrected":"confirmed";
+}
+async function disputeAnswer(kind,key){
+  var q=null,subjectKey="",after=null;
+  if(kind==="draft"){q=drafts[parseInt(key,10)];subjectKey=currentChatSubject().key;
+    after=function(){renderDrafts();};}
+  else if(kind==="library"){q=state.questions.find(function(x){return x.id===key;});
+    subjectKey=q?q.subjectId:"";after=function(){save();renderAll();};}
+  else if(kind==="report"){
+    var r=state.results[state.results.length-1];
+    q=r&&r.items[parseInt(key,10)];subjectKey=r?r.subjectId:"";
+    after=function(){
+      if(q&&q.questionId){
+        var bank=state.questions.find(function(x){return x.id===q.questionId;});
+        if(bank){bank.correct=q.correct;bank.explanation=q.explanation;
+          bank.disputed=q.disputed;bank.answerReviewedAt=q.answerReviewedAt;}
+      }
+      save();renderAll();
+    };
+  }
+  if(!q||q.correct==null)return;
+  var busyKey=kind+":"+key;
+  if(disputeBusy[busyKey])return;
+  disputeBusy[busyKey]=true;
+  if(kind==="draft")renderDrafts();else renderAll();
+  toast(t("disputeChecking"));
+  try{
+    var verdict=await recheckAnswer(q,subjectKey);
+    toast(verdict==="corrected"?t("disputeCorrected"):
+      verdict==="confirmed"?t("disputeConfirmed"):t("disputeUncertain"));
+  }catch(e){
+    q.disputed=true;toast(t("disputeFailed"));
+  }finally{
+    delete disputeBusy[busyKey];
+    if(after)after();
+  }
+}
+
+/* ===== share exam by link (questions live inside the URL hash) ===== */
+function shareQuestionPayload(q){
+  return {text:q.text,type:q.type==="truefalse"?"truefalse":"mcq",
+    options:(q.options||[]).slice(0,4),correct:q.correct,
+    explanation:q.explanation||"",topic:q.topic||"عام",
+    difficulty:q.difficulty||"medium",visual:normalizeVisual(q.visual),
+    important:!!q.important,importantReason:q.importantReason||""};
+}
+async function gzipBase64Url(text){
+  if(typeof CompressionStream==="undefined")return null;
+  try{
+    var stream=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    var buf=await new Response(stream).arrayBuffer();
+    return bytesToBase64Url(new Uint8Array(buf));
+  }catch(e){return null;}
+}
+async function gunzipBase64Url(str){
+  if(typeof DecompressionStream==="undefined")throw new Error("no-decompress");
+  var bytes=base64UrlToBytes(str);
+  var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+async function buildShareLink(payload){
+  var json=JSON.stringify(payload);
+  var gz=await gzipBase64Url(json);
+  var encoded=gz?("z."+gz):("s."+encodeSharePayload(payload));
+  return location.origin+location.pathname+"#exam="+encoded;
+}
+async function shareExamQuestions(questions,subjectNameValue,minutes,instant){
+  if(!questions||!questions.length)return toast(t("noExamQuestions"));
+  var payload={v:1,subject:subjectNameValue||"",minutes:minutes||15,instant:!!instant,
+    questions:questions.slice(0,100).map(shareQuestionPayload)};
+  var link=await buildShareLink(payload);
+  if(link.length>12000)return toast(t("shareTooBig"));
+  var box=document.getElementById("shareExamBox");
+  if(navigator.share){
+    try{await navigator.share({title:t("appTitle"),text:t("shareExam"),url:link});
+      if(box)box.innerHTML="";return;}catch(e){if(e&&e.name==="AbortError")return;}
+  }
+  try{
+    await navigator.clipboard.writeText(link);
+    toast(t("shareCopied"));
+    if(box)box.innerHTML='<p class="small muted">'+esc(t("shareCopied"))+'</p>';
+  }catch(e){
+    if(box)box.innerHTML='<p class="small">'+esc(t("shareCopyManual"))+'</p>'+
+      '<textarea class="shareBox" rows="4" readonly onclick="this.select()">'+esc(link)+'</textarea>';
+    else window.prompt(t("shareCopyManual"),link);
+  }
+}
+function shareExamFromSetup(){
+  var sid=document.getElementById("eSubject").value,diff=document.getElementById("eDiff").value,
+      count=Math.max(1,+document.getElementById("eCount").value||10),
+      mins=Math.max(1,+document.getElementById("eMinutes").value||15);
+  if(!sid)return toast(t("chooseSubjectExam"));
+  var pool=state.questions.filter(function(q){return q.subjectId===sid&&(diff==="all"||q.difficulty===diff);});
+  if(!pool.length)return toast(t("noExamQuestions"));
+  shareExamQuestions(shuffle(pool).slice(0,count),subjectName(sid),mins,
+    document.getElementById("eInstant").checked);
+}
+function shareLastExam(){
+  var r=state.results[state.results.length-1];
+  if(!r)return;
+  go("exam");
+  shareExamQuestions(r.items,subjectName(r.subjectId),15,false);
+}
+function captureSharedHash(){
+  try{
+    var m=String(location.hash||"").match(/^#exam=([sz]\.[A-Za-z0-9_-]+)$/);
+    if(m)localStorage.setItem("studyapp_pending_shared",m[1]);
+  }catch(e){}
+}
+async function importSharedExam(){
+  captureSharedHash();
+  var encoded="";
+  try{encoded=localStorage.getItem("studyapp_pending_shared")||"";}catch(e){}
+  if(!encoded||!authUser)return false;
+  try{
+    var payload=null;
+    if(encoded.indexOf("z.")===0)payload=JSON.parse(await gunzipBase64Url(encoded.slice(2)));
+    else if(encoded.indexOf("s.")===0)payload=decodeSharePayload(encoded.slice(2));
+    var shared=sanitizeSharedExam(payload);
+    if(!shared)throw new Error("bad-shared");
+    var subject=findOrCreateSubject(t("sharedExamSubject",{subject:shared.subject||t("generalTopic")}));
+    shared.questions.forEach(function(q){
+      var exists=state.questions.some(function(x){
+        return x.subjectId===subject.id&&similarity(x.text,q.text)>=0.92;});
+      if(!exists)state.questions.push({id:uid(),subjectId:subject.id,text:q.text,type:q.type,
+        options:q.options,correct:q.correct,topic:q.topic,difficulty:q.difficulty,
+        explanation:q.explanation,important:q.important,importantReason:q.importantReason,
+        visual:q.visual,sourceRef:null,created:Date.now(),shared:true});
+    });
+    try{localStorage.removeItem("studyapp_pending_shared");}catch(e){}
+    if(history.replaceState)history.replaceState(null,"",location.origin+location.pathname);
+    save();renderAll();go("exam");
+    var sel=document.getElementById("eSubject");if(sel)sel.value=subject.id;
+    var count=document.getElementById("eCount");if(count)count.value=shared.questions.length;
+    var mins=document.getElementById("eMinutes");if(mins)mins.value=shared.minutes;
+    var inst=document.getElementById("eInstant");if(inst)inst.checked=shared.instant;
+    var diff=document.getElementById("eDiff");if(diff)diff.value="all";
+    toast(t("shareImported"));
+    return true;
+  }catch(e){
+    try{localStorage.removeItem("studyapp_pending_shared");}catch(e2){}
+    toast(t("shareInvalid"));
+    return false;
+  }
+}
+
+/* ===== file counter: finished X of Y files ===== */
+function updateFileCounter(done,total){
+  total=Math.max(0,parseInt(total,10)||0);
+  done=Math.min(total,Math.max(0,parseInt(done,10)||0));
+  ["fileCounter","aiFileCounter"].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    el.textContent=total?t("filesDoneCounter",{done:arNum(done),total:arNum(total)}):"";
+    el.classList.toggle("show",!!total);
+  });
+}
+
 function renderMyAccount(){
   var el=document.getElementById("myAccountArea");if(!el)return;
   var name=currentDisplayName()||t("studentWord");
@@ -3063,11 +3553,12 @@ function renderMyAccount(){
     '<label>'+esc(t("yourName"))+'</label><div class="row"><input id="myAccountName" value="'+esc(currentDisplayName())+'" placeholder="'+esc(t("namePlaceholder"))+'" style="flex:1;min-width:160px"><button class="btn" onclick="saveMyAccountName()">'+esc(t("saveName"))+'</button></div>'+
     '<button class="btn" onclick="go(\'dashboard\')">📊 '+esc(t("dashboard"))+'</button> '+
     '<button class="btn" onclick="go(\'report\')">📈 '+esc(t("report"))+'</button> '+
+    '<button class="btn" type="button" onclick="openPrivacy()">'+esc(t("privacy"))+'</button> '+
     '<button class="btn" id="installBtnAccount" style="display:none" onclick="installApp()">'+esc(t("installApp"))+'</button></div>'+
     '<div class="grid statGrid4">'+stats.map(function(x){
       return '<div class="card"><div class="muted">'+esc(x[0])+'</div><div class="stat">'+esc(x[1])+'</div></div>';
     }).join("")+'</div>'+
-    '<h3>'+esc(t("mySubjects"))+'</h3>';
+    reviewDueHtml()+'<h3>'+esc(t("mySubjects"))+'</h3>';
   if(!state.subjects.length){
     html+='<div class="empty"><p class="muted">'+esc(t("noSubjectsAccount"))+'</p>'+
       '<button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFirst"))+'</button></div>';
@@ -3094,7 +3585,7 @@ function renderMyAccount(){
   el.innerHTML=html;renderSyncStatus();updateInstallButtons();
 }
 function renderDashboard(){
-  renderDashCountdown();
+  renderDashCountdown();renderReviewDue();
   var r=state.results,avg=r.length?Math.round(r.reduce(function(a,x){return a+x.score;},0)/r.length):0,
       best=r.length?Math.max.apply(null,r.map(function(x){return x.score;})):0;
   document.getElementById("dashStats").innerHTML=
@@ -3127,6 +3618,7 @@ function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
     });}
   if(Array.isArray(state.practice))state.practice=state.practice.filter(function(x){return x.subjectId!==id;});
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
+  if(Array.isArray(state.reviewQueue))state.reviewQueue=state.reviewQueue.filter(function(x){return x.subjectId!==id;});
   if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
 
@@ -3150,6 +3642,7 @@ async function extractImage(file,progId){
 }
 async function classicHandleFiles(files,sourceIds){
   var box=document.getElementById("fileProgress");
+  updateFileCounter(0,files.length);
   for(var i=0;i<files.length;i++){var file=files[i],pid="fp-"+uid();
     box.insertAdjacentHTML("beforeend",'<div class="qitem" id="'+pid+'"></div>');setProgress(pid,2,t("startProcessing"));
     try{
@@ -3170,6 +3663,7 @@ async function classicHandleFiles(files,sourceIds){
       if(!found.length){setProgress(pid,100,t("noQuestionsFound"));}
       else{if(!drafts.length)draftsChatKey=currentChatSubject().key;drafts=drafts.concat(found);setProgress(pid,100,t("extractedN",{n:arNum(found.length)}));}
     }catch(e){setProgress(pid,100,"⚠️ "+(e&&e.message?e.message:e));}
+    updateFileCounter(i+1,files.length);
     renderDrafts();
   }
 }
@@ -3183,6 +3677,7 @@ function handleFiles(files){
   pendingSourcePromise=storeSourceFiles(pendingFiles,currentChatSubject().key)
     .then(function(ids){pendingSourceIds=ids;return ids;})
     .catch(function(){return pendingSourceIds;});
+  updateFileCounter(0,pendingFiles.length);
   document.getElementById("aiCard").style.display="block";
   document.getElementById("aiFilesInfo").textContent=(pendingFiles.length===1?t("filesChosenOne"):t("filesChosenMany",{n:arNum(pendingFiles.length)}))+
     (state.subjects.length?"":t("nameSubjectLater"));
@@ -3261,6 +3756,7 @@ async function pdfPagesToImages(file,maxPages){
 }
 async function collectPendingContent(statusEl,subjectKey){
   var texts=[],images=[];
+  updateFileCounter(0,pendingFiles.length);
   var sourceIds=pendingSourcePromise?await pendingSourcePromise:pendingSourceIds;
   for(var i=0;i<pendingFiles.length;i++){
     var file=pendingFiles[i],srcId=sourceIds&&sourceIds[i];
@@ -3268,6 +3764,7 @@ async function collectPendingContent(statusEl,subjectKey){
     statusEl.textContent=t("preparingFiles",{i:isEn()?(i+1):arNum(i+1),n:isEn()?pendingFiles.length:arNum(pendingFiles.length)});
     if(/^image\//.test(file.type)){
       var part=await fileToImagePart(file);
+      part.fileIndex=i;
       if(srcId)part.sourceDesc={fileId:srcId,page:null,kind:"image"};
       images.push(part);
     }
@@ -3281,16 +3778,18 @@ async function collectPendingContent(statusEl,subjectKey){
         statusEl.textContent=t("pdfScanned");
         var pageImgs=await pdfPagesToImages(file,30);
         pageImgs.forEach(function(pi,idx){
+          pi.fileIndex=i;
           if(srcId)pi.sourceDesc={fileId:srcId,page:idx+1,kind:"pdfpage"};
           images.push(pi);
         });
-      }else texts.push({text:txt,desc:srcId?{fileId:srcId,page:null,kind:"pdf"}:null});
+      }else texts.push({text:txt,fileIndex:i,desc:srcId?{fileId:srcId,page:null,kind:"pdf"}:null});
       document.getElementById("rawText").value+=("\n"+txt);
     }
     else if(/\.txt$/i.test(file.name)){
-      texts.push({text:await file.text(),desc:srcId?{fileId:srcId,page:null,kind:"txt"}:null});
+      texts.push({text:await file.text(),fileIndex:i,desc:srcId?{fileId:srcId,page:null,kind:"txt"}:null});
     }
     else throw new Error(t("unsupportedFile"));
+    updateFileCounter(i+1,pendingFiles.length);
   }
   return{text:texts.map(function(x){return x.text;}).join("\n\n"),texts:texts,images:images};
 }
@@ -3588,7 +4087,7 @@ async function sendSectionChat(instanceId,preset){
       visualContext+"\n\nمحادثة الجزء ده:\n"+history+"\nالمدرّس:";
     var reply=await callGemini(prompt,[],false,null);
     var quiz=parseQuizMarker(reply);
-    if(quiz.verdict)recordChatQuiz(entry.subjectKey,"section-chat",quiz.verdict);
+    if(quiz.verdict)recordChatQuiz(entry.subjectKey,"section-chat",quiz.verdict,lastAiChatText(bucket),quiz.text);
     bucket.push({role:"ai",text:cleanSourceText(quiz.text).trim()});save();
     renderSectionChat(instanceId);
   }catch(e){
@@ -3625,22 +4124,46 @@ async function runAiMode(mode){
     var textChunks=[];
     (content.texts||[]).forEach(function(tx){
       if(!tx.text.trim())return;
-      chunkText(tx.text,30000).forEach(function(c){textChunks.push({text:c,desc:tx.desc});});
+      chunkText(tx.text,30000).forEach(function(c){textChunks.push({text:c,desc:tx.desc,fileIndex:tx.fileIndex});});
     });
     var jobs=[];
     imgBatches.forEach(function(batch,i){
       var first=i===0&&textChunks.length?textChunks[0]:null;
-      jobs.push({images:batch,text:first?first.text:"",textDesc:first?first.desc:null,imgCount:batch.length});
+      var fidx=batch.map(function(im){return im.fileIndex;}).filter(function(x){return x!=null;});
+      if(first&&first.fileIndex!=null)fidx.push(first.fileIndex);
+      jobs.push({images:batch,text:first?first.text:"",textDesc:first?first.desc:null,imgCount:batch.length,fileIndexes:fidx});
     });
     var startChunk=imgBatches.length&&textChunks.length?1:0;
     for(var ci=startChunk;ci<textChunks.length;ci++)
-      jobs.push({images:[],text:textChunks[ci].text,textDesc:textChunks[ci].desc,imgCount:0});
-    if(!jobs.length)jobs.push({images:[],text:"",textDesc:null,imgCount:0});
+      jobs.push({images:[],text:textChunks[ci].text,textDesc:textChunks[ci].desc,imgCount:0,fileIndexes:textChunks[ci].fileIndex!=null?[textChunks[ci].fileIndex]:[]});
+    if(!jobs.length)jobs.push({images:[],text:"",textDesc:null,imgCount:0,fileIndexes:[]});
     var totalImgs=content.images.length,doneImgs=0,failed=0;
+    var totalFiles=pendingFiles.length;
+    var fileJobsLeft={},filesDoneCount=0;
+    jobs.forEach(function(job){
+      (job.fileIndexes||[]).forEach(function(fi){
+        if(job._countedFiles&&job._countedFiles[fi])return;
+        if(!job._countedFiles)job._countedFiles={};
+        job._countedFiles[fi]=1;
+        fileJobsLeft[fi]=(fileJobsLeft[fi]||0)+1;
+      });
+    });
+    /* files with no analysis job (e.g. empty text) count as finished */
+    for(var ffi=0;ffi<totalFiles;ffi++)if(!fileJobsLeft[ffi])filesDoneCount++;
+    function completeJobFiles(job){
+      Object.keys(job._countedFiles||{}).forEach(function(fi){
+        fileJobsLeft[fi]--;
+        if(fileJobsLeft[fi]<=0)filesDoneCount++;
+      });
+      updateFileCounter(filesDoneCount,totalFiles);
+    }
+    updateFileCounter(filesDoneCount,totalFiles);
     function progress(){
+      updateFileCounter(filesDoneCount,totalFiles);
       if(totalImgs)statusEl.textContent=t("processingImages",{i:arNum(Math.min(doneImgs,totalImgs)),n:arNum(totalImgs)});
       else if(jobs.length>1)statusEl.textContent=t("processingPart",{i:arNum(Math.min(doneImgs+1,jobs.length)),n:arNum(jobs.length)});
       else statusEl.textContent=mode==="explain"?t("explaining"):(mode==="generate"?t("preparingQuestions"):t("solvingQuestions"));
+      statusEl.textContent+=" — "+t("filesDoneCounter",{done:arNum(filesDoneCount),total:arNum(totalFiles)});
     }
     function onRetry(){progress();}
     if(mode==="explain"){
@@ -3679,7 +4202,7 @@ async function runAiMode(mode){
             sections.push(cleanSourceText(rawText));
           });
         }catch(e){failed++;}
-        doneImgs+=jobs[j].imgCount||1;
+        doneImgs+=jobs[j].imgCount||1;completeJobFiles(jobs[j]);progress();
       }
       if(!sections.length)throw new Error(t("busyMsg"));
       var txt=sections.join("\n\n");
@@ -3705,7 +4228,7 @@ async function runAiMode(mode){
               jobBatchSources(r.images,job2.textDesc)));}catch(e){}
           });
         }catch(e){failed++;}
-        doneImgs+=jobs[k].imgCount||1;
+        doneImgs+=jobs[k].imgCount||1;completeJobFiles(jobs[k]);progress();
       }
       var uniq=dedupeQuestions(all);
       if(!uniq.length)throw new Error(failed?t("busyMsg"):t("noValidQuestions"));
@@ -3900,7 +4423,7 @@ async function sendChat(preset,forceKey){
     var prompt="أنت مدرّس ودود بيذاكر مع طالب اسمه "+name+(subj.name?("، والمحادثة دي خاصة بمادة «"+subj.name+"» بس"):"")+". "+QUIZ_MARKER_RULE+langRule+"رد على قد السؤال من غير إطالة. قواعد الكتابة: نص عادي نظيف، ممنوع LaTeX وعلامات الدولار و### والنجوم، المعادلات كنص عادي مثل Y = C + S، والمصطلحات الإنجليزية عادية. لو في رسمة أو جدول في السياق اشرحه جزءًا جزءًا واذكر قيمه ومحاوره أو صفوفه بوضوح. لو سألك سؤال اختبار واستنى إجابته، ما تقولش الإجابة قبل ما يجاوب. مهم جدًا: الأسئلة في السياق مرقّمة بنفس ترتيب ظهورها للطالب؛ لو قال السؤال التاني أو الثاني أو ٢ أو العاشر أو الأخير أو قبل الأخير، فأنت عارف السؤال المقصود من الترقيم، فاشرحه مباشرة واذكر رقمه، وممنوع تسأله أنهي سؤال يقصد أو تطلب منه يحدده. لو في قائمة مراجعة وقائمة بنك، الترقيم الافتراضي لقائمة المراجعة إلا لو قال صراحة من البنك أو المحفوظ.\n\n"+context+"\n\nالمحادثة:\n"+history+"\nالمدرّس:";
     var reply=await callGemini(prompt,[],false,null);
     var quiz=parseQuizMarker(reply);
-    if(quiz.verdict)recordChatQuiz(subj.id||subj.key,"chat",quiz.verdict);
+    if(quiz.verdict)recordChatQuiz(subj.id||subj.key,"chat",quiz.verdict,lastAiChatText(bucket),quiz.text);
     bucket.push({role:"ai",text:cleanSourceText(quiz.text).trim()});save();
   }catch(e){
     bucket.push({role:"ai",text:t("chatError",{name:studentFirstName()})});
@@ -3979,7 +4502,7 @@ function renderDrafts(){
     '<label><input type="checkbox" style="width:auto" '+(d.important?'checked':'')+' onchange="drafts['+i+'].important=this.checked;renderDrafts()"> '+esc(t("importantQuestion"))+'</label>'+
     (d.importantReason?'<div class="small muted">'+esc(t("whyImportantPlain"))+richText(d.importantReason)+'</div>':'')+
     '<label>'+whyLabel(d)+'</label><textarea rows="2" onchange="drafts['+i+'].explanation=this.value">'+esc(d.explanation||"")+'</textarea>'+
-    sourceButtonHtml(d.sourceRef,currentChatSubject().key)+'<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">'+esc(t("deleteWord"))+'</button></div>';
+    sourceButtonHtml(d.sourceRef,currentChatSubject().key)+disputeButtonHtml("draft",i,d)+'<button class="btn danger" onclick="drafts.splice('+i+',1);renderDrafts()">'+esc(t("deleteWord"))+'</button></div>';
   }).join("");
 }
 function saveDrafts(){
@@ -3988,7 +4511,7 @@ function saveDrafts(){
   if(!drafts.length)return toast(t("noDraftsToast"));
   var bad=drafts.filter(function(d){return !String(d.text||"").trim()||(d.type!=="truefalse"&&d.options.filter(function(o){return String(o||"").trim();}).length<2);});
   if(bad.length)return toast(t("incompleteDrafts",{n:arNum(bad.length)}));
-  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(cleanQuestionText(d.text)),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:d.correct,topic:stripDemoWord(cleanMathText(d.topic||"عام"))||"عام",difficulty:d.difficulty,explanation:cleanMathText(cleanSourceText(d.explanation||"")),important:!!d.important,importantReason:cleanMathText(cleanSourceText(d.importantReason||"")),visual:normalizeVisual(d.visual),sourceRef:normalizeSourceRef(d.sourceRef),created:Date.now()});});
+  drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(cleanQuestionText(d.text)),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:d.correct,topic:stripDemoWord(cleanMathText(d.topic||"عام"))||"عام",difficulty:d.difficulty,explanation:cleanMathText(cleanSourceText(d.explanation||"")),important:!!d.important,importantReason:cleanMathText(cleanSourceText(d.importantReason||"")),visual:normalizeVisual(d.visual),sourceRef:normalizeSourceRef(d.sourceRef),disputed:!!d.disputed,answerReviewedAt:d.answerReviewedAt||0,created:Date.now()});});
   if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
   toast(t("draftsSaved",{n:arNum(drafts.length)}));drafts=[];draftsChatKey=null;save();renderAll();setChatSubject(sid);
 }
@@ -4037,7 +4560,7 @@ function renderLibrary(){
     (x.type==="truefalse"?'<div><strong>'+esc(t("thisStatement"))+esc(answerLabel(x,x.correct))+"</strong></div>":"")+
     optionsHtml(x)+
     (x.importantReason?'<div class="small muted">'+esc(t("whyImportant"))+richText(x.importantReason)+"</div>":"")+
-    sourceButtonHtml(x.sourceRef,x.subjectId)+'<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">'+esc(t("deleteWord"))+'</button></div>';
+    sourceButtonHtml(x.sourceRef,x.subjectId)+disputeButtonHtml("library",x.id,x)+'<button class="btn danger small" onclick="deleteQuestion(\''+esc(x.id)+'\')">'+esc(t("deleteWord"))+'</button></div>';
   }).join(""):(state.questions.length?'<p class="muted">'+esc(t("noMatchingQuestions"))+'</p>':'<div class="empty"><p class="muted">'+esc(t("bankEmpty"))+'</p><button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFile"))+'</button></div>');
   renderPlan();
 }
@@ -4105,12 +4628,21 @@ function submitExam(auto){
   clearInterval(timerInt);document.body.classList.remove("focus");
   var items=exam.questions.map(function(q){var a=exam.answers[q.id];
     return{questionId:q.id,text:q.text,type:q.type==="truefalse"?"truefalse":"mcq",options:q.options,correct:q.correct,answer:a==null?null:a,
-      topic:q.topic,explanation:q.explanation||"",visual:normalizeVisual(q.visual),sourceRef:normalizeSourceRef(q.sourceRef)};});
+      topic:q.topic,explanation:q.explanation||"",visual:normalizeVisual(q.visual),sourceRef:normalizeSourceRef(q.sourceRef),disputed:!!q.disputed,answerReviewedAt:q.answerReviewedAt||0};});
   var correct=items.filter(function(x){return x.answer===x.correct;}).length,
       skipped=items.filter(function(x){return x.answer==null;}).length;
   var result={id:uid(),subjectId:exam.subjectId,date:Date.now(),total:items.length,correct:correct,
     wrong:items.length-correct-skipped,skipped:skipped,score:Math.round(correct/items.length*100),items:items};
+  var wrongItems=items.filter(function(x){return x.answer!=null&&x.answer!==x.correct;});
+  wrongItems.forEach(function(x){
+    state.reviewQueue=scheduleWrongReview(state.reviewQueue,{
+      id:x.questionId,questionId:x.questionId,text:x.text,type:x.type,options:x.options,
+      correct:x.correct,explanation:x.explanation,topic:x.topic,visual:x.visual,
+      sourceRef:x.sourceRef,subjectId:result.subjectId,
+      subjectName:subjectName(result.subjectId)},result.date);
+  });
   state.results.push(result);save();exam=null;
+  if(wrongItems.length)setTimeout(function(){toast(t("reviewScheduled"));},350);
   document.getElementById("examSetup").style.display="block";document.getElementById("examArea").style.display="none";
   go("report");
 }
@@ -4126,16 +4658,18 @@ function renderReport(){
     '<div class="card"><h3>'+esc(subjectName(r.subjectId))+" — "+new Date(r.date).toLocaleString(dateLocale())+"</h3>"+
     '<div class="row no-print"><button class="btn" onclick="downloadMistakes()">'+esc(t("downloadMistakes"))+'</button>'+
     '<button class="btn" onclick="window.print()">'+esc(t("printReport"))+'</button>'+
-    '<button class="btn primary" onclick="go(\'exam\')">'+esc(t("newExam"))+'</button></div>'+
+    '<button class="btn primary" onclick="go(\'exam\')">'+esc(t("newExam"))+'</button>'+
+    '<button class="btn" type="button" onclick="shareLastExam()">'+esc(t("shareExam"))+'</button></div>'+
+
     (mistakes.length?"<h4>"+esc(t("mistakesSummary",{n:arNum(mistakes.length)}))+"</h4>":"<p>"+esc(t("noMistakes"))+"</p>")+
-    mistakes.map(function(x){return'<div class="qitem"><strong>'+richText(x.text)+"</strong> "+typeBadge(x)+'<span class="badge">'+richText(x.topic&&x.topic!=="عام"?x.topic:t("generalTopic"))+"</span>"+visualHtml(x.visual,r.subjectId)+
+    mistakes.map(function(x){var rIdx=r.items.indexOf(x);return'<div class="qitem"><strong>'+richText(x.text)+"</strong> "+typeBadge(x)+'<span class="badge">'+richText(x.topic&&x.topic!=="عام"?x.topic:t("generalTopic"))+"</span>"+visualHtml(x.visual,r.subjectId)+
       "<div>"+esc(t("yourAnswer"))+(x.answer==null?esc(t("skippedParen")):esc(answerLabel(x,x.answer))+(x.type==="truefalse"?"":" — "+richText(x.options[x.answer])))+"</div>"+
       "<div>"+esc(t("correctAnswer"))+esc(answerLabel(x,x.correct))+(x.type==="truefalse"?"":" — "+richText(x.options[x.correct]))+"</div>"+
-      optionsHtml(x,{yourAnswer:x.answer})+sourceButtonHtml(x.sourceRef,r.subjectId)+"</div>";}).join("")+
+      optionsHtml(x,{yourAnswer:x.answer})+sourceButtonHtml(x.sourceRef,r.subjectId)+disputeButtonHtml("report",rIdx,x)+"</div>";}).join("")+
     '<details><summary>'+esc(t("reviewAllExam",{n:arNum(r.items.length)}))+'</summary>'+
     r.items.map(function(x,i){return '<div class="qitem"><strong>'+(i+1)+". "+richText(x.text)+"</strong> "+typeBadge(x)+visualHtml(x.visual,r.subjectId)+
       (x.answer===x.correct?'<span class="badge">'+esc(t("badgeCorrect"))+'</span>':'<span class="badge">'+esc(x.answer==null?t("badgeSkipped"):t("badgeWrong"))+"</span>")+
-      optionsHtml(x,{yourAnswer:x.answer})+"</div>";}).join("")+"</details>"+
+      optionsHtml(x,{yourAnswer:x.answer})+disputeButtonHtml("report",i,x)+"</div>";}).join("")+"</details>"+
     "</div>";
 }
 function downloadMistakes(){
@@ -4170,7 +4704,9 @@ function setLang(l){
   if(retryBtn)retryBtn.textContent=t("tryAgain");
   var sendBtn=document.getElementById("chatSendBtn");
   if(sendBtn)sendBtn.textContent=isEn()?"Send":"ابعت";
-  if(typeof renderAll==="function"&&authUser){renderAll();renderDrafts();if(typeof renderLastExplanation==="function")renderLastExplanation();}
+  if(typeof renderAll==="function"&&authUser){renderAll();renderDrafts();renderReviewDue();if(typeof renderLastExplanation==="function")renderLastExplanation();
+    var pm=document.getElementById("privacyModal");if(pm&&pm.classList.contains("open"))openPrivacy();
+    if(reviewSession)renderReviewSession();}
   else if(typeof renderChat==="function")renderChat();
   if(typeof toggleManualType==="function")toggleManualType();
 }
@@ -4197,15 +4733,15 @@ function maybePromptForName(){
     if(entered.trim())saveProfileName(entered);
   },600);
 }
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{}},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[]},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
   drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
-function renderAll(){fillSubjectSelects();renderDashboard();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
+function renderAll(){fillSubjectSelects();renderDashboard();renderReviewDue();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=currentDisplayName()||"";}
 
 /* ---------- auth (Firebase email link + Google) ---------- */
@@ -4251,12 +4787,14 @@ function enterApp(user){
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;
   var aiRes=document.getElementById("aiResult");if(aiRes)aiRes.innerHTML="";
   initState();setLang(state.lang);renderAll();renderDrafts();renderAuthUser();
-  go("landing");startCloudSync();maybePromptForName();
+  go("landing");maybePromptForName();
+  Promise.resolve(startCloudSync()).then(function(){importSharedExam();},
+    function(){importSharedExam();});
 }
 function leaveApp(){
   stopCloudSync();
   authUser=null;
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{}};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
   var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
@@ -4318,6 +4856,7 @@ function completeEmailLinkSignIn(){
   });
 }
 function initAuth(){
+  captureSharedHash();
   document.documentElement.dataset.theme=localStorage.getItem(LS.theme)||"light";
   state.lang=localStorage.getItem(LS.lang)||"ar";setLang(state.lang);applyStaticI18n();
   if(isPlaceholderFirebaseConfig(FIREBASE_CONFIG)){showAuthGate(true);return;}
@@ -4345,6 +4884,9 @@ function initAuth(){
   });
 }
 
+if(typeof window!=="undefined")window.addEventListener("hashchange",function(){
+  captureSharedHash();if(authUser)importSharedExam();
+});
 if(typeof document!=="undefined"){
   document.addEventListener("DOMContentLoaded",function(){
     initAuth();initImageViewer();
@@ -4365,7 +4907,7 @@ if(typeof document!=="undefined"){
         state.plan=d.plan||[];state.profile=d.profile||{name:""};ensureProfileName();state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
-        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};
+        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};state.reviewQueue=normalizeReviewQueue(d.reviewQueue||[]);
         chatSubjectApplied=false;
         save();renderAll();renderChat();toast(t("imported"));
       }catch(e){toast(t("importFailed")+e.message);}
