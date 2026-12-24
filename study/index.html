@@ -2385,7 +2385,7 @@ var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"a
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
-var uploadChatKey=null,chatHiddenForUpload=false;
+var uploadChatKey=null,chatHiddenForUpload=false,uploadSessionActive=false;
 var sectionChatRegistry={},sectionChatSeq=0,openSectionChats={},sectionChatBusy={},lastExplanationRendered=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -2903,6 +2903,16 @@ function currentChatSubject(){
   var sel=document.getElementById("draftSubject");
   var sid=sel?sel.value:"";
   var selected=state.subjects.find(function(x){return x.id===sid;});
+  /* A fresh upload is its own session: it must never fall back to the
+     previous subject. Only a name typed now or a subject explicitly
+     selected now counts; otherwise a neutral temporary chat. */
+  if(uploadSessionActive){
+    if(typed&&(!selected||selected.name!==typed))
+      return{key:uploadChatKey||chatKeyForSubject("",typed),id:"",name:typed,pending:true,upload:true};
+    if(selected)return{key:selected.id,id:selected.id,name:selected.name};
+    if(!uploadChatKey)uploadChatKey="__upload__:"+Date.now()+":"+Math.random().toString(36).slice(2,8);
+    return{key:uploadChatKey,id:"",name:"",upload:true};
+  }
   if(typed&&(!selected||selected.name!==typed)){
     var existing=state.subjects.find(function(x){return x.name===typed;});
     if(existing)return{key:existing.id,id:existing.id,name:existing.name};
@@ -2912,7 +2922,6 @@ function currentChatSubject(){
   if(uploadChatKey)return{key:uploadChatKey,id:"",name:"",upload:true};
   var last=state.subjects.find(function(x){return x.id===state.chatSubjectId;});
   if(last)return{key:last.id,id:last.id,name:last.name};
-  if(state.subjects.length)return{key:state.subjects[0].id,id:state.subjects[0].id,name:state.subjects[0].name};
   return{key:"__new__",id:"",name:"",upload:true};
 }
 function chatBucket(key){
@@ -2983,7 +2992,9 @@ function typedNewSubjectChanged(el){
     var other=document.getElementById(id);
     if(other&&other!==el)other.value=el.value;
   });
-  if(el.value.trim()){uploadChatKey=null;showChatCard();}else renderChat();
+  /* Keep the temporary upload bucket: typing names it, clearing the
+     name returns to the neutral upload chat — never the old subject. */
+  if(el.value.trim()||uploadSessionActive)showChatCard();else renderChat();
 }
 function clearTypedNewSubject(){
   ["draftNewSubject","newSubject"].forEach(function(id){
@@ -2999,14 +3010,19 @@ function syncPendingSubjectOption(subj){
       old.value=subj.key;old.textContent=subj.name+(isEn()?" (new)":" (جديدة)");
       el.value=subj.key;
     }else{
+      var wasPending=!!old&&el.value===old.value;
       if(old)old.remove();
-      if(String(el.value).indexOf("__name__:")===0)
-        el.value=state.subjects.some(function(x){return x.id===state.chatSubjectId;})?state.chatSubjectId:"";
+      if(wasPending||String(el.value).indexOf("__name__:")===0||String(el.value).indexOf("__upload__:")===0)
+        el.value=(!uploadSessionActive&&state.subjects.some(function(x){return x.id===state.chatSubjectId;}))?state.chatSubjectId:"";
     }
   });
 }
 function hideChatForUpload(){
   uploadChatKey="__upload__:"+Date.now()+":"+Math.random().toString(36).slice(2,8);
+  uploadSessionActive=true;
+  /* The previous subject selection does not carry into a new upload;
+     the student picks/types the subject for THIS material. */
+  syncChatSubjectSelects("");
   chatHiddenForUpload=true;
   var card=document.getElementById("chatCard");
   if(card)card.style.display="none";
@@ -3023,9 +3039,17 @@ function openSubjectChat(id){
   if(card)setTimeout(function(){card.scrollIntoView({behavior:"smooth",block:"start"});},80);
 }
 function setChatSubject(subjectId){
-  uploadChatKey=null;
-  clearTypedNewSubject();
   subjectId=state.subjects.some(function(x){return x.id===subjectId;})?subjectId:"";
+  if(!subjectId&&uploadSessionActive){
+    /* "اختر المادة" during an upload = neutral temp chat, not old subject */
+    syncChatSubjectSelects("");showChatCard();return;
+  }
+  if(subjectId&&uploadChatKey){
+    moveChatBucket(state.chat,uploadChatKey,subjectId);
+    retagChatMaterial(uploadChatKey,subjectId);
+  }
+  uploadChatKey=null;uploadSessionActive=false;
+  clearTypedNewSubject();
   if(subjectId)attachGeneralChatTo(subjectId);
   state.chatSubjectId=subjectId;
   syncChatSubjectSelects(subjectId);
@@ -3038,6 +3062,7 @@ function activateChatSubject(subject){
   moveChatBucket(state.chat,chatKeyForSubject("",subject.name),subject.id);
   retagChatMaterial(chatKeyForSubject("",subject.name),subject.id);
   if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,subject.id);retagChatMaterial(uploadChatKey,subject.id);uploadChatKey=null;}
+  uploadSessionActive=false;
   attachGeneralChatTo(subject.id);
   state.chatSubjectId=subject.id;
   syncChatSubjectSelects(subject.id);
@@ -3062,12 +3087,13 @@ function fillSubjectSelects(){
   var draftSel=document.getElementById("draftSubject");
   if(draftSel&&!chatSubjectApplied){
     chatSubjectApplied=true;
-    if(!draftSel.value&&valid(state.chatSubjectId))draftSel.value=state.chatSubjectId;
+    if(!uploadSessionActive&&!draftSel.value&&valid(state.chatSubjectId))draftSel.value=state.chatSubjectId;
   }
   var chatSel=document.getElementById("chatSubject");
   if(chatSel){
     chatSel.innerHTML='<option value="">'+esc(t("chooseSubject"))+'</option>'+opts;
-    chatSel.value=(draftSel&&valid(draftSel.value))?draftSel.value:"";
+    chatSel.value=(draftSel&&valid(draftSel.value))?draftSel.value:
+      ((!uploadSessionActive&&valid(state.chatSubjectId))?state.chatSubjectId:"");
   }
   var e=document.getElementById("eSubject");
   if(e){var curE=e.value;
@@ -4298,6 +4324,7 @@ function renderChat(){
   var box=document.getElementById("chatBox");if(!box)return;
   var subj=currentChatSubject();
   syncPendingSubjectOption(subj);
+  if(!subj.pending)syncChatSubjectSelects(subj.id||"");
   var title=document.getElementById("chatTitle");
   if(title)title.textContent=subj.name?t("chatTitleSubject",{subject:subj.name}):t("chatTitle");
   var hint=document.getElementById("chatHint");
@@ -4449,6 +4476,7 @@ function saveExplanationNote(){
   var sid=ensureDraftSubject();
   if(!sid)return;
   if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
+  uploadSessionActive=false;
   if(lastExplanation.subjectKey&&lastExplanation.subjectKey!==sid){
     moveSectionChatBuckets(state.chat,lastExplanation.subjectKey,sid);
     retagChatMaterial(lastExplanation.subjectKey,sid);
@@ -4513,6 +4541,7 @@ function saveDrafts(){
   if(bad.length)return toast(t("incompleteDrafts",{n:arNum(bad.length)}));
   drafts.forEach(function(d){state.questions.push({id:uid(),subjectId:sid,text:cleanMathText(cleanQuestionText(d.text)),type:d.type==="truefalse"?"truefalse":"mcq",options:d.type==="truefalse"?["صح","غلط"]:d.options.map(function(o){return cleanMathText(cleanSourceText(o));}),correct:d.correct,topic:stripDemoWord(cleanMathText(d.topic||"عام"))||"عام",difficulty:d.difficulty,explanation:cleanMathText(cleanSourceText(d.explanation||"")),important:!!d.important,importantReason:cleanMathText(cleanSourceText(d.importantReason||"")),visual:normalizeVisual(d.visual),sourceRef:normalizeSourceRef(d.sourceRef),disputed:!!d.disputed,answerReviewedAt:d.answerReviewedAt||0,created:Date.now()});});
   if(uploadChatKey){moveChatBucket(state.chat,uploadChatKey,sid);retagChatMaterial(uploadChatKey,sid);uploadChatKey=null;}
+  uploadSessionActive=false;
   toast(t("draftsSaved",{n:arNum(drafts.length)}));drafts=[];draftsChatKey=null;save();renderAll();setChatSubject(sid);
 }
 function toggleManualType(){
@@ -4737,7 +4766,7 @@ function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:s
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
-  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
+  drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;uploadSessionActive=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
@@ -4795,7 +4824,7 @@ function leaveApp(){
   stopCloudSync();
   authUser=null;
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
-  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;
+  drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;uploadSessionActive=false;
   var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
   document.body.classList.remove("focus");
