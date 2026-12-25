@@ -547,6 +547,15 @@ html[data-theme="dark"] .badge.reviewed{background:#123324;color:#86efac}
 .ytCard b{display:block;line-height:1.4}.ytCard small{color:var(--muted)}
 @media(max-width:700px){.ytCard img{width:88px}.chatAttachBtn{padding:10px 12px}}
 @media(max-width:700px){.modalCard{padding:17px 14px}.disputeBtn{margin-inline-start:0;margin-top:8px}}
+
+/* ===== Account chip always visible when logged in (2026-12-24) ===== */
+body:not(.auth-locked):not(.auth-checking) .userChip{display:inline-flex!important}
+body.auth-locked .userChip,body.auth-checking .userChip{display:none!important}
+.userChip .who{display:inline!important;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1180px){.userChip .who{max-width:72px}}
+@media(max-width:940px){.logo{flex-basis:38px;width:38px}.logoText{display:none}.userChip .who{max-width:64px}}
+@media(max-width:760px){.logo{flex:0 1 auto;width:auto}.logoText{display:inline}.userChip .who{max-width:56px;font-size:.88rem}.accountBtn{gap:6px;padding:4px 2px}#logoutBtn{display:none}}
+@media(max-width:380px){.logoText{display:none}.userChip .who{max-width:52px}}
 </style>
 </head>
 <body class="auth-checking">
