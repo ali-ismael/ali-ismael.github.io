@@ -963,6 +963,23 @@ function friendlyAuthMessage(code){
 }
 /* ---------- pure helpers (testable in Node) ---------- */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+/* Stored/AI text sometimes arrives HTML-encoded (often twice):
+   &quot;x&quot; or &amp;quot;x&amp;quot; must display as "x", never literally.
+   Decode repeatedly (bounded); callers re-escape on render, so this is safe. */
+function decodeHtmlEntities(s){
+  var t=String(s==null?"":s);
+  var named={quot:'"',apos:"'",amp:"&",lt:"<",gt:">",nbsp:" ",hellip:"…",mdash:"—",ndash:"–",laquo:"«",raquo:"»",copy:"©",deg:"°",plusmn:"±",times:"×",divide:"÷",le:"≤",ge:"≥",ne:"≠",alpha:"α",beta:"β",gamma:"γ",delta:"δ",pi:"π",sigma:"σ",infin:"∞",rarr:"→",larr:"←",check:"✓"};
+  for(var i=0;i<5;i++){
+    var before=t;
+    t=t.replace(/&(quot|apos|amp|lt|gt)&;/gi,function(m,n){return named[n.toLowerCase()];});
+    t=t.replace(/&#x([0-9a-fA-F]+);?/g,function(m,h){try{return String.fromCodePoint(parseInt(h,16));}catch(e){return m;}});
+    t=t.replace(/&#(\d+);?/g,function(m,d){try{return String.fromCodePoint(parseInt(d,10));}catch(e){return m;}});
+    t=t.replace(/&([a-zA-Z]+);/g,function(m,n){var v=named[n.toLowerCase()];return v!=null?v:m;});
+    t=t.replace(/&(quot|apos|amp|lt|gt)(?![a-zA-Z;])/gi,function(m,n){return named[n.toLowerCase()];});
+    if(t===before)break;
+  }
+  return t;
+}
 var LETTER_IDX={"أ":0,"ا":0,"ب":1,"ج":2,"د":3,"A":0,"B":1,"C":2,"D":3,"a":0,"b":1,"c":2,"d":3};
 function normalizeText(s){return String(s||"").replace(/[ً-ٰٟ]/g,"").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim().toLowerCase();}
 function similarity(a,b){var A=new Set(normalizeText(a).split(" ").filter(Boolean)),B=new Set(normalizeText(b).split(" ").filter(Boolean));if(!A.size||!B.size)return 0;var inter=0;A.forEach(function(w){if(B.has(w))inter++;});return inter/Math.max(A.size,B.size);}
@@ -982,7 +999,7 @@ function stripDemoWord(s){
    ($Y$) -> (Y), $C = a + bY$ -> C = a + bY, \Delta C / \Delta Y -> ΔC ÷ ΔY.
    English terms and letters stay exactly as written. */
 function cleanLatexText(s){
-  var t=String(s==null?"":s);
+  var t=decodeHtmlEntities(s);
   t=t.replace(/```[a-zA-Z]*\n?/g,"").replace(/`([^`]*)`/g,"$1");
   t=t.replace(/\\\$/g,"\u0001");
   var guard=0;
@@ -1026,11 +1043,18 @@ function cleanMathText(s){
    bold, and isolates Latin/formula runs LTR so they read in the right order
    inside Arabic sentences. */
 function bidiHtml(plain){
-  var re=/[A-Za-zΔδ][A-Za-z0-9Δδ]*(?:[ \t]*[=+\-×÷·<>≤≥≠≈^_\/][ \t]*(?:\([^()]*\)[A-Za-z0-9Δδ]*|[+\-]?\d*\.?\d*[A-Za-zΔδ][A-Za-z0-9Δδ]*|\(?\d+(?:\.\d+)?\)?[A-Za-zΔδ]?)|[ \t]+[A-Za-z][A-Za-z0-9]*)*/g;
-  return esc(plain).replace(re,function(m){
-    var core=m.replace(/[ \t.,:;()]+$/,""),tail=m.slice(core.length);
-    if(!core)return m;
-    return '<span class="ltr" dir="ltr">'+core+"</span>"+tail;});
+  /* Wrap Latin words, formulas and code (dicts, indexes, calls) in one LTR
+     run so {"x":10,"y":20} and d["y"] keep their order inside Arabic. */
+  var re=/(?:[A-Za-z_Δδ][A-Za-z0-9_Δδ]*(?:\s*(?:==|!=|<=|>=|=|\+|-|\*|\/|%|<|>)\s*(?:\{[^{}]*\}|\[[^\[\]]*\]|\([^()]*\)|"[^"\n]*"|'[^'\n]*'|[A-Za-z0-9_.]+)|\[[^\[\]]*\]|\([^()]*\)|\.[A-Za-z_][A-Za-z0-9_]*|\s+[A-Za-z][A-Za-z0-9]*)*|\{[^{}]*\}|"[^"\n]*"|'[^'\n]*')/g;
+  var out="",last=0,m;
+  while((m=re.exec(plain))!==null){
+    var core=m[0].replace(/[ \t.,:;]+$/,""),tail=m[0].slice(core.length);
+    if(!core){continue;}
+    out+=esc(plain.slice(last,m.index))+'<span class="ltr" dir="ltr">'+esc(core)+"</span>"+esc(tail);
+    last=m.index+m[0].length;
+  }
+  out+=esc(plain.slice(last));
+  return out;
 }
 function richText(s){
   var t=cleanLatexText(s).replace(/^\s*#{1,6}\s+/gm,"").replace(/#{2,}\s*/g,"");
@@ -2499,7 +2523,7 @@ function normalizePrediction(raw,total,fallback){
     confidence:predictionConfidence(total,fallback),created:Date.now()};
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml};}
+if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,decodeHtmlEntities:decodeHtmlEntities,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml};}
 
 
 /* ===== expanded: habits, home today, exam eve, flashcards, class bank, offline, PDF export ===== */
@@ -4566,7 +4590,7 @@ function chatMessageHtml(m){
       "</small></span></span>";
   }).join("");
   return '<div class="chatMsg '+(m.role==="me"?"me":"ai")+'">'+
-    (m.text?(m.role==="me"?esc(m.text):renderAiText(m.text)):"")+
+    (m.text?(m.role==="me"?esc(decodeHtmlEntities(m.text)):renderAiText(m.text)):"")+
     imgHtml+pdfHtml+youtubeCardHtml(m.youtube)+srcHtml+"</div>";
 }
 function chatHistoryText(bucket,name){
@@ -5207,8 +5231,8 @@ function renderDrafts(){
   el.innerHTML=drafts.map(function(d,i){
     var tf=d.type==="truefalse";
     return'<div class="qitem'+(d.important?' important':'')+'"><label>'+esc(t("questionN",{n:arNum(i+1)}))+' </label>'+typeBadge(d)+(d.important?'<span class="badge important">'+esc(t("important"))+'</span>':"")+
-    '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(d.text)+"</textarea>"+visualHtml(d.visual,currentChatSubject().key)+
-    (tf?'':d.options.map(function(o,j){return'<input value="'+esc(o)+'" placeholder="'+esc(t("optionN",{letter:optLetter(j)}))+(j===d.correct?esc(t("correctSuffix")):"")+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join(""))+
+    '<textarea rows="2" onchange="drafts['+i+'].text=this.value">'+esc(cleanMathText(cleanQuestionText(d.text)))+"</textarea>"+visualHtml(d.visual,currentChatSubject().key)+
+    (tf?'':d.options.map(function(o,j){return'<input value="'+esc(cleanMathText(cleanSourceText(o)))+'" placeholder="'+esc(t("optionN",{letter:optLetter(j)}))+(j===d.correct?esc(t("correctSuffix")):"")+'" onchange="drafts['+i+'].options['+j+']=this.value">';}).join(""))+
     '<div class="row"><div><label>'+esc(tf?t("statementLabel"):t("correctAnswerLabel"))+'</label><select onchange="drafts['+i+'].correct=+this.value;renderDrafts()">'+
       (tf?[0,1]:[0,1,2,3]).map(function(j){return'<option value="'+j+'"'+(d.correct===j?" selected":"")+">"+answerLabel(d,j)+"</option>";}).join("")+"</select></div>"+
     '<div><label>'+esc(t("topicLabel"))+'</label><input value="'+esc(d.topic==="عام"?t("generalTopic"):d.topic)+'" onchange="drafts['+i+'].topic=this.value"></div>'+
