@@ -2,7 +2,7 @@
    Shell: network-first for the page (always fresh when online),
    cache fallback offline. Static assets: stale-while-revalidate.
    Never caches API/auth traffic (non-GET or cross-origin data calls). */
-var VERSION = "zakerha-v2";
+var VERSION = "zakerha-v3";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./favicon.ico", "./favicon-32.png"];
 
 self.addEventListener("install", function (e) {
