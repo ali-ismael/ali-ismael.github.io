@@ -2523,7 +2523,21 @@ function normalizePrediction(raw,total,fallback){
     confidence:predictionConfidence(total,fallback),created:Date.now()};
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,decodeHtmlEntities:decodeHtmlEntities,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml};}
+function normalizeExamSeen(v){var out={};if(!v||typeof v!=="object")return out;Object.keys(v).forEach(function(k){if(Array.isArray(v[k]))out[k]=Array.from(new Set(v[k].filter(function(x){return typeof x==="string"&&x;})));});return out;}
+function deriveExamSeen(results,questions){var seen={},valid={};(questions||[]).forEach(function(q){valid[q.id]=q.subjectId;});(results||[]).forEach(function(r){if(!r||!r.subjectId)return;seen[r.subjectId]=seen[r.subjectId]||[];(r.items||[]).forEach(function(it){var id=it&&(it.questionId||it.id);if(id&&valid[id]===r.subjectId&&seen[r.subjectId].indexOf(id)<0)seen[r.subjectId].push(id);});});
+ Object.keys(seen).forEach(function(sid){var total=(questions||[]).filter(function(q){return q.subjectId===sid;}).length;if(total&&seen[sid].length>=total)seen[sid]=[];});return seen;}
+function pickExamQuestions(pool,count,seenIds,shuffleFn){pool=(pool||[]).slice();count=Math.max(1,Math.min(count||10,pool.length||1));var sh=shuffleFn||shuffle;
+ var poolIds={};pool.forEach(function(q){poolIds[q.id]=1;});
+ var seen=(seenIds||[]).filter(function(id){return poolIds[id];});
+ var unseen=pool.filter(function(q){return seen.indexOf(q.id)<0;});
+ var picked,reset=false;
+ if(unseen.length>=count){picked=sh(unseen).slice(0,count);}
+ else if(unseen.length===0){reset=true;picked=sh(pool).slice(0,count);seen=[];}
+ else{reset=true;var rest=sh(pool.filter(function(q){return seen.indexOf(q.id)>=0;})).slice(0,count-unseen.length);picked=sh(unseen.concat(rest));seen=[];}
+ var newSeen=seen.slice();picked.forEach(function(q){if(newSeen.indexOf(q.id)<0)newSeen.push(q.id);});
+ if(pool.length&&newSeen.length>=pool.length&&count<pool.length){/* keep full seen; next pick resets */}
+ return{questions:picked,seen:newSeen,reset:reset,unseenLeft:pool.length-newSeen.length};}
+if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,decodeHtmlEntities:decodeHtmlEntities,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml,normalizeExamSeen:normalizeExamSeen,deriveExamSeen:deriveExamSeen,pickExamQuestions:pickExamQuestions};}
 
 
 /* ===== expanded: habits, home today, exam eve, flashcards, class bank, offline, PDF export ===== */
@@ -2628,8 +2642,8 @@ function exportExamPdf(){var sid=document.getElementById("eSubject").value,diff=
 if(typeof window!=="undefined"){window.addEventListener("online",renderHomeToday);window.addEventListener("offline",renderHomeToday);}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",reviewQueue:"studyapp_review_queue",predictions:"studyapp_predictions",habits:"studyapp_habits",reports:"studyapp_reports",updatedAt:"studyapp_updated_at"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[]};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",reviewQueue:"studyapp_review_queue",predictions:"studyapp_predictions",habits:"studyapp_habits",reports:"studyapp_reports",examSeen:"studyapp_exam_seen",updatedAt:"studyapp_updated_at"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[],examSeen:{}};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
@@ -2657,13 +2671,13 @@ function ensureProfileName(){
   return changed;
 }
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));localStorage.setItem(userKey(LS.reviewQueue),JSON.stringify(state.reviewQueue||[]));localStorage.setItem(userKey(LS.predictions),JSON.stringify(state.predictions||{}));localStorage.setItem(userKey(LS.habits),JSON.stringify(state.habits||{}));localStorage.setItem(userKey(LS.reports),JSON.stringify(state.reports||[]));}catch(e){toast(t("saveFailed"));}}
+function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));localStorage.setItem(userKey(LS.reviewQueue),JSON.stringify(state.reviewQueue||[]));localStorage.setItem(userKey(LS.predictions),JSON.stringify(state.predictions||{}));localStorage.setItem(userKey(LS.habits),JSON.stringify(state.habits||{}));localStorage.setItem(userKey(LS.reports),JSON.stringify(state.reports||[]));localStorage.setItem(userKey(LS.examSeen),JSON.stringify(state.examSeen||{}));}catch(e){toast(t("saveFailed"));}}
 /* ===== Firestore sync (graceful local fallback; source files stay on-device) ===== */
 var cloudSyncTimer=null,cloudSyncReady=false,applyingCloud=false,cloudUnsub=null,lastPushedAt=0;
 function localUpdatedAt(){try{return Number(JSON.parse(localStorage.getItem(userKey(LS.updatedAt))||"0"))||0;}catch(e){return 0;}}
 function syncPayload(){
   var chat=JSON.parse(JSON.stringify(state.chat||{}));
-  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{},habits:state.habits||{},reports:state.reports||[],updatedAt:localUpdatedAt()};
+  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{},habits:state.habits||{},reports:state.reports||[],examSeen:state.examSeen||{},updatedAt:localUpdatedAt()};
   var guard=0;
   while(JSON.stringify(payload).length>900000&&guard++<5000){
     var imgKey=null,imgIdx=-1,imgAt=Infinity;
@@ -2698,7 +2712,7 @@ function applyCloudData(data){
     state.notes=Array.isArray(data.notes)?data.notes:[];
     state.practice=Array.isArray(data.practice)?data.practice:[];
     state.examPlans=data.examPlans&&typeof data.examPlans==="object"?data.examPlans:{};
-    state.reviewQueue=normalizeReviewQueue(data.reviewQueue||[]);state.predictions=data.predictions&&typeof data.predictions==="object"?data.predictions:{};state.habits=normalizeHabits(data.habits);state.reports=Array.isArray(data.reports)?data.reports:[];
+    state.reviewQueue=normalizeReviewQueue(data.reviewQueue||[]);state.predictions=data.predictions&&typeof data.predictions==="object"?data.predictions:{};state.habits=normalizeHabits(data.habits);state.reports=Array.isArray(data.reports)?data.reports:[];state.examSeen=data.examSeen?normalizeExamSeen(data.examSeen):deriveExamSeen(state.results,state.questions);
     state.chatSubjectId=data.chatSubjectId||"";
     migrateStudyData(state);
     state.chat=normalizeChatStore(data.chat||{},state.subjects,state.chatSubjectId);
@@ -3103,7 +3117,7 @@ async function downloadOriginalSource(el){
   a.download=rec.name||("source."+(rec.type==="pdf"?"pdf":"txt"));
   a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.reviewQueue,LS.predictions,LS.habits,LS.reports,LS.updatedAt];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.reviewQueue,LS.predictions,LS.habits,LS.reports,LS.examSeen,LS.updatedAt];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -3124,7 +3138,7 @@ function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};state.reviewQueue=normalizeReviewQueue(load(userKey(LS.reviewQueue),[]));state.predictions=load(userKey(LS.predictions),{});if(!state.predictions||typeof state.predictions!=="object")state.predictions={};state.habits=normalizeHabits(load(userKey(LS.habits),{}));state.reports=load(userKey(LS.reports),[]);if(!Array.isArray(state.reports))state.reports=[];
+  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};state.reviewQueue=normalizeReviewQueue(load(userKey(LS.reviewQueue),[]));state.predictions=load(userKey(LS.predictions),{});if(!state.predictions||typeof state.predictions!=="object")state.predictions={};state.habits=normalizeHabits(load(userKey(LS.habits),{}));state.reports=load(userKey(LS.reports),[]);if(!Array.isArray(state.reports))state.reports=[];var rawExamSeen=load(userKey(LS.examSeen),null);state.examSeen=rawExamSeen?normalizeExamSeen(rawExamSeen):deriveExamSeen(state.results,state.questions);
   var profileNameChanged=ensureProfileName();
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -3944,7 +3958,7 @@ function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
   if(Array.isArray(state.practice))state.practice=state.practice.filter(function(x){return x.subjectId!==id;});
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
   if(Array.isArray(state.reviewQueue))state.reviewQueue=state.reviewQueue.filter(function(x){return x.subjectId!==id;});
-  if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];if(state.predictions)delete state.predictions[id];
+  if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];if(state.predictions)delete state.predictions[id];if(state.examSeen)delete state.examSeen[id];
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
 
 /* ---- upload & extraction ---- */
@@ -5311,7 +5325,7 @@ function renderLibrary(){
   }).join(""):(state.questions.length?'<p class="muted">'+esc(t("noMatchingQuestions"))+'</p>':'<div class="empty"><p class="muted">'+esc(t("bankEmpty"))+'</p><button class="btn primary" onclick="go(\'upload\')">'+esc(t("uploadFile"))+'</button></div>');
   renderPlan();
 }
-function deleteQuestion(id){state.questions=state.questions.filter(function(q){return q.id!==id;});save();renderAll();}
+function deleteQuestion(id){state.questions=state.questions.filter(function(q){return q.id!==id;});if(state.examSeen)Object.keys(state.examSeen).forEach(function(k){state.examSeen[k]=(state.examSeen[k]||[]).filter(function(x){return x!==id;});});save();renderAll();}
 function generatePlan(){
   var counts=repetitionCounts(state.questions),dw={hard:3,medium:2,easy:1};
   var ranked=state.questions.map(function(q,i){return{q:q,score:counts[i]*2+dw[q.difficulty]+(q.important?5:0),rep:counts[i]};})
@@ -5340,7 +5354,12 @@ function startExam(){
   if(!sid)return toast(t("chooseSubjectExam"));
   var pool=state.questions.filter(function(q){return q.subjectId===sid&&(diff==="all"||q.difficulty===diff);});
   if(!pool.length)return toast(t("noExamQuestions"));
-  exam={subjectId:sid,questions:shuffle(pool).slice(0,count),answers:{},flags:{},idx:0,
+  if(!state.examSeen||typeof state.examSeen!=="object")state.examSeen=deriveExamSeen(state.results,state.questions);
+  var pick=pickExamQuestions(pool,count,state.examSeen[sid]||[]);
+  var poolIds={};pool.forEach(function(q){poolIds[q.id]=1;});
+  state.examSeen[sid]=(state.examSeen[sid]||[]).filter(function(id){return !poolIds[id];}).concat(pick.seen);
+  save();
+  exam={subjectId:sid,questions:pick.questions,answers:{},flags:{},idx:0,
         instant:document.getElementById("eInstant").checked,endsAt:Date.now()+mins*60000,locked:{}};
   document.body.classList.add("focus");
   document.getElementById("examSetup").style.display="none";document.getElementById("examArea").style.display="block";
@@ -5495,10 +5514,10 @@ function maybePromptForName(){
     if(entered.trim())saveProfileName(entered);
   },600);
 }
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{},habits:state.habits||{},reports:state.reports||[]},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{},habits:state.habits||{},reports:state.reports||[],examSeen:state.examSeen||{}},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[]};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[],examSeen:{}};
   drafts=[];exam=null;draftsChatKey=null;aiContextChatKey=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;uploadSessionActive=false;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
@@ -5586,7 +5605,7 @@ function enterApp(user){
 function leaveApp(){
   stopCloudSync();
   authUser=null;
-  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[]};
+  state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{},habits:{goal:10,reminderTime:"19:00",days:[]},reports:[],examSeen:{}};
   drafts=[];exam=null;pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;lastExplanation=null;lastExplanationRendered=false;sectionChatRegistry={};openSectionChats={};sectionChatBusy={};draftsChatKey=null;aiContextChatKey=null;chatGeneralSession=false;chatSubjectApplied=false;uploadChatKey=null;chatHiddenForUpload=false;uploadSessionActive=false;
   var aiRes2=document.getElementById("aiResult");if(aiRes2)aiRes2.innerHTML="";
   if(timerInt)clearInterval(timerInt);
@@ -5701,7 +5720,7 @@ if(typeof document!=="undefined"){
         state.plan=d.plan||[];state.profile=d.profile||{name:""};ensureProfileName();state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
-        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};state.reviewQueue=normalizeReviewQueue(d.reviewQueue||[]);state.predictions=d.predictions&&typeof d.predictions==="object"?d.predictions:{};state.habits=normalizeHabits(d.habits);state.reports=Array.isArray(d.reports)?d.reports:[];
+        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};state.reviewQueue=normalizeReviewQueue(d.reviewQueue||[]);state.predictions=d.predictions&&typeof d.predictions==="object"?d.predictions:{};state.habits=normalizeHabits(d.habits);state.reports=Array.isArray(d.reports)?d.reports:[];state.examSeen=d.examSeen?normalizeExamSeen(d.examSeen):deriveExamSeen(state.results,state.questions);
         chatSubjectApplied=false;
         save();renderAll();renderChat();toast(t("imported"));
       }catch(e){toast(t("importFailed")+e.message);}
