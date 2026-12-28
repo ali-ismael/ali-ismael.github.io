@@ -52,7 +52,7 @@ label{font-weight:700;font-size:.92rem}.row{display:flex;gap:10px;flex-wrap:wrap
 .qitem{border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface)}
 .opt{display:block;width:100%;text-align:start;margin:8px 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer}
 .opt.sel{border-color:var(--accent);background:var(--surface2);font-weight:800}
-.opt.correct{border-color:var(--ok);background:#dcfce7;color:#14532d}.opt.wrong{border-color:var(--bad);background:#fee2e2;color:#7f1d1d}
+.feedbackCorrect{border-color:var(--ok)}.feedbackWrong{border-color:var(--bad)}.opt.correct{border-color:var(--ok);background:#dcfce7;color:#14532d}.opt.wrong{border-color:var(--bad);background:#fee2e2;color:#7f1d1d}
 html[data-theme="dark"] .opt.correct{background:#123324;color:#bbf7d0}html[data-theme="dark"] .opt.wrong{background:#3b1620;color:#fecaca}
 .navpanel{display:flex;gap:6px;flex-wrap:wrap}.navpanel button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:800}
 .navpanel button.answered{background:var(--accent);color:#fff}.navpanel button.flagged{outline:3px solid var(--warn)}.navpanel button.current{outline:3px solid var(--accent2)}
@@ -826,7 +826,7 @@ body.auth-locked .userChip,body.auth-checking .userChip{display:none!important}
       <div><label>الصعوبة</label><select id="eDiff"><option value="all">الكل</option><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option></select></div>
       <div><label>الوقت (دقائق)</label><input id="eMinutes" type="number" value="15" min="1" max="300"></div>
     </div>
-    <label><input type="checkbox" id="eInstant" style="width:auto"> تصحيح فوري مع الشرح بعد كل إجابة</label><br><br>
+    <label><input type="checkbox" id="eInstant" style="width:auto" checked> تصحيح فوري مع الشرح بعد كل إجابة</label><br><br>
     <button class="btn primary" onclick="startExam()">▶ ابدأ الامتحان (وضع التركيز)</button>
     <button class="btn" type="button" onclick="shareExamFromSetup()">🔗 شارك الامتحان مع صحابك</button> <button class="btn" type="button" onclick="exportExamPdf()">⬇ تصدير الامتحان PDF</button>
     <div id="shareExamBox"></div>
@@ -1858,7 +1858,7 @@ noMatchingQuestions:"لا أسئلة مطابقة للفلتر — جرّب تغ
 planDay:"اليوم {n}: ",planImportant:"⭐ مهم — ",planReview:"راجع «{topic}» — {text} (تكرار ×{rep}، {diff})",noPlan:"لا خطة بعد — بعد ما تضيف أسئلة اضغط «توليد الخطة».",
 planMade:"وُلّدت خطة من {n} بندًا ✅",bankEmptyToast:"البنك فارغ — ارفع أسئلة أولًا",makePlanFirst:"ولّد الخطة أولًا",planTitle:"خطة المذاكرة",
 chooseSubjectExam:"اختار المادة أولًا",noExamQuestions:"لا أسئلة في هذه المادة/الصعوبة — ارفع أو أضف أسئلة",timeUp:"انتهى الوقت ⏰",
-examMeta:"سؤال {i} من {n} • {subject}",examFlagged:" • 🚩 معلّم",answerCorrect:"✅ إجابة صحيحة",correctIs:"❌ الصح: ",
+examMeta:"سؤال {i} من {n} • {subject}",examFlagged:" • 🚩 معلّم",answerCorrect:"✅ إجابة صحيحة",correctIs:"❌ الصح: ",yourAnswerWrong:"❌ إجابتك غلط — الصح متعلّم عليه ✅",whyLoading:"يتم تجهيز الشرح…",whyMissing:"الشرح مش محفوظ للسؤال ده — دوس «الإجابة دي غلط» لو شاكك، أو اسأل الشات عن السؤال.",
 unansweredConfirm:"توجد أسئلة بلا إجابة. تسليم الآن؟",
 reportEmpty:"لا نتائج بعد — ابدأ امتحانًا أولًا.",toExam:"إلى الامتحان",scoreWord:"النتيجة",correctWord:"✅ صحيح",wrongWord:"❌ خطأ",skippedWord:"⏭️ متروك",
 downloadMistakes:"⬇ تنزيل الأخطاء + الخطة",printReport:"🖨 طباعة التقرير",newExam:"امتحان جديد",mistakesSummary:"ملخص الأخطاء ({n})",noMistakes:"🎉 لا أخطاء — أحسنت!",
@@ -1928,7 +1928,7 @@ noMatchingQuestions:"No questions match the filter — try changing the subject 
 planDay:"Day {n}: ",planImportant:"⭐ Important — ",planReview:"Review “{topic}” — {text} (repeated ×{rep}, {diff})",noPlan:"No plan yet — after adding questions, tap “Generate plan”.",
 planMade:"Generated a plan with {n} items ✅",bankEmptyToast:"The bank is empty — upload questions first",makePlanFirst:"Generate the plan first",planTitle:"Study plan",
 chooseSubjectExam:"Choose a subject first",noExamQuestions:"No questions in this subject/difficulty — upload or add questions",timeUp:"Time is up ⏰",
-examMeta:"Question {i} of {n} • {subject}",examFlagged:" • 🚩 Flagged",answerCorrect:"✅ Correct answer",correctIs:"❌ Correct: ",
+examMeta:"Question {i} of {n} • {subject}",examFlagged:" • 🚩 Flagged",answerCorrect:"✅ Correct answer",correctIs:"❌ Correct: ",yourAnswerWrong:"❌ Your answer is wrong — the correct one is marked ✅",whyLoading:"Preparing the explanation…",whyMissing:"No explanation is saved for this question — tap “This answer is wrong” if you doubt it, or ask the chat about it.",
 unansweredConfirm:"Some questions are unanswered. Submit now?",
 reportEmpty:"No results yet — start an exam first.",toExam:"Go to exam",scoreWord:"Score",correctWord:"✅ Correct",wrongWord:"❌ Wrong",skippedWord:"⏭️ Skipped",
 downloadMistakes:"⬇ Download mistakes + plan",printReport:"🖨 Print report",newExam:"New exam",mistakesSummary:"Mistakes summary ({n})",noMistakes:"🎉 No mistakes — well done!",
@@ -5336,13 +5336,28 @@ function renderExamQ(){
       var mark=(exam.instant&&exam.locked[q.id]&&j===q.correct)?" ✅":"";
       return'<button class="'+cls+'" onclick="answerQ('+j+')">'+label+richText(o)+mark+"</button>";}).join("");
   document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[q.id])
-    ?'<div class="qitem">'+(ans===q.correct?esc(t("answerCorrect")):esc(t("correctIs"))+esc(answerLabel(q,q.correct))+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct])))+
-      (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+richText(q.explanation)+"</div>":"")+"</div>":"";
+    ?'<div class="qitem '+(ans===q.correct?"feedbackCorrect":"feedbackWrong")+'" role="status">'+
+      (ans===q.correct?'<strong>'+esc(t("answerCorrect"))+" — "+esc(answerLabel(q,q.correct))+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct]))+"</strong>"
+        :'<strong>'+esc(t("yourAnswerWrong"))+'</strong><div>'+esc(t("correctIs"))+esc(answerLabel(q,q.correct))+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct]))+"</div>")+
+      (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+richText(q.explanation)+"</div>"
+        :'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+esc(exam.explaining&&exam.explaining[q.id]?t("whyLoading"):t("whyMissing"))+"</div>")+"</div>":"";
   document.getElementById("examNav").innerHTML=exam.questions.map(function(x,i){
     return'<button class="'+(exam.answers[x.id]!=null?"answered ":"")+(exam.flags[x.id]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
 }
 function answerQ(j){var q=exam.questions[exam.idx];if(exam.instant&&exam.locked[q.id])return;
-  exam.answers[q.id]=j;if(exam.instant)exam.locked[q.id]=true;renderExamQ();}
+  exam.answers[q.id]=j;if(exam.instant){exam.locked[q.id]=true;if(!q.explanation)fetchExamExplanation(q);}renderExamQ();}
+async function fetchExamExplanation(q){
+  if(!exam||q.explanation)return;exam.explaining=exam.explaining||{};if(exam.explaining[q.id])return;exam.explaining[q.id]=true;
+  try{
+    var opts=q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,i){return answerLabel(q,i)+") "+o;}).join("\n");
+    var prompt=(isEn()?"Explain in simple English why the correct answer is correct. If the statement is false, say why it is false and give the correct fact. Reply with the explanation only, 2-3 short sentences, no markdown.":"اشرح بالعربي البسيط ليه الإجابة الصحيحة صح. لو العبارة غلط، قول ليه غلط وإيه المعلومة الصح. رد بالشرح بس، جملتين أو تلاتة قصار، من غير ماركداون.")+"\n"+q.text+"\n"+opts+"\n"+(isEn()?"Correct answer: ":"الإجابة الصحيحة: ")+answerLabel(q,q.correct)+(q.options[q.correct]?" — "+q.options[q.correct]:"");
+    var txt=await callGemini(prompt,[],false);
+    txt=cleanMathText(cleanSourceText(String(txt||"").trim()));
+    if(txt){q.explanation=txt;var bank=state.questions.find(function(x){return x.id===q.id;});if(bank){bank.explanation=txt;save();}}
+  }catch(e){}
+  if(exam&&exam.explaining)delete exam.explaining[q.id];
+  if(exam)renderExamQ();
+}
 function toggleFlag(){var q=exam.questions[exam.idx];exam.flags[q.id]=!exam.flags[q.id];renderExamQ();}
 function moveQ(d){exam.idx=Math.min(exam.questions.length-1,Math.max(0,exam.idx+d));renderExamQ();}
 function submitExam(auto){
