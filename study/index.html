@@ -2465,10 +2465,47 @@ function decodeSharePayload(str){
   var bytes=base64UrlToBytes(str);
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+/* compact share format v2: short keys, topic dictionary, arrays per question.
+   Keeps a 100+ question exam link as short as possible; old v1 links still import. */
+function compactSharePayload(payload){
+  payload=payload||{};
+  var topics=[],topicIdx={};
+  var qs=(Array.isArray(payload.questions)?payload.questions:[]).map(function(q){
+    q=q||{};
+    var topic=String(q.topic||"عام");
+    if(topicIdx[topic]==null){topicIdx[topic]=topics.length;topics.push(topic);}
+    var row=[String(q.text||""),(Array.isArray(q.options)?q.options:[]).slice(0,4).map(function(o){return String(o==null?"":o);}),
+      (q.correct==null||isNaN(Number(q.correct)))?null:Number(q.correct),
+      String(q.explanation||""),topicIdx[topic],
+      q.difficulty==="easy"?0:(q.difficulty==="hard"?2:1),
+      q.type==="truefalse"?1:0,q.important?1:0];
+    if(q.visual||q.importantReason)row.push(q.visual||null,String(q.importantReason||""));
+    while(row.length>3&&(row[row.length-1]===""||row[row.length-1]===0||row[row.length-1]==null))row.pop();
+    return row;
+  });
+  var out={v:2,s:String(payload.subject||""),m:payload.minutes||15,tp:topics,q:qs};
+  if(payload.instant)out.i=1;
+  if(payload.kind)out.k=payload.kind;
+  return out;
+}
+function expandSharePayload(payload){
+  if(!payload||typeof payload!=="object"||payload.v!==2||!Array.isArray(payload.q))return payload;
+  var topics=Array.isArray(payload.tp)?payload.tp:[];
+  return {v:1,kind:payload.k||"",subject:payload.s||"",minutes:payload.m||15,instant:!!payload.i,
+    questions:payload.q.map(function(r){
+      r=Array.isArray(r)?r:[];
+      return {text:r[0]||"",options:Array.isArray(r[1])?r[1]:[],correct:r[2],
+        explanation:r[3]||"",topic:topics[r[4]]||"عام",
+        difficulty:r[5]===0?"easy":(r[5]===2?"hard":"medium"),
+        type:r[6]===1?"truefalse":"mcq",important:!!r[7],
+        visual:r[8]||null,importantReason:r[9]||""};
+    })};
+}
 function sanitizeSharedExam(payload){
+  payload=expandSharePayload(payload);
   if(!payload||typeof payload!=="object")return null;
   var raw=Array.isArray(payload.questions)?payload.questions:[];
-  var questions=raw.slice(0,100).map(function(q){
+  var questions=raw.slice(0,5000).map(function(q){
     var snap=reviewSnapshot(q,"",payload.subject||"");
     if(!snap.text||snap.correct==null)return null;
     if(snap.type!=="truefalse"&&(snap.options.filter(Boolean).length<2))return null;
@@ -2537,7 +2574,7 @@ function pickExamQuestions(pool,count,seenIds,shuffleFn){pool=(pool||[]).slice()
  var newSeen=seen.slice();picked.forEach(function(q){if(newSeen.indexOf(q.id)<0)newSeen.push(q.id);});
  if(pool.length&&newSeen.length>=pool.length&&count<pool.length){/* keep full seen; next pick resets */}
  return{questions:picked,seen:newSeen,reset:reset,unseenLeft:pool.length-newSeen.length};}
-if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,decodeHtmlEntities:decodeHtmlEntities,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml,normalizeExamSeen:normalizeExamSeen,deriveExamSeen:deriveExamSeen,pickExamQuestions:pickExamQuestions};}
+if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,compactSharePayload:compactSharePayload,expandSharePayload:expandSharePayload,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,decodeHtmlEntities:decodeHtmlEntities,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,aiDailyKey:aiDailyKey,aiDailyRemaining:aiDailyRemaining,AI_DAILY_LIMIT:AI_DAILY_LIMIT,topicProgress:topicProgress,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction,normalizeHabits:normalizeHabits,computeStreak:computeStreak,flashcardDeck:flashcardDeck,examPdfHtml:examPdfHtml,normalizeExamSeen:normalizeExamSeen,deriveExamSeen:deriveExamSeen,pickExamQuestions:pickExamQuestions};}
 
 
 /* ===== expanded: habits, home today, exam eve, flashcards, class bank, offline, PDF export ===== */
@@ -2610,7 +2647,7 @@ function flipFlashcard(){flashState.flipped=!flashState.flipped;renderFlashcard(
 function gradeFlashcard(known){if(known)flashState.known++;flashState.idx++;flashState.flipped=false;recordStudyDay();save();renderFlashcard();}
 /* class bank share/import/report */
 async function shareClassBank(){var fs=document.getElementById("fSubject");var sid=fs?fs.value:"all";
-  var qs=state.questions.filter(function(q){return sid==="all"||q.subjectId===sid;}).slice(0,100);
+  var qs=state.questions.filter(function(q){return sid==="all"||q.subjectId===sid;});
   if(!qs.length)return toast(isEn()?"No questions yet":"لسه ما فيش أسئلة");
   var payload={v:1,kind:"classbank",subject:sid==="all"?(isEn()?"Class bank":"بنك الدفعة"):subjectName(sid),minutes:15,instant:false,questions:qs.map(shareQuestionPayload)};
   var link=await buildShareLink(payload);var code=link.split("#exam=")[1]||"";
@@ -3769,30 +3806,31 @@ async function gunzipBase64Url(str){
   return await new Response(stream).text();
 }
 async function buildShareLink(payload){
-  var json=JSON.stringify(payload);
+  var json=JSON.stringify(compactSharePayload(payload));
   var gz=await gzipBase64Url(json);
-  var encoded=gz?("z."+gz):("s."+encodeSharePayload(payload));
+  var encoded=gz?("z."+gz):("s."+encodeSharePayload(compactSharePayload(payload)));
   return location.origin+location.pathname+"#exam="+encoded;
 }
 async function shareExamQuestions(questions,subjectNameValue,minutes,instant){
   if(!questions||!questions.length)return toast(t("noExamQuestions"));
   var payload={v:1,subject:subjectNameValue||"",minutes:minutes||15,instant:!!instant,
-    questions:questions.slice(0,100).map(shareQuestionPayload)};
+    questions:questions.map(shareQuestionPayload)};
   var link=await buildShareLink(payload);
-  if(link.length>12000)return toast(t("shareTooBig"));
   var box=document.getElementById("shareExamBox");
-  if(navigator.share){
-    try{await navigator.share({title:t("appTitle"),text:t("shareExam"),url:link});
-      if(box)box.innerHTML="";return;}catch(e){if(e&&e.name==="AbortError")return;}
+  var countNote=isEn()?("Exam link ready — "+questions.length+" questions. Anyone with the link can see the questions and answers."):
+    ("لينك الامتحان جاهز — "+arNum(questions.length)+" سؤال. أي حد معاه اللينك يقدر يشوف الأسئلة والإجابات.");
+  if(box)box.innerHTML='<p class="small"><strong>'+esc(countNote)+'</strong></p>'+
+    '<textarea class="shareBox" rows="4" readonly onclick="this.select()">'+esc(link)+'</textarea>';
+  if(navigator.share&&link.length<=6000){
+    try{await navigator.share({title:t("appTitle"),text:t("shareExam"),url:link});return;}
+    catch(e){if(e&&e.name==="AbortError")return;}
   }
   try{
     await navigator.clipboard.writeText(link);
     toast(t("shareCopied"));
-    if(box)box.innerHTML='<p class="small muted">'+esc(t("shareCopied"))+'</p>';
   }catch(e){
-    if(box)box.innerHTML='<p class="small">'+esc(t("shareCopyManual"))+'</p>'+
-      '<textarea class="shareBox" rows="4" readonly onclick="this.select()">'+esc(link)+'</textarea>';
-    else window.prompt(t("shareCopyManual"),link);
+    if(!box)window.prompt(t("shareCopyManual"),link);
+    else toast(t("shareCopyManual"));
   }
 }
 function shareExamFromSetup(){
