@@ -563,6 +563,10 @@ body.auth-locked .userChip,body.auth-checking .userChip{display:none!important}
 @media(max-width:940px){.logo{flex-basis:38px;width:38px}.logoText{display:none}.userChip .who{max-width:64px}}
 @media(max-width:760px){.logo{flex:0 1 auto;width:auto}.logoText{display:inline}.userChip .who{max-width:56px;font-size:.88rem}.accountBtn{gap:6px;padding:4px 2px}#logoutBtn{display:none}}
 @media(max-width:380px){.logoText{display:none}.userChip .who{max-width:52px}}
+
+.predBar{height:12px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:6px 0}.predBar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
+.predTopic{border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0}.predOdds{font-size:1.25rem;font-weight:900;color:var(--accent)}
+.predYears{display:flex;gap:6px;flex-wrap:wrap}.predYears span{border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:.85rem}
 </style>
 </head>
 <body class="auth-checking">
@@ -658,6 +662,7 @@ body.auth-locked .userChip,body.auth-checking .userChip{display:none!important}
     <div class="card"><h3>⏱️ امتحان تفاعلي</h3><p class="muted">مؤقّت، لوحة تنقّل، تعليم للمراجعة، وتصحيح فوري مع الشرح إن أردت.</p></div>
     <div class="card"><h3>📊 تقرير أخطاء</h3><p class="muted">كل سؤال خاطئ مع الإجابة الصحيحة وسببها، وإمكانية الطباعة والتنزيل.</p></div>
     <div class="card"><h3>📖 شرح وحل وأسئلة</h3><p class="muted">ارفع صور شرح أو PDF أسئلة: اشرح جزءًا معينًا، أو ولّد أسئلة، أو حلّ الأسئلة واستخرج المهم.</p></div>
+    <div class="card"><h3>🔮 توقّع الامتحان</h3><p class="muted">ارفع امتحانات آخر ٥ سنوات، ونحسب احتمال ظهور كل موضوع ونرتّب أولويات المذاكرة مع أسئلة تدريب بأسلوب الدكتور.</p><button class="btn primary" onclick="go('upload');setTimeout(function(){var e=document.getElementById('predictCard');if(e)e.scrollIntoView({behavior:'smooth'})},80)">جرّب توقّع الامتحان</button></div>
     <div class="card"><h3>🔒 بياناتك لوحدك</h3><p class="muted">موادك وأسئلتك ونتائجك محفوظة في متصفحك ومربوطة بحسابك، مع تصدير واستيراد JSON.</p></div>
   </div>
 </section>
@@ -737,6 +742,21 @@ body.auth-locked .userChip,body.auth-checking .userChip{display:none!important}
     <div id="aiResult"></div>
   </div>
 
+
+  <div class="card" id="predictCard"><h3>🔮 توقّع الامتحان من الامتحانات السابقة</h3>
+    <p class="muted">ارفع امتحانات آخر ٥ سنوات (PDF أو صور)، وهنقسّمها لموضوعات ونحسب احتمال ظهور كل موضوع في الامتحان الجاي، مع اتجاه السنين وأنماط الدكتور و٥ أسئلة تدريب بإجاباتها في الآخر.</p>
+    <label>المادة</label><select id="predSubject" onchange="renderPrediction()"></select>
+    <div class="row"><input id="predNewSubject" placeholder="أو اكتب اسم مادة جديدة…" style="margin:0"><button class="btn" type="button" onclick="createPredSubject()">+ إنشاء المادة واختيارها</button></div>
+    <label>امتحانات السنوات السابقة (PDF أو صور)</label>
+    <input type="file" id="predPapers" multiple accept=".pdf,image/*,.txt">
+    <div id="predPaperYears"></div>
+    <label>ما عندكش امتحانات سابقة؟ ارفع الشرائح أو المنهج بدلها (PDF أو صور)</label>
+    <input type="file" id="predSlides" multiple accept=".pdf,image/*,.txt">
+    <div id="predSlideInfo" class="muted small"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="predRunBtn" onclick="runExamPrediction()">🔮 اعمل توقّع الامتحان</button></div>
+    <div id="predStatus" class="muted" role="status" aria-live="polite"></div>
+    <div id="predResult"></div>
+  </div>
 
   <div id="uploadChatSlot"><div class="card" id="chatCard"><h3 id="chatTitle">💬 اتكلم واسأل</h3>
     <label>مادة المحادثة</label><select id="chatSubject" onchange="setChatSubject(this.value)"></select>
@@ -1877,7 +1897,7 @@ authEmailPrompt:"اكتب الإيميل اللي وصلك عليه الرابط
 authBadEmail2:"الإيميل ده شكله مش مظبوط — اطلب رابط دخول جديد.",authSetupNeeded:"تسجيل الدخول لسه بيتركّب — صاحب الموقع يكمل خطوة الإعداد اللي تحت الأول.",
 authLibMissing:"خدمة تسجيل الدخول ما حمّلتش — اتأكد من النت وحدّث الصفحة.",authConfigBad:"إعدادات تسجيل الدخول مش مظبوطة — كلّم صاحب الموقع.",
 authChecking:"يتم التحقق من حسابك…",explanationDefaultTitle:"شرح",visualImportantReason:"فيه رسمة أو جدول مهم",heroQuick:"ابدأ بسرعة: ارفع ملفًا الآن ←",
-chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات",privacy:"سياسة الخصوصية",privacyTitle:"سياسة الخصوصية — ذاكرها",privacyIntro:"ذاكرها معمول عشان يساعدك تذاكر من ملفاتك. دي أهم حاجات لازم تعرفها عن بياناتك قبل ما ترفع أي ملف:",privacyGoogle:"الملفات والصور والنصوص اللي تطلب شرحها أو حلّها أو توليد أسئلة منها أو مناقشتها في الشات بتتبعت لخدمة Google Gemini عشان تتحلل ويتولد الرد. ما ترفعش ملفات فيها بيانات حساسة مش عايز تبعتها لجوجل.",privacyFirebase:"حسابك وبيانات المذاكرة (المواد والأسئلة والنتائج والملاحظات والمحادثات وخطط المراجعة) بتتحفظ وتتزامن عن طريق Firebase التابع لجوجل، عشان تلاقيها على أي جهاز تدخل منه بنفس الحساب.",privacyLocal:"الصور والملفات الأصلية اللي بترفعها للتحقق من المصدر بتفضل محفوظة على الجهاز اللي رفعتها منه، ومش بتتزامن مع باقي بياناتك. مفتاحك الخاص لو حطيته بنفسك بيتحفظ على جهازك بس.",privacyShare:"لو شاركت امتحانًا بلينك، الأسئلة والإجابات الصحيحة والشرح اللي في الامتحان ده بتكون موجودة جوه اللينك نفسه، فأي حد معاه اللينك يقدر يشوفها. ما تشاركش لينك فيه حاجة خاصة.",privacyDelete:"تقدر تمسح بيانات حسابك من إعدادات لوحة التحكم في أي وقت. المسح بيشيل موادك وأسئلتك ونتائجك ومحادثاتك وملفات المصدر من الجهاز، وبيزامن المسح لحسابك. حساب الدخول نفسه مش بيتمسح من الزرار ده.",privacyNoSell:"إحنا مش بنبيع بياناتك. استخدامك للشرح والحل معناه إنك موافق على إرسال المحتوى اللي اخترته لجوجل للمعالجة زي ما هو موضح فوق.",reviewDueTitle:"🔁 مراجعة الأسئلة الغلط",reviewDueCount:"عندك {n} سؤال غلط مستحق للمراجعة النهاردة",reviewDueNone:"مفيش مراجعات مستحقة دلوقتي. الأسئلة اللي تغلط فيها هترجع لك بعد يوم، وبعدين ٣ أيام، وبعدين أسبوع.",reviewNextDue:"المراجعة الجاية: {date} ({n} سؤال)",startReview:"ابدأ المراجعة",reviewProgress:"سؤال {i} من {n}",reviewCorrect:"✅ صح! هنبعد بيه للمراجعة اللي بعدها.",reviewWrong:"❌ غلط. هيرجع لك بكرة تاني عشان يثبت.",reviewDone:"خلصت مراجعة النهاردة 🎉",reviewReveal:"شوف الإجابة والشرح",reviewSelfCorrect:"جاوبت صح",reviewSelfWrong:"جاوبت غلط",reviewChatQuestion:"سؤال من الشات",reviewScheduled:"اتجدولت مراجعة الأسئلة الغلط: بعد يوم و٣ أيام وأسبوع 🔁",disputeAnswer:"الإجابة دي غلط",disputeChecking:"يتم التأكد من الإجابة…",disputeConfirmed:"اتأكدنا: الإجابة الأصلية صح ✅",disputeCorrected:"كان عندك حق، صلحنا الإجابة ✅",disputeUncertain:"لسه مش متأكدين من الإجابة دي، علّمناها للمراجعة ⚠️",disputeFailed:"معلش، ما قدرناش نتأكد دلوقتي. جرّب تاني.",disputedBadge:"⚠️ الإجابة متنازع عليها",reviewedBadge:"✅ اتراجعت الإجابة",shareExam:"🔗 شارك الامتحان مع صحابك",shareCopied:"اتنسخ لينك الامتحان ✅ ابعته لصحابك",shareCopyManual:"انسخ لينك الامتحان ده وابعه لصحابك:",shareTooBig:"الامتحان ده كبير أوي على لينك واحد. قلّل عدد الأسئلة وجرّب تاني.",shareImported:"وصلتك نسخة امتحان مشترك ✅ اختار الوقت ودوس ابدأ",shareInvalid:"لينك الامتحان ده مش سليم أو ناقص.",sharedExamSubject:"امتحان مشترك — {subject}",filesDoneCounter:"خلص {done} من {total} ملف",attachImage:"ابعت صورة",removeImage:"شيل الصورة",explainImage:"اشرح الصورة دي",attachedImage:"صورة مرفقة",attachFiles:"ابعت صور أو PDF",removeAttachment:"شيل المرفق",explainAttachments:"اشرح الصور والملفات دي",explainPdf:"اشرح ملف الـ PDF ده",pdfAttached:"ملف PDF مرفق",pdfPages:"{n} صفحة",attachLimit:"وصلت للحد: لحد ٦ صور و٣ ملفات PDF في الرسالة الواحدة",pdfReadFail:"تعذّرت قراءة ملف الـ PDF — جرّب ملف تاني",preparingPdf:"يتم تجهيز ملف الـ PDF…",attachedImagesCount:"{n} صورة مرفقة",fetchingVideo:"يتم جلب بيانات الفيديو…",youtubeVideo:"فيديو يوتيوب",youtubeOpen:"افتح الفيديو على يوتيوب",youtubeNoTranscript:"ملحوظة يا {name}: ما قدرتش أوصل لمحتوى الفيديو كامل (النص المكتوب بتاعه مش متاح لي)، فإجابتي من عنوان الفيديو وسياق كلامك بس. لو بعت لي صورة من الجزء اللي واقف معاك أو كتبته، أشرحه لك بدقة.",closeWord:"إغلاق ✕"},
+chatPlaceholder:"اكتب سؤالك هنا…",chooseSubject:"— اختر المادة —",allSubjects:"كل المواد",allTopics:"كل المواضيع",writeSubjectName:"اكتب اسم المادة أولًا",subjectReady:"المادة «{subject}» جاهزة ✅",nameSubjectQuestions:"سمّي المادة اللي هتتحفظ فيها الأسئلة:",chooseOrNameSubject:"اختار المادة أو اكتب اسم مادة جديدة قبل الحفظ",subjectProgress:"تقدّم المادة (متوسط نتائجها): {n}%",noResultsUpload:"لا نتائج بعد — ارفع أسئلتك واعمل أول امتحان.",questionsBadge:"{n} سؤال",examsBadge:"{n} امتحان",statementLabel:"العبارة دي",correctAnswerLabel:"الإجابة الصحيحة",importantQuestion:"⭐ سؤال مهم",whyImportantPlain:"ليه مهم: ",authGeneric:"حصلت مشكلة في تسجيل الدخول — جرّب تاني بعد شوية.",themeTitle:"الوضع الليلي/النهاري",xAxis:"المحور الأفقي",yAxis:"المحور الرأسي",myAccount:"حسابي",statQuestionsMade:"❓ أسئلة اتعملت",statSolvedTimes:"✍️ مرات الحل",statReadiness:"🎯 الاستعداد العام",readinessForExam:"مستعد للامتحان: {n}%",readinessNotMeasured:"لسه ما اتقاستش — حل امتحان أو خلي الشات يسألك",readinessBasedOn:"اتقاست من {n} إجابة (امتحانات + أسئلة الشات)، والأحدث وزنها أكبر",attemptsBadge:"{n} مرة حل",lastActivity:"آخر نشاط: {date}",noActivityYet:"لسه ما فيش نشاط",openSubject:"فتح المادة",examSubject:"امتحان",mySubjects:"موادي",accountSummary:"دي موادك اللي رفعتها، وتحت كل مادة نسبة استعدادك للامتحان من حلّك في الامتحانات وأسئلة الشات.",noSubjectsAccount:"لسه ما رفعتش مواد — ارفع أول ملف وهتظهر مادتك هنا.",readinessHint:"النسبة بتتحدث كل ما تحل امتحان أو تجاوب على سؤال من الشات (اسألني فيها).",quizMeShort:"اسألني فيها",installApp:"📲 ثبّت التطبيق على جهازك",installIos:"من زر المشاركة في سفاري اختر «إضافة إلى الشاشة الرئيسية»",installDone:"اتثبت التطبيق ✅",syncOn:"☁️ المزامنة شغالة: موادك وأسئلتك وشاتك بيظهروا على أي جهاز تدخل منه",syncOff:"📱 بياناتك على الجهاز ده بس دلوقتي",syncNote:"الصور والملفات الأصلية بتفضل على الجهاز اللي رفعتها منه",examDateLabel:"تاريخ الامتحان",setExamDate:"احفظ التاريخ",examInDays:"⏳ باقي {n} يوم على امتحان {subject}",examToday:"🔥 امتحان {subject} النهاردة، بالتوفيق يا بطل",examPassed:"امتحان {subject} عدى",noExamDate:"حط تاريخ الامتحان ونعملك خطة عدّ تنازلي",todayTasks:"مهام النهاردة",planProgress:"خلصت {done} من {total} مهمة",taskReviewTopic:"راجع موضوع: {topic}",taskImportant:"حل الأسئلة المهمة ⭐ ({n})",taskQuestions:"حل {n} سؤال من بنك الأسئلة",taskMock:"امتحان تجريبي كامل",taskChatQuiz:"خلي الشات يسألك في أضعف جزء",taskFinalReview:"مراجعة أخيرة خفيفة + نوم بدري",countdownTitle:"⏳ العدّ التنازلي للامتحانات",privacy:"سياسة الخصوصية",privacyTitle:"سياسة الخصوصية — ذاكرها",privacyIntro:"ذاكرها معمول عشان يساعدك تذاكر من ملفاتك. دي أهم حاجات لازم تعرفها عن بياناتك قبل ما ترفع أي ملف:",privacyGoogle:"الملفات والصور والنصوص اللي تطلب شرحها أو حلّها أو توليد أسئلة منها أو مناقشتها في الشات بتتبعت لخدمة Google Gemini عشان تتحلل ويتولد الرد. ما ترفعش ملفات فيها بيانات حساسة مش عايز تبعتها لجوجل.",privacyFirebase:"حسابك وبيانات المذاكرة (المواد والأسئلة والنتائج والملاحظات والمحادثات وخطط المراجعة) بتتحفظ وتتزامن عن طريق Firebase التابع لجوجل، عشان تلاقيها على أي جهاز تدخل منه بنفس الحساب.",privacyLocal:"الصور والملفات الأصلية اللي بترفعها للتحقق من المصدر بتفضل محفوظة على الجهاز اللي رفعتها منه، ومش بتتزامن مع باقي بياناتك. مفتاحك الخاص لو حطيته بنفسك بيتحفظ على جهازك بس.",privacyShare:"لو شاركت امتحانًا بلينك، الأسئلة والإجابات الصحيحة والشرح اللي في الامتحان ده بتكون موجودة جوه اللينك نفسه، فأي حد معاه اللينك يقدر يشوفها. ما تشاركش لينك فيه حاجة خاصة.",privacyDelete:"تقدر تمسح بيانات حسابك من إعدادات لوحة التحكم في أي وقت. المسح بيشيل موادك وأسئلتك ونتائجك ومحادثاتك وملفات المصدر من الجهاز، وبيزامن المسح لحسابك. حساب الدخول نفسه مش بيتمسح من الزرار ده.",privacyNoSell:"إحنا مش بنبيع بياناتك. استخدامك للشرح والحل معناه إنك موافق على إرسال المحتوى اللي اخترته لجوجل للمعالجة زي ما هو موضح فوق.",reviewDueTitle:"🔁 مراجعة الأسئلة الغلط",reviewDueCount:"عندك {n} سؤال غلط مستحق للمراجعة النهاردة",reviewDueNone:"مفيش مراجعات مستحقة دلوقتي. الأسئلة اللي تغلط فيها هترجع لك بعد يوم، وبعدين ٣ أيام، وبعدين أسبوع.",reviewNextDue:"المراجعة الجاية: {date} ({n} سؤال)",startReview:"ابدأ المراجعة",reviewProgress:"سؤال {i} من {n}",reviewCorrect:"✅ صح! هنبعد بيه للمراجعة اللي بعدها.",reviewWrong:"❌ غلط. هيرجع لك بكرة تاني عشان يثبت.",reviewDone:"خلصت مراجعة النهاردة 🎉",reviewReveal:"شوف الإجابة والشرح",reviewSelfCorrect:"جاوبت صح",reviewSelfWrong:"جاوبت غلط",reviewChatQuestion:"سؤال من الشات",reviewScheduled:"اتجدولت مراجعة الأسئلة الغلط: بعد يوم و٣ أيام وأسبوع 🔁",disputeAnswer:"الإجابة دي غلط",disputeChecking:"يتم التأكد من الإجابة…",disputeConfirmed:"اتأكدنا: الإجابة الأصلية صح ✅",disputeCorrected:"كان عندك حق، صلحنا الإجابة ✅",disputeUncertain:"لسه مش متأكدين من الإجابة دي، علّمناها للمراجعة ⚠️",disputeFailed:"معلش، ما قدرناش نتأكد دلوقتي. جرّب تاني.",disputedBadge:"⚠️ الإجابة متنازع عليها",reviewedBadge:"✅ اتراجعت الإجابة",shareExam:"🔗 شارك الامتحان مع صحابك",shareCopied:"اتنسخ لينك الامتحان ✅ ابعته لصحابك",shareCopyManual:"انسخ لينك الامتحان ده وابعه لصحابك:",shareTooBig:"الامتحان ده كبير أوي على لينك واحد. قلّل عدد الأسئلة وجرّب تاني.",shareImported:"وصلتك نسخة امتحان مشترك ✅ اختار الوقت ودوس ابدأ",shareInvalid:"لينك الامتحان ده مش سليم أو ناقص.",sharedExamSubject:"امتحان مشترك — {subject}",filesDoneCounter:"خلص {done} من {total} ملف",attachImage:"ابعت صورة",removeImage:"شيل الصورة",explainImage:"اشرح الصورة دي",attachedImage:"صورة مرفقة",attachFiles:"ابعت صور أو PDF",removeAttachment:"شيل المرفق",explainAttachments:"اشرح الصور والملفات دي",explainPdf:"اشرح ملف الـ PDF ده",pdfAttached:"ملف PDF مرفق",pdfPages:"{n} صفحة",attachLimit:"وصلت للحد: لحد ٦ صور و٣ ملفات PDF في الرسالة الواحدة",pdfReadFail:"تعذّرت قراءة ملف الـ PDF — جرّب ملف تاني",preparingPdf:"يتم تجهيز ملف الـ PDF…",attachedImagesCount:"{n} صورة مرفقة",fetchingVideo:"يتم جلب بيانات الفيديو…",youtubeVideo:"فيديو يوتيوب",youtubeOpen:"افتح الفيديو على يوتيوب",youtubeNoTranscript:"ملحوظة يا {name}: ما قدرتش أوصل لمحتوى الفيديو كامل (النص المكتوب بتاعه مش متاح لي)، فإجابتي من عنوان الفيديو وسياق كلامك بس. لو بعت لي صورة من الجزء اللي واقف معاك أو كتبته، أشرحه لك بدقة.",closeWord:"إغلاق ✕",predTitle:"🔮 توقّع الامتحان",predPaper:"امتحان {n}",predYear:"السنة",predSlidesCount:"اخترت {n} ملف شرائح/منهج",predNeedFiles:"ارفع امتحانات سابقة، أو الشرائح/المنهج لو ما عندكش امتحانات",predChooseSubject:"اختار المادة أو اكتب اسم مادة جديدة الأول",predPreparing:"يتم تجهيز الملفات…",predAnalyzing:"يتم تحليل الموضوعات وحساب الاحتمالات…",predFailed:"معلش، ما قدرناش نكمل التوقّع دلوقتي. جرّب تاني.",predOdds:"احتمال الظهور",predConcentration:"تركيز المنهج عليه",predAppeared:"ظهر في {k} من {n} امتحان",predYears:"سنين الظهور",predTrend:"الاتجاه",predConfidence:"درجة الثقة",predConfHigh:"عالية",predConfMed:"متوسطة",predConfLow:"منخفضة",predPatterns:"أنماط الدكتور",predPractice:"أسئلة تدريب بأسلوب الدكتور",predAnswers:"الإجابات",predFallbackNote:"التوقّع ده مبني على تركيز الشرائح/المنهج على كل موضوع، لأن ما فيش امتحانات سابقة. لو جبت امتحانات سنين فاتت هيبقى أدق.",predBasedOn:"مبني على {n} امتحان سابق",predNoTopics:"ما طلعش موضوعات واضحة — جرّب ملفات أوضح.",predSaved:"اتحفظ توقّع الامتحان ✅"},
 en:{dashboard:"Dashboard",report:"Report",appTitle:"Zakerha",source:"Source",showSource:"Show me the source",close:"Close ✕",enlarge:"Enlarge",zoomIn:"Zoom in",zoomOut:"Zoom out",rotateLeft:"Rotate left",rotateRight:"Rotate right",resetView:"Reset view",viewerHint:"Zoom with the mouse wheel or two fingers, drag to move, double-tap to zoom in and out",openOriginal:"Open original file",downloadOriginal:"Download original file",
 sourceImage:"Source image",sourcePdfPage:"Page {page} of the source file",sourcePdf:"Source file",sourceFile:"Source file",sourceLoading:"Preparing the source…",
 sourceMissing:"This source is not saved on this device — it was probably uploaded before source saving was added. Upload it again and it will be kept so you can check it anytime.",
@@ -1947,7 +1967,7 @@ authEmailPrompt:"Enter the email the link was sent to so we can finish signing y
 authBadEmail2:"That email does not look right — request a new sign-in link.",authSetupNeeded:"Sign-in is still being set up — the site owner needs to finish the setup step below first.",
 authLibMissing:"The sign-in service did not load — check your connection and refresh the page.",authConfigBad:"Sign-in settings are not correct — contact the site owner.",
 authChecking:"Checking your account…",explanationDefaultTitle:"Explanation",visualImportantReason:"It has an important diagram or table",heroQuick:"Quick start: upload a file now →",
-chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me",installApp:"📲 Install the app on your device",installIos:"From the Share button in Safari choose Add to Home Screen",installDone:"App installed ✅",syncOn:"☁️ Sync is on: your subjects, questions and chats appear on any device you sign in on",syncOff:"📱 Your data is on this device only for now",syncNote:"Original images and files stay on the device you uploaded them from",examDateLabel:"Exam date",setExamDate:"Save date",examInDays:"⏳ {n} days left until the {subject} exam",examToday:"🔥 Your {subject} exam is today — good luck",examPassed:"The {subject} exam has passed",noExamDate:"Set the exam date and we will build your countdown plan",todayTasks:"Today tasks",planProgress:"Done {done} of {total} tasks",taskReviewTopic:"Review topic: {topic}",taskImportant:"Solve the important ⭐ questions ({n})",taskQuestions:"Solve {n} questions from the bank",taskMock:"Full mock exam",taskChatQuiz:"Let the chat quiz you on your weakest part",taskFinalReview:"Light final review + sleep early",countdownTitle:"⏳ Exam countdown",privacy:"Privacy Policy",privacyTitle:"Privacy Policy — Zakerha",privacyIntro:"Zakerha helps you study from your own files. Here is what you should know about your data before uploading anything:",privacyGoogle:"Files, images and text you ask to explain, solve, generate questions from, or discuss in chat are sent to Google Gemini for analysis and to generate the reply. Do not upload files containing sensitive data you do not want sent to Google.",privacyFirebase:"Your account and study data (subjects, questions, results, notes, chats and review plans) are stored and synced through Google Firebase, so you can find them on any device where you sign in with the same account.",privacyLocal:"Original images and files you upload for source checking stay on the device you uploaded them from and are not synced with the rest of your data. Your own key, if you add one, is saved only on your device.",privacyShare:"If you share an exam by link, its questions, correct answers and explanations are contained inside the link itself, so anyone with the link can see them. Do not share a link containing anything private.",privacyDelete:"You can delete your account data from the Dashboard settings at any time. Deleting removes your subjects, questions, results, chats and source files from the device and syncs the deletion to your account. The sign-in account itself is not deleted by that button.",privacyNoSell:"We do not sell your data. Using explain/solve means you agree to send the content you chose to Google for processing, as described above.",reviewDueTitle:"🔁 Wrong-question review",reviewDueCount:"You have {n} wrong questions due for review today",reviewDueNone:"No reviews are due right now. Questions you miss come back after 1 day, then 3 days, then a week.",reviewNextDue:"Next review: {date} ({n} questions)",startReview:"Start review",reviewProgress:"Question {i} of {n}",reviewCorrect:"✅ Correct! We will space it to the next review.",reviewWrong:"❌ Wrong. It will come back tomorrow so it sticks.",reviewDone:"Today's review is done 🎉",reviewReveal:"Show answer and explanation",reviewSelfCorrect:"I answered correctly",reviewSelfWrong:"I answered wrongly",reviewChatQuestion:"Question from chat",reviewScheduled:"Wrong questions scheduled for review after 1, 3 and 7 days 🔁",disputeAnswer:"This answer is wrong",disputeChecking:"Checking the answer…",disputeConfirmed:"We checked: the original answer is correct ✅",disputeCorrected:"You were right — we fixed the answer ✅",disputeUncertain:"We still are not sure about this answer, so it is flagged for review ⚠️",disputeFailed:"Sorry, we could not check it right now. Try again.",disputedBadge:"⚠️ Answer disputed",reviewedBadge:"✅ Answer rechecked",shareExam:"🔗 Share this exam with friends",shareCopied:"Exam link copied ✅ Send it to your friends",shareCopyManual:"Copy this exam link and send it to your friends:",shareTooBig:"This exam is too large for one link. Reduce the number of questions and try again.",shareImported:"A shared exam arrived ✅ Choose the time and press Start",shareInvalid:"This exam link is invalid or incomplete.",sharedExamSubject:"Shared exam — {subject}",filesDoneCounter:"Finished {done} of {total} files",attachImage:"Send an image",removeImage:"Remove image",explainImage:"Explain this image",attachedImage:"Attached image",attachFiles:"Send images or a PDF",removeAttachment:"Remove attachment",explainAttachments:"Explain these images and files",explainPdf:"Explain this PDF",pdfAttached:"Attached PDF",pdfPages:"{n} pages",attachLimit:"Limit reached: up to 6 images and 3 PDFs per message",pdfReadFail:"Could not read the PDF — try another file",preparingPdf:"Preparing the PDF…",attachedImagesCount:"{n} attached images",fetchingVideo:"Fetching video info…",youtubeVideo:"YouTube video",youtubeOpen:"Open the video on YouTube",youtubeNoTranscript:"Note, {name}: I could not access the full video content (its transcript is not available to me), so my answer is based only on the video title and your context. Send me a screenshot of the part you are stuck on, or type it, and I will explain it precisely.",closeWord:"Close ✕"}};
+chatPlaceholder:"Type your question here…",chooseSubject:"— Choose subject —",allSubjects:"All subjects",allTopics:"All topics",writeSubjectName:"Write the subject name first",subjectReady:"Subject “{subject}” is ready ✅",nameSubjectQuestions:"Name the subject these questions will be saved under:",chooseOrNameSubject:"Choose a subject or type a new subject name before saving",subjectProgress:"Subject progress (average of its results): {n}%",noResultsUpload:"No results yet — upload your questions and take your first exam.",questionsBadge:"{n} questions",examsBadge:"{n} exams",statementLabel:"This statement is",correctAnswerLabel:"Correct answer",importantQuestion:"⭐ Important question",whyImportantPlain:"Why it matters: ",authGeneric:"Something went wrong signing in — try again in a bit.",themeTitle:"Dark / light mode",xAxis:"Horizontal axis",yAxis:"Vertical axis",myAccount:"My account",statQuestionsMade:"❓ Questions made",statSolvedTimes:"✍️ Times solved",statReadiness:"🎯 Overall readiness",readinessForExam:"Ready for the exam: {n}%",readinessNotMeasured:"Not measured yet — take an exam or let the chat quiz you",readinessBasedOn:"Measured from {n} answers (exams + chat questions), recent ones count more",attemptsBadge:"{n} attempts",lastActivity:"Last activity: {date}",noActivityYet:"No activity yet",openSubject:"Open subject",examSubject:"Exam",mySubjects:"My subjects",accountSummary:"These are the subjects you uploaded, with your exam readiness under each one, from your exams and chat questions.",noSubjectsAccount:"You have not uploaded any subjects yet — upload your first file and your subject will appear here.",readinessHint:"The percentage updates whenever you take an exam or answer a chat question (Quiz me).",quizMeShort:"Quiz me",installApp:"📲 Install the app on your device",installIos:"From the Share button in Safari choose Add to Home Screen",installDone:"App installed ✅",syncOn:"☁️ Sync is on: your subjects, questions and chats appear on any device you sign in on",syncOff:"📱 Your data is on this device only for now",syncNote:"Original images and files stay on the device you uploaded them from",examDateLabel:"Exam date",setExamDate:"Save date",examInDays:"⏳ {n} days left until the {subject} exam",examToday:"🔥 Your {subject} exam is today — good luck",examPassed:"The {subject} exam has passed",noExamDate:"Set the exam date and we will build your countdown plan",todayTasks:"Today tasks",planProgress:"Done {done} of {total} tasks",taskReviewTopic:"Review topic: {topic}",taskImportant:"Solve the important ⭐ questions ({n})",taskQuestions:"Solve {n} questions from the bank",taskMock:"Full mock exam",taskChatQuiz:"Let the chat quiz you on your weakest part",taskFinalReview:"Light final review + sleep early",countdownTitle:"⏳ Exam countdown",privacy:"Privacy Policy",privacyTitle:"Privacy Policy — Zakerha",privacyIntro:"Zakerha helps you study from your own files. Here is what you should know about your data before uploading anything:",privacyGoogle:"Files, images and text you ask to explain, solve, generate questions from, or discuss in chat are sent to Google Gemini for analysis and to generate the reply. Do not upload files containing sensitive data you do not want sent to Google.",privacyFirebase:"Your account and study data (subjects, questions, results, notes, chats and review plans) are stored and synced through Google Firebase, so you can find them on any device where you sign in with the same account.",privacyLocal:"Original images and files you upload for source checking stay on the device you uploaded them from and are not synced with the rest of your data. Your own key, if you add one, is saved only on your device.",privacyShare:"If you share an exam by link, its questions, correct answers and explanations are contained inside the link itself, so anyone with the link can see them. Do not share a link containing anything private.",privacyDelete:"You can delete your account data from the Dashboard settings at any time. Deleting removes your subjects, questions, results, chats and source files from the device and syncs the deletion to your account. The sign-in account itself is not deleted by that button.",privacyNoSell:"We do not sell your data. Using explain/solve means you agree to send the content you chose to Google for processing, as described above.",reviewDueTitle:"🔁 Wrong-question review",reviewDueCount:"You have {n} wrong questions due for review today",reviewDueNone:"No reviews are due right now. Questions you miss come back after 1 day, then 3 days, then a week.",reviewNextDue:"Next review: {date} ({n} questions)",startReview:"Start review",reviewProgress:"Question {i} of {n}",reviewCorrect:"✅ Correct! We will space it to the next review.",reviewWrong:"❌ Wrong. It will come back tomorrow so it sticks.",reviewDone:"Today's review is done 🎉",reviewReveal:"Show answer and explanation",reviewSelfCorrect:"I answered correctly",reviewSelfWrong:"I answered wrongly",reviewChatQuestion:"Question from chat",reviewScheduled:"Wrong questions scheduled for review after 1, 3 and 7 days 🔁",disputeAnswer:"This answer is wrong",disputeChecking:"Checking the answer…",disputeConfirmed:"We checked: the original answer is correct ✅",disputeCorrected:"You were right — we fixed the answer ✅",disputeUncertain:"We still are not sure about this answer, so it is flagged for review ⚠️",disputeFailed:"Sorry, we could not check it right now. Try again.",disputedBadge:"⚠️ Answer disputed",reviewedBadge:"✅ Answer rechecked",shareExam:"🔗 Share this exam with friends",shareCopied:"Exam link copied ✅ Send it to your friends",shareCopyManual:"Copy this exam link and send it to your friends:",shareTooBig:"This exam is too large for one link. Reduce the number of questions and try again.",shareImported:"A shared exam arrived ✅ Choose the time and press Start",shareInvalid:"This exam link is invalid or incomplete.",sharedExamSubject:"Shared exam — {subject}",filesDoneCounter:"Finished {done} of {total} files",attachImage:"Send an image",removeImage:"Remove image",explainImage:"Explain this image",attachedImage:"Attached image",attachFiles:"Send images or a PDF",removeAttachment:"Remove attachment",explainAttachments:"Explain these images and files",explainPdf:"Explain this PDF",pdfAttached:"Attached PDF",pdfPages:"{n} pages",attachLimit:"Limit reached: up to 6 images and 3 PDFs per message",pdfReadFail:"Could not read the PDF — try another file",preparingPdf:"Preparing the PDF…",attachedImagesCount:"{n} attached images",fetchingVideo:"Fetching video info…",youtubeVideo:"YouTube video",youtubeOpen:"Open the video on YouTube",youtubeNoTranscript:"Note, {name}: I could not access the full video content (its transcript is not available to me), so my answer is based only on the video title and your context. Send me a screenshot of the part you are stuck on, or type it, and I will explain it precisely.",closeWord:"Close ✕",predTitle:"🔮 Exam prediction",predPaper:"Exam {n}",predYear:"Year",predSlidesCount:"You chose {n} slide/syllabus files",predNeedFiles:"Upload past exams, or slides/syllabus if you have no past exams",predChooseSubject:"Choose a subject or type a new subject name first",predPreparing:"Preparing files…",predAnalyzing:"Analyzing topics and computing odds…",predFailed:"Sorry, we could not finish the prediction right now. Try again.",predOdds:"Chance of appearing",predConcentration:"Syllabus concentration",predAppeared:"Appeared in {k} of {n} exams",predYears:"Years it appeared",predTrend:"Trend",predConfidence:"Confidence",predConfHigh:"High",predConfMed:"Medium",predConfLow:"Low",predPatterns:"Professor patterns",predPractice:"Practice questions in the professor style",predAnswers:"Answers",predFallbackNote:"This ranking is based on how much the slides/syllabus concentrate on each topic, because there are no past exams. Past papers would make it more accurate.",predBasedOn:"Based on {n} past exams",predNoTopics:"No clear topics came out — try clearer files.",predSaved:"Exam prediction saved ✅"}};
 function t(key,vars){
   var lang=uiLang(),str=(STR[lang]&&STR[lang][key])||STR.ar[key]||key;
   if(vars)Object.keys(vars).forEach(function(k){str=str.split("{"+k+"}").join(String(vars[k]));});
@@ -2208,7 +2228,7 @@ var STATIC_EN={
 "مثال: اشرح قانون نيوتن الثاني / صفحة المعادلات":"e.g. Explain Newton's second law / the equations page",
 "اكتب سؤالك هنا…":"Type your question here…","أو اكتب اسم مادة جديدة… مثال: اقتصاد كلي":"Or type a new subject name… e.g. Macroeconomics",
 "ما ناتج…؟":"What is the result of…?","مثال: المعادلات":"e.g. Equations","ابحث في نص السؤال…":"Search question text…",
-"اسم الطالب":"Student name","الصق المفتاح هنا":"Paste the key here","المصدر":"Source","إغلاق ✕":"Close ✕","تسجيل الدخول":"Sign in","الوضع الليلي/النهاري":"Dark / light mode"
+"🔮 توقّع الامتحان":"🔮 Exam prediction","ارفع امتحانات آخر ٥ سنوات، ونحسب احتمال ظهور كل موضوع ونرتّب أولويات المذاكرة مع أسئلة تدريب بأسلوب الدكتور.":"Upload the last 5 years of exams and we compute each topic chance of appearing, rank study priorities, and add practice questions in the professor style.","جرّب توقّع الامتحان":"Try exam prediction","🔮 توقّع الامتحان من الامتحانات السابقة":"🔮 Predict the exam from past papers","ارفع امتحانات آخر ٥ سنوات (PDF أو صور)، وهنقسّمها لموضوعات ونحسب احتمال ظهور كل موضوع في الامتحان الجاي، مع اتجاه السنين وأنماط الدكتور و٥ أسئلة تدريب بإجاباتها في الآخر.":"Upload the last 5 years of exams (PDF or photos). We split them into topics, compute each topic chance in the next exam, with year trends, professor patterns, and 5 practice questions with answers at the end.","امتحانات السنوات السابقة (PDF أو صور)":"Past exam papers (PDF or photos)","ما عندكش امتحانات سابقة؟ ارفع الشرائح أو المنهج بدلها (PDF أو صور)":"No past exams? Upload slides or the syllabus instead (PDF or photos)","🔮 اعمل توقّع الامتحان":"🔮 Predict my exam","أو اكتب اسم مادة جديدة…":"Or type a new subject name…","اسم الطالب":"Student name","الصق المفتاح هنا":"Paste the key here","المصدر":"Source","إغلاق ✕":"Close ✕","تسجيل الدخول":"Sign in","الوضع الليلي/النهاري":"Dark / light mode"
 };
 var STATIC_EN_REV={};Object.keys(STATIC_EN).forEach(function(k){
   if(!/[\u0600-\u06FF]/.test(STATIC_EN[k]))STATIC_EN_REV[STATIC_EN[k]]=k;});
@@ -2228,7 +2248,7 @@ function applyStaticI18n(){
       var dyn={chatBox:1,draftsList:1,libraryList:1,notesList:1,subjectsList:1,dashStats:1,
         recentResults:1,examQuestion:1,examFeedback:1,reportArea:1,aiResult:1,planList:1,
         libStats:1,aiFilesInfo:1,aiStatus:1,fileProgress:1,geminiStatus:1,accountName:1,myAccountArea:1,
-        userWho:1,chatTitle:1,chatHint:1,sourceModalBody:1,toast:1,authMsg:1,privacyBody:1,reviewBody:1,dashReviewDue:1,shareExamBox:1,fileCounter:1,aiFileCounter:1};
+        userWho:1,chatTitle:1,chatHint:1,sourceModalBody:1,toast:1,authMsg:1,privacyBody:1,reviewBody:1,dashReviewDue:1,shareExamBox:1,fileCounter:1,aiFileCounter:1,predResult:1,predStatus:1,predPaperYears:1,predSlideInfo:1};
       var el=node.parentNode;
       while(el&&el!==document.body){if(el.id&&dyn[el.id])return NodeFilter.FILTER_REJECT;el=el.parentNode;}
       return NodeFilter.FILTER_ACCEPT;
@@ -2443,11 +2463,40 @@ function sanitizeSharedExam(payload){
     instant:!!payload.instant,questions:questions};
 }
 
-if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey};}
+
+/* ===== exam prediction: Laplace succession odds ===== */
+function laplaceOdds(appeared,total){appeared=Math.max(0,parseInt(appeared,10)||0);total=Math.max(0,parseInt(total,10)||0);if(!total)return 0;return (appeared+1)/(total+2);}
+function predictionConfidence(total,fallback){if(fallback)return "low";if(total>=5)return "high";if(total>=3)return "medium";return "low";}
+function normalizePrediction(raw,total,fallback){
+  raw=raw&&typeof raw==="object"?raw:{};
+  var topics=(Array.isArray(raw.topics)?raw.topics:[]).map(function(x){
+    x=x&&typeof x==="object"?x:{};
+    var years=(Array.isArray(x.years)?x.years:[]).map(function(y){return parseInt(y,10);}).filter(function(y){return isFinite(y)&&y>1900&&y<2200;});
+    years=[...new Set(years)].sort(function(a,b){return a-b;});
+    var appeared=x.papersAppeared!=null?parseInt(x.papersAppeared,10):years.length;
+    if(!isFinite(appeared))appeared=years.length;
+    appeared=Math.max(0,Math.min(total||appeared,appeared));
+    if(years.length&&appeared<years.length)appeared=Math.min(total||years.length,years.length);
+    var conc=Math.max(0,Math.min(100,Number(x.concentration)||0));
+    return {topic:String(x.topic||"").trim().slice(0,160),years:years,papersAppeared:appeared,
+      questionCount:Math.max(0,parseInt(x.questionCount,10)||0),trend:String(x.trend||"").trim().slice(0,300),
+      concentration:conc,odds:fallback?conc/100:laplaceOdds(appeared,total)};
+  }).filter(function(x){return x.topic;});
+  topics.sort(function(a,b){return b.odds-a.odds||b.questionCount-a.questionCount;});
+  var patterns=(Array.isArray(raw.patterns)?raw.patterns:[]).map(function(x){return String(x||"").trim().slice(0,400);}).filter(Boolean).slice(0,3);
+  var practice=(Array.isArray(raw.practice)?raw.practice:[]).map(function(x){
+    x=x&&typeof x==="object"?x:{};
+    return {question:String(x.question||"").trim().slice(0,1200),answer:String(x.answer||"").trim().slice(0,1600),topic:String(x.topic||"").trim().slice(0,160)};
+  }).filter(function(x){return x.question;}).slice(0,5);
+  return {topics:topics,patterns:patterns,practice:practice,totalPapers:total||0,fallback:!!fallback,
+    confidence:predictionConfidence(total,fallback),created:Date.now()};
+}
+
+if(typeof module!=="undefined"&&module.exports){module.exports={REVIEW_INTERVAL_DAYS:REVIEW_INTERVAL_DAYS,reviewSnapshot:reviewSnapshot,normalizeReviewQueue:normalizeReviewQueue,scheduleWrongReview:scheduleWrongReview,applyReviewOutcome:applyReviewOutcome,dueReviewItems:dueReviewItems,encodeSharePayload:encodeSharePayload,decodeSharePayload:decodeSharePayload,sanitizeSharedExam:sanitizeSharedExam,resolveDisplayName:resolveDisplayName,isEmailDerivedName:isEmailDerivedName,parseQuestions:parseQuestions,similarity:similarity,normalizeText:normalizeText,repetitionCounts:repetitionCounts,esc:esc,parseGeminiJson:parseGeminiJson,normalizeAiQuestions:normalizeAiQuestions,answerLabel:answerLabel,whyLabel:whyLabel,cleanQuestionText:cleanQuestionText,cleanSourceText:cleanSourceText,stripDemoWord:stripDemoWord,migrateStudyData:migrateStudyData,isDemoQuestion:isDemoQuestion,renamedSubjectName:renamedSubjectName,batchArray:batchArray,isTransientAiStatus:isTransientAiStatus,aiRetryDelay:aiRetryDelay,dedupeQuestions:dedupeQuestions,isPlaceholderFirebaseConfig:isPlaceholderFirebaseConfig,scopedStorageKey:scopedStorageKey,validEmailAddress:validEmailAddress,friendlyAuthMessage:friendlyAuthMessage,cleanLatexText:cleanLatexText,cleanMathText:cleanMathText,richText:richText,normalizeVisual:normalizeVisual,normalizeVisuals:normalizeVisuals,visualHtml:visualHtml,visualsHtml:visualsHtml,visualText:visualText,questionForChatContext:questionForChatContext,numberedQuestionsContext:numberedQuestionsContext,resolveQuestionReference:resolveQuestionReference,chatQuestionsContext:chatQuestionsContext,GENERAL_CHAT_KEY:GENERAL_CHAT_KEY,chatKeyForSubject:chatKeyForSubject,normalizeChatMessages:normalizeChatMessages,normalizeChatStore:normalizeChatStore,moveChatBucket:moveChatBucket,hashText:hashText,sectionChatKey:sectionChatKey,sectionChatSubjectKey:sectionChatSubjectKey,moveSectionChatBuckets:moveSectionChatBuckets,splitExplanationSections:splitExplanationSections,assignVisualsToSections:assignVisualsToSections,STR:STR,STATIC_EN:STATIC_EN,t:t,normalizeSourceRef:normalizeSourceRef,resolveAiSourceRef:resolveAiSourceRef,sourceLegendText:sourceLegendText,isSourceRequest:isSourceRequest,parseCandidatePick:parseCandidatePick,sourceViewHtml:sourceViewHtml,sourceButtonHtml:sourceButtonHtml,clampViewerScale:clampViewerScale,viewerFitSize:viewerFitSize,parseQuizMarker:parseQuizMarker,extractYouTube:extractYouTube,parseYouTubeOEmbed:parseYouTubeOEmbed,parseTimedText:parseTimedText,normalizeChatImage:normalizeChatImage,normalizeChatImages:normalizeChatImages,normalizeChatPdf:normalizeChatPdf,normalizeChatPdfs:normalizeChatPdfs,normalizeChatYoutube:normalizeChatYoutube,chatAttachmentParts:chatAttachmentParts,chatAttachmentsContext:chatAttachmentsContext,storedChatAttachments:storedChatAttachments,readinessEvents:readinessEvents,computeReadiness:computeReadiness,subjectReadiness:subjectReadiness,overallReadiness:overallReadiness,daysUntilExam:daysUntilExam,buildExamPlan:buildExamPlan,examDayKey:examDayKey,laplaceOdds:laplaceOdds,predictionConfidence:predictionConfidence,normalizePrediction:normalizePrediction};}
 
 /* ---------- app state (browser only) ---------- */
-var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",reviewQueue:"studyapp_review_queue",updatedAt:"studyapp_updated_at"};
-var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
+var LS={subjects:"studyapp_subjects",questions:"studyapp_questions",results:"studyapp_results",plan:"studyapp_plan",profile:"studyapp_profile",theme:"studyapp_theme",lang:"studyapp_lang",seeded:"studyapp_seeded",geminiKey:"studyapp_gemini_key",notes:"studyapp_notes",chat:"studyapp_chat",chatSubject:"studyapp_chat_subject",practice:"studyapp_practice",examPlans:"studyapp_exam_plans",reviewQueue:"studyapp_review_queue",predictions:"studyapp_predictions",updatedAt:"studyapp_updated_at"};
+var state={subjects:[],questions:[],results:[],plan:[],profile:{name:""},lang:"ar",notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[],predictions:{}};
 var drafts=[],exam=null,timerInt=null,pendingFiles=[],lastExplanation=null,aiBusy=false;
 /* chat/material ownership: which subject bucket the current upload belongs to */
 var draftsChatKey=null,aiContextChatKey=null,chatGeneralSession=false,chatSubjectApplied=false;
@@ -2475,13 +2524,13 @@ function ensureProfileName(){
   return changed;
 }
 function userKey(base){return scopedStorageKey(base,authUser&&authUser.uid);}
-function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));localStorage.setItem(userKey(LS.reviewQueue),JSON.stringify(state.reviewQueue||[]));}catch(e){toast(t("saveFailed"));}}
+function saveLocalOnly(){try{localStorage.setItem(userKey(LS.subjects),JSON.stringify(state.subjects));localStorage.setItem(userKey(LS.questions),JSON.stringify(state.questions));localStorage.setItem(userKey(LS.results),JSON.stringify(state.results));localStorage.setItem(userKey(LS.plan),JSON.stringify(state.plan));localStorage.setItem(userKey(LS.profile),JSON.stringify(state.profile));localStorage.setItem(userKey(LS.notes),JSON.stringify(state.notes||[]));localStorage.setItem(userKey(LS.chat),JSON.stringify(state.chat||{}));localStorage.setItem(userKey(LS.chatSubject),JSON.stringify(state.chatSubjectId||""));localStorage.setItem(userKey(LS.practice),JSON.stringify(state.practice||[]));localStorage.setItem(userKey(LS.examPlans),JSON.stringify(state.examPlans||{}));localStorage.setItem(userKey(LS.reviewQueue),JSON.stringify(state.reviewQueue||[]));localStorage.setItem(userKey(LS.predictions),JSON.stringify(state.predictions||{}));}catch(e){toast(t("saveFailed"));}}
 /* ===== Firestore sync (graceful local fallback; source files stay on-device) ===== */
 var cloudSyncTimer=null,cloudSyncReady=false,applyingCloud=false,cloudUnsub=null,lastPushedAt=0;
 function localUpdatedAt(){try{return Number(JSON.parse(localStorage.getItem(userKey(LS.updatedAt))||"0"))||0;}catch(e){return 0;}}
 function syncPayload(){
   var chat=JSON.parse(JSON.stringify(state.chat||{}));
-  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],updatedAt:localUpdatedAt()};
+  var payload={subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes||[],chat:chat,chatSubjectId:state.chatSubjectId||"",practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{},updatedAt:localUpdatedAt()};
   var guard=0;
   while(JSON.stringify(payload).length>900000&&guard++<5000){
     var imgKey=null,imgIdx=-1,imgAt=Infinity;
@@ -2516,7 +2565,7 @@ function applyCloudData(data){
     state.notes=Array.isArray(data.notes)?data.notes:[];
     state.practice=Array.isArray(data.practice)?data.practice:[];
     state.examPlans=data.examPlans&&typeof data.examPlans==="object"?data.examPlans:{};
-    state.reviewQueue=normalizeReviewQueue(data.reviewQueue||[]);
+    state.reviewQueue=normalizeReviewQueue(data.reviewQueue||[]);state.predictions=data.predictions&&typeof data.predictions==="object"?data.predictions:{};
     state.chatSubjectId=data.chatSubjectId||"";
     migrateStudyData(state);
     state.chat=normalizeChatStore(data.chat||{},state.subjects,state.chatSubjectId);
@@ -2921,7 +2970,7 @@ async function downloadOriginalSource(el){
   a.download=rec.name||("source."+(rec.type==="pdf"?"pdf":"txt"));
   a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
 }
-var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.reviewQueue,LS.updatedAt];
+var USER_DATA_KEYS=[LS.subjects,LS.questions,LS.results,LS.plan,LS.profile,LS.notes,LS.geminiKey,LS.chat,LS.chatSubject,LS.practice,LS.examPlans,LS.reviewQueue,LS.predictions,LS.updatedAt];
 /* أول حساب يدخل على الجهاز يرث البيانات القديمة (قبل الحسابات)،
    وبعدها تتمسح النسخة القديمة عشان حساب تاني ما ياخدهاش. */
 function claimLegacyData(uid){
@@ -2942,7 +2991,7 @@ function initState(){
   if(authUser)claimLegacyData(authUser.uid);
   state.subjects=load(userKey(LS.subjects),[]);state.questions=load(userKey(LS.questions),[]);state.results=load(userKey(LS.results),[]);
   state.plan=load(userKey(LS.plan),[]);state.profile=load(userKey(LS.profile),{name:""});state.notes=load(userKey(LS.notes),[]);state.lang=localStorage.getItem(LS.lang)||"ar";
-  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};state.reviewQueue=normalizeReviewQueue(load(userKey(LS.reviewQueue),[]));
+  var rawChat=load(userKey(LS.chat),{});state.chatSubjectId=load(userKey(LS.chatSubject),"")||"";state.practice=load(userKey(LS.practice),[]);if(!Array.isArray(state.practice))state.practice=[];state.examPlans=load(userKey(LS.examPlans),{});if(!state.examPlans||typeof state.examPlans!=="object")state.examPlans={};state.reviewQueue=normalizeReviewQueue(load(userKey(LS.reviewQueue),[]));state.predictions=load(userKey(LS.predictions),{});if(!state.predictions||typeof state.predictions!=="object")state.predictions={};
   var profileNameChanged=ensureProfileName();
   /* ترحيل آمن: أسئلة الطالب الحقيقية لا تتمسح أبدًا — المادة القديمة
      اللي اتحفظت تحتها الأسئلة بتتسمى من جديد حسب محتواها */
@@ -3183,7 +3232,7 @@ function go(view){
 function fillSubjectSelects(){
   var opts=state.subjects.map(function(x){return'<option value="'+esc(x.id)+'">'+esc(x.name)+"</option>";}).join("");
   var valid=function(id){return state.subjects.some(function(x){return x.id===id;});};
-  ["draftSubject","mSubject"].forEach(function(id){
+  ["draftSubject","mSubject","predSubject"].forEach(function(id){
     var el=document.getElementById(id);if(!el)return;var cur=el.value;
     el.innerHTML='<option value="">'+esc(t("chooseSubject"))+'</option>'+opts;
     el.value=valid(cur)?cur:"";
@@ -3749,7 +3798,7 @@ function deleteSubject(id){if(!confirm(t("deleteSubjectConfirm")))return;
   if(Array.isArray(state.practice))state.practice=state.practice.filter(function(x){return x.subjectId!==id;});
   deleteSourcesWhere(function(r){return r.subjectKey===id;});
   if(Array.isArray(state.reviewQueue))state.reviewQueue=state.reviewQueue.filter(function(x){return x.subjectId!==id;});
-  if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];
+  if(state.chatSubjectId===id)state.chatSubjectId="";if(state.examPlans)delete state.examPlans[id];if(state.predictions)delete state.predictions[id];
   save();renderAll();renderChat();toast(t("subjectDeleted"));}
 
 /* ---- upload & extraction ---- */
@@ -3987,6 +4036,139 @@ async function callAiWithSplit(prompt,images,jsonMode,onRetry){
     throw e;
   }
 }
+
+/* ===== exam prediction UI ===== */
+var predBusy=false;
+function predFilesChanged(){
+  var papers=document.getElementById("predPapers"),box=document.getElementById("predPaperYears");
+  if(papers&&box){
+    var curYear=new Date().getFullYear();
+    box.innerHTML=[...papers.files].map(function(f,i){
+      return '<div class="row" style="align-items:center"><span style="flex:1">'+esc(t("predPaper",{n:isEn()?(i+1):arNum(i+1)}))+'</span><label style="margin:0">'+esc(t("predYear"))+'</label><input type="number" class="predYear" min="1990" max="2100" value="'+(curYear-i)+'" style="max-width:120px;margin:0"></div>';
+    }).join("");
+  }
+  var slides=document.getElementById("predSlides"),info=document.getElementById("predSlideInfo");
+  if(slides&&info)info.textContent=slides.files.length?t("predSlidesCount",{n:isEn()?slides.files.length:arNum(slides.files.length)}):"";
+}
+function createPredSubject(){
+  var inp=document.getElementById("predNewSubject");
+  var sub=findOrCreateSubject(inp?inp.value:"");
+  if(!sub)return toast(t("writeSubjectName"));
+  if(inp)inp.value="";save();renderAll();
+  var sel=document.getElementById("predSubject");if(sel)sel.value=sub.id;
+  renderPrediction();toast(t("subjectReady",{subject:sub.name}));
+}
+function predSubjectId(){
+  var sel=document.getElementById("predSubject"),inp=document.getElementById("predNewSubject");
+  if(inp&&inp.value.trim()){var sub=findOrCreateSubject(inp.value);inp.value="";save();renderAll();if(sel)sel.value=sub.id;return sub.id;}
+  return sel?sel.value:"";
+}
+async function predCollect(files,labels,statusEl){
+  var texts=[],images=[];
+  for(var i=0;i<files.length;i++){
+    var file=files[i];
+    statusEl.textContent=t("predPreparing")+" ("+(isEn()?(i+1):arNum(i+1))+"/"+(isEn()?files.length:arNum(files.length))+")";
+    if(/^image\//.test(file.type)){images.push(await fileToImagePart(file));texts.push(labels[i]+": [صورة مرفقة بالترتيب]");}
+    else if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
+      var pages=await extractPdf(file,null);
+      var txt=pages.map(function(p){return p.text;}).join("\n");
+      if(txt.replace(/\s/g,"").length<200){
+        var imgs=await pdfPagesToImages(file,12);
+        imgs.forEach(function(im){images.push(im);});
+        texts.push(labels[i]+": [صفحات ممسوحة مرفقة كصور بالترتيب]");
+      }else texts.push(labels[i]+":\n"+txt.slice(0,18000));
+    }
+    else if(/\.txt$/i.test(file.name))texts.push(labels[i]+":\n"+(await file.text()).slice(0,18000));
+    else throw new Error(t("unsupportedFile"));
+  }
+  return {text:texts.join("\n\n"),images:images};
+}
+function renderPrediction(){
+  var box=document.getElementById("predResult");if(!box)return;
+  var sel=document.getElementById("predSubject");
+  var id=sel?sel.value:"";
+  var pred=id&&state.predictions?state.predictions[id]:null;
+  if(!pred||!pred.topics||!pred.topics.length){box.innerHTML="";return;}
+  var conf=pred.confidence==="high"?t("predConfHigh"):pred.confidence==="medium"?t("predConfMed"):t("predConfLow");
+  var html='<h3>'+esc(t("predTitle"))+" — "+esc(subjectName(id))+"</h3>";
+  html+='<p class="muted">'+esc(pred.fallback?t("predFallbackNote"):t("predBasedOn",{n:isEn()?pred.totalPapers:arNum(pred.totalPapers)}))+" • "+esc(t("predConfidence"))+": <strong>"+esc(conf)+"</strong></p>";
+  pred.topics.forEach(function(x){
+    var pct=Math.round(x.odds*100);
+    html+='<div class="predTopic"><div class="row" style="align-items:center"><strong style="flex:1">'+esc(x.topic)+'</strong><span class="predOdds">'+(isEn()?pct:arNum(pct))+'%</span></div>';
+    html+='<div class="predBar"><i style="width:'+pct+'%"></i></div>';
+    html+='<div class="muted small">'+esc(pred.fallback?t("predConcentration"):t("predOdds"))+(pred.fallback?"":" • "+esc(t("predAppeared",{k:isEn()?x.papersAppeared:arNum(x.papersAppeared),n:isEn()?pred.totalPapers:arNum(pred.totalPapers)})))+"</div>";
+    if(x.years&&x.years.length)html+='<div class="predYears" style="margin-top:6px"><span>'+esc(t("predYears"))+'</span>'+x.years.map(function(y){return "<span>"+(isEn()?y:arNum(y))+"</span>";}).join("")+"</div>";
+    if(x.trend)html+='<p class="small" style="margin:6px 0 0"><strong>'+esc(t("predTrend"))+":</strong> "+esc(x.trend)+"</p>";
+    html+="</div>";
+  });
+  if(pred.patterns&&pred.patterns.length){
+    html+="<h4>"+esc(t("predPatterns"))+"</h4><ol>"+pred.patterns.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ol>";
+  }
+  if(pred.practice&&pred.practice.length){
+    html+="<h4>"+esc(t("predPractice"))+"</h4><ol>"+pred.practice.map(function(x){
+      return "<li><p>"+esc(x.question)+(x.topic?' <span class="badge">'+esc(x.topic)+"</span>":"")+"</p></li>";}).join("")+"</ol>";
+    html+="<details><summary>"+esc(t("predAnswers"))+"</summary><ol>"+pred.practice.map(function(x){return "<li><p>"+esc(x.answer||"—")+"</p></li>";}).join("")+"</ol></details>";
+  }
+  box.innerHTML=html;
+}
+async function runExamPrediction(){
+  if(predBusy)return;
+  var subjectId=predSubjectId();
+  if(!subjectId)return toast(t("predChooseSubject"));
+  var paperFiles=[...document.getElementById("predPapers").files];
+  var slideFiles=[...document.getElementById("predSlides").files];
+  var fallback=!paperFiles.length;
+  var files=fallback?slideFiles:paperFiles;
+  if(!files.length)return toast(t("predNeedFiles"));
+  var years=[...document.querySelectorAll(".predYear")].map(function(el){return parseInt(el.value,10)||new Date().getFullYear();});
+  var labels=files.map(function(f,i){return fallback?("ملف شرائح/منهج رقم "+(i+1)):("امتحان رقم "+(i+1)+" سنة "+years[i]);});
+  var statusEl=document.getElementById("predStatus"),btn=document.getElementById("predRunBtn");
+  predBusy=true;if(btn)btn.disabled=true;
+  try{
+    var content=await predCollect(files,labels,statusEl);
+    statusEl.textContent=t("predAnalyzing");
+    var langRule=isEn()?"Write all student-visible output in English. ":"اكتب كل المخرجات الظاهرة للطالب بالعربية. ";
+    var task=fallback?
+      "ما فيش امتحانات سابقة. دي شرائح/منهج المادة. قسّمها لموضوعات ورتّبها حسب تركيز المنهج على كل موضوع (عدد الشرائح/الصفحات والأمثلة والتكرار والتمارين)، وحط concentration من 0 إلى 100 لكل موضوع. استنتج 3 أنماط محتملة لأسئلة الدكتور من أسلوب الأمثلة والتمارين، واعمل 5 أسئلة تدريب بأسلوب الدكتور من أعلى الموضوعات تركيزًا، بإجاباتها.":
+      "دي امتحانات المادة في سنين سابقة، كل امتحان معنون برقمه وسنته. قسّم كل الأسئلة لموضوعات موحّدة عبر السنين (نفس الموضوع باسم واحد حتى لو اختلفت الصياغة). لكل موضوع: years = سنين الامتحانات اللي ظهر فيها فعلًا، papersAppeared = عدد الامتحانات اللي ظهر فيها (الامتحان الواحد يتحسب مرة واحدة مهما تكرر الموضوع جواه)، questionCount = إجمالي عدد أسئلته، trend = اتجاهه عبر السنين (بيزيد/بيقل/ثابت/بيظهر سنة ويختفي سنة) في جملة قصيرة. استنتج 3 أنماط للدكتور (نوع الأسئلة، توزيع الدرجات، الصياغات المتكررة، الأجزاء اللي بيحبها). واعمل 5 أسئلة تدريب جديدة بأسلوب الدكتور وصياغته من أعلى الموضوعات احتمالًا، بإجاباتها الكاملة. ما تحسبش الاحتمالات بنفسك، البرنامج هيحسبها.";
+    var prompt=langRule+"أنت محلل امتحانات خبير. "+task+" ما تذكرش أسماء ملفات أبدًا. اكتب بنص عادي نظيف من غير LaTeX ولا رموز تنسيق. رجّع JSON فقط بالشكل ده بدون أي كلام تاني: {\"topics\":[{\"topic\":\"اسم الموضوع\",\"years\":[2024,2025],\"papersAppeared\":2,\"questionCount\":5,\"trend\":\"جملة الاتجاه\",\"concentration\":80}],\"patterns\":[\"نمط 1\",\"نمط 2\",\"نمط 3\"],\"practice\":[{\"question\":\"سؤال التدريب\",\"answer\":\"الإجابة الكاملة\",\"topic\":\"الموضوع\"}]}\n\nالمحتوى:\n"+content.text;
+    var batches=batchArray(content.images,5),merged={topics:[],patterns:[],practice:[]};
+    if(!batches.length)batches=[[]];
+    for(var b=0;b<batches.length;b++){
+      var reply=await callGemini(b===0?prompt:prompt+"\n\n(دي دفعة صور إضافية من نفس الملفات، كمّل التحليل بنفس الشكل)",batches[b],true,null);
+      var data=parseGeminiJson(reply);
+      if(data){
+        if(Array.isArray(data.topics))merged.topics=merged.topics.concat(data.topics);
+        if(!merged.patterns.length&&Array.isArray(data.patterns))merged.patterns=data.patterns;
+        if(merged.practice.length<5&&Array.isArray(data.practice))merged.practice=merged.practice.concat(data.practice);
+      }
+    }
+    /* merge duplicate topics from batches */
+    var byTopic={};
+    merged.topics.forEach(function(x){
+      var k=normalizeText(x&&x.topic);if(!k)return;
+      if(!byTopic[k])byTopic[k]=x;
+      else{
+        var a=byTopic[k];
+        a.years=[...new Set([].concat(a.years||[],x.years||[]))];
+        a.papersAppeared=Math.max(a.papersAppeared||0,x.papersAppeared||0,a.years.length);
+        a.questionCount=(a.questionCount||0)+(x.questionCount||0);
+        a.concentration=Math.max(a.concentration||0,x.concentration||0);
+        if(!a.trend)a.trend=x.trend;
+      }
+    });
+    merged.topics=Object.values(byTopic);
+    var pred=normalizePrediction(merged,fallback?0:paperFiles.length,fallback);
+    if(!pred.topics.length)throw new Error(t("predNoTopics"));
+    if(!state.predictions)state.predictions={};
+    state.predictions[subjectId]=pred;
+    save();renderPrediction();
+    statusEl.textContent=t("predSaved");
+  }catch(e){
+    statusEl.textContent="⚠️ "+(e&&e.message&&e.message!=="__cancelled__"?e.message:t("predFailed"));
+  }finally{predBusy=false;if(btn)btn.disabled=false;}
+}
+
 function jobBatchSources(images,textDesc){
   var descs=(images||[]).map(function(im){return im.sourceDesc||null;});
   if(textDesc)descs.push(textDesc);
@@ -5135,7 +5317,7 @@ function maybePromptForName(){
     if(entered.trim())saveProfileName(entered);
   },600);
 }
-function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[]},null,2),"application/json");}
+function exportData(){download("studyapp-backup.json",JSON.stringify({subjects:state.subjects,questions:state.questions,results:state.results,plan:state.plan,profile:state.profile,notes:state.notes,chat:state.chat,chatSubjectId:state.chatSubjectId,practice:state.practice||[],examPlans:state.examPlans||{},reviewQueue:state.reviewQueue||[],predictions:state.predictions||{}},null,2),"application/json");}
 function clearData(){if(!confirm(t("clearDataConfirm")))return;
   USER_DATA_KEYS.forEach(function(k){localStorage.removeItem(userKey(k));});
   state={subjects:[],questions:[],results:[],plan:[],profile:{name:resolveDisplayName([authUser&&authUser.displayName],authUser&&authUser.email)},lang:state.lang,notes:[],chat:{},chatSubjectId:"",practice:[],examPlans:{},reviewQueue:[]};
@@ -5143,7 +5325,7 @@ function clearData(){if(!confirm(t("clearDataConfirm")))return;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
-function renderAll(){fillSubjectSelects();renderDashboard();renderReviewDue();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();renderAuthUser();if(typeof renderChat==="function")renderChat();
+function renderAll(){fillSubjectSelects();renderDashboard();renderReviewDue();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();if(typeof renderPrediction==="function")renderPrediction();renderAuthUser();if(typeof renderChat==="function")renderChat();
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=currentDisplayName()||"";}
 
 /* ---------- auth (Firebase email link + Google) ---------- */
@@ -5296,6 +5478,7 @@ if(typeof document!=="undefined"){
     var dz=document.getElementById("dropZone"),fi=document.getElementById("fileInput");
     dz.addEventListener("click",function(){fi.click();});
     fi.addEventListener("change",function(){handleFiles([...fi.files]);fi.value="";});
+    ["predPapers","predSlides"].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("change",predFilesChanged);});
     ["dragover","dragenter"].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.add("over");});});
     ["dragleave","drop"].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.remove("over");});});
     dz.addEventListener("drop",function(ev){handleFiles([...ev.dataTransfer.files]);});
@@ -5309,7 +5492,7 @@ if(typeof document!=="undefined"){
         state.plan=d.plan||[];state.profile=d.profile||{name:""};ensureProfileName();state.notes=d.notes||[];
         state.chat=normalizeChatStore(d.chat!==undefined?d.chat:state.chat,state.subjects,d.chatSubjectId||"");
         state.chatSubjectId=state.subjects.some(function(x){return x.id===d.chatSubjectId;})?d.chatSubjectId:"";
-        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};state.reviewQueue=normalizeReviewQueue(d.reviewQueue||[]);
+        state.practice=Array.isArray(d.practice)?d.practice:[];state.examPlans=d.examPlans&&typeof d.examPlans==="object"?d.examPlans:{};state.reviewQueue=normalizeReviewQueue(d.reviewQueue||[]);state.predictions=d.predictions&&typeof d.predictions==="object"?d.predictions:{};
         chatSubjectApplied=false;
         save();renderAll();renderChat();toast(t("imported"));
       }catch(e){toast(t("importFailed")+e.message);}
