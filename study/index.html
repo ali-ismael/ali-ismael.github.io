@@ -5359,8 +5359,17 @@ function startExam(){
   var poolIds={};pool.forEach(function(q){poolIds[q.id]=1;});
   state.examSeen[sid]=(state.examSeen[sid]||[]).filter(function(id){return !poolIds[id];}).concat(pick.seen);
   save();
-  exam={subjectId:sid,questions:pick.questions,answers:{},flags:{},idx:0,
-        instant:document.getElementById("eInstant").checked,endsAt:Date.now()+mins*60000,locked:{}};
+  /* Always start clean: clone questions without any carried answer/feedback
+     fields, and key answers/locked/flags by exam slot (not question id,
+     which may repeat in the bank) so nothing leaks between exams/questions. */
+  exam={subjectId:sid,questions:pick.questions.map(function(q){var c=Object.assign({},q);
+        delete c.answer;delete c.userAnswer;delete c.selected;delete c.locked;delete c.feedback;return c;}),
+        answers:{},flags:{},idx:0,startedAt:Date.now(),
+        instant:document.getElementById("eInstant").checked,endsAt:Date.now()+mins*60000,locked:{},explaining:{}};
+  document.getElementById("examQuestion").innerHTML="";
+  document.getElementById("examFeedback").innerHTML="";
+  document.getElementById("examNav").innerHTML="";
+  document.getElementById("examProg").style.width="0%";
   document.body.classList.add("focus");
   document.getElementById("examSetup").style.display="none";document.getElementById("examArea").style.display="block";
   clearInterval(timerInt);timerInt=setInterval(tickTimer,500);tickTimer();renderExamQ();
@@ -5369,28 +5378,31 @@ function tickTimer(){if(!exam)return;var left=Math.max(0,exam.endsAt-Date.now())
   var el=document.getElementById("examTimer");el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   el.classList.toggle("low",s<60);if(left<=0){toast(t("timeUp"));submitExam(true);}}
 function renderExamQ(){
-  if(!exam)return;var q=exam.questions[exam.idx],ans=exam.answers[q.id];
-  document.getElementById("examMeta").textContent=t("examMeta",{i:arNum(exam.idx+1),n:arNum(exam.questions.length),subject:subjectName(exam.subjectId)})+(exam.flags[q.id]?t("examFlagged"):"");
+  if(!exam)return;var q=exam.questions[exam.idx],slot=exam.idx,ans=exam.answers[slot];
+  document.getElementById("examMeta").textContent=t("examMeta",{i:arNum(exam.idx+1),n:arNum(exam.questions.length),subject:subjectName(exam.subjectId)})+(exam.flags[slot]?t("examFlagged"):"");
   document.getElementById("examProg").style.width=(Object.keys(exam.answers).length/exam.questions.length*100)+"%";
   document.getElementById("examQuestion").innerHTML="<h3>"+richText(q.text)+'</h3>'+typeBadge(q)+'<span class="badge">'+richText(q.topic&&q.topic!=="عام"?q.topic:t("generalTopic"))+'</span> <span class="badge '+esc(q.difficulty)+'">'+diffLabel(q.difficulty)+"</span>"+visualHtml(q.visual,false)+
     q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,j){var cls="opt";if(ans===j)cls+=" sel";
-      if(exam.instant&&exam.locked[q.id]){if(j===q.correct)cls+=" correct";else if(ans===j)cls+=" wrong";}
+      if(exam.instant&&exam.locked[slot]){if(j===q.correct)cls+=" correct";else if(ans===j)cls+=" wrong";}
       var label=q.type==="truefalse"?"":(optLetter(j)+") ");
-      var mark=(exam.instant&&exam.locked[q.id]&&j===q.correct)?" ✅":"";
+      var mark=(exam.instant&&exam.locked[slot]&&j===q.correct)?" ✅":"";
       return'<button class="'+cls+'" onclick="answerQ('+j+')">'+label+richText(o)+mark+"</button>";}).join("");
-  document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[q.id])
+  document.getElementById("examFeedback").innerHTML=(exam.instant&&exam.locked[slot])
     ?'<div class="qitem '+(ans===q.correct?"feedbackCorrect":"feedbackWrong")+'" role="status">'+
       (ans===q.correct?'<strong>'+esc(t("answerCorrect"))+" — "+esc(answerLabel(q,q.correct))+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct]))+"</strong>"
         :'<strong>'+esc(t("yourAnswerWrong"))+'</strong><div>'+esc(t("correctIs"))+esc(answerLabel(q,q.correct))+(q.type==="truefalse"?"":" — "+richText(q.options[q.correct]))+"</div>")+
       (q.explanation?'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+richText(q.explanation)+"</div>"
-        :'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+esc(exam.explaining&&exam.explaining[q.id]?t("whyLoading"):t("whyMissing"))+"</div>")+"</div>":"";
+        :'<div class="why">💡 <strong>'+whyLabel(q)+"</strong> "+esc(exam.explaining&&exam.explaining[slot]?t("whyLoading"):t("whyMissing"))+"</div>")+"</div>":"";
   document.getElementById("examNav").innerHTML=exam.questions.map(function(x,i){
-    return'<button class="'+(exam.answers[x.id]!=null?"answered ":"")+(exam.flags[x.id]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
+    return'<button class="'+(exam.answers[i]!=null?"answered ":"")+(exam.flags[i]?"flagged ":"")+(i===exam.idx?"current":"")+'" onclick="exam.idx='+i+';renderExamQ()">'+(i+1)+"</button>";}).join("");
 }
-function answerQ(j){var q=exam.questions[exam.idx];if(exam.instant&&exam.locked[q.id])return;
-  exam.answers[q.id]=j;if(exam.instant){exam.locked[q.id]=true;if(!q.explanation)fetchExamExplanation(q);}renderExamQ();}
-async function fetchExamExplanation(q){
-  if(!exam||q.explanation)return;exam.explaining=exam.explaining||{};if(exam.explaining[q.id])return;exam.explaining[q.id]=true;
+function answerQ(j){if(!exam)return;
+  /* ignore the start-button click bleeding through / accidental double-click */
+  if(Date.now()-(exam.startedAt||0)<700)return;
+  var slot=exam.idx,q=exam.questions[slot];if(exam.instant&&exam.locked[slot])return;
+  exam.answers[slot]=j;if(exam.instant){exam.locked[slot]=true;if(!q.explanation)fetchExamExplanation(q,slot);}renderExamQ();}
+async function fetchExamExplanation(q,slot){
+  if(!exam||q.explanation)return;exam.explaining=exam.explaining||{};if(exam.explaining[slot])return;exam.explaining[slot]=true;
   try{
     var opts=q.options.slice(0,q.type==="truefalse"?2:4).map(function(o,i){return answerLabel(q,i)+") "+o;}).join("\n");
     var prompt=(isEn()?"Explain in simple English why the correct answer is correct. If the statement is false, say why it is false and give the correct fact. Reply with the explanation only, 2-3 short sentences, no markdown.":"اشرح بالعربي البسيط ليه الإجابة الصحيحة صح. لو العبارة غلط، قول ليه غلط وإيه المعلومة الصح. رد بالشرح بس، جملتين أو تلاتة قصار، من غير ماركداون.")+"\n"+q.text+"\n"+opts+"\n"+(isEn()?"Correct answer: ":"الإجابة الصحيحة: ")+answerLabel(q,q.correct)+(q.options[q.correct]?" — "+q.options[q.correct]:"");
@@ -5398,16 +5410,16 @@ async function fetchExamExplanation(q){
     txt=cleanMathText(cleanSourceText(String(txt||"").trim()));
     if(txt){q.explanation=txt;var bank=state.questions.find(function(x){return x.id===q.id;});if(bank){bank.explanation=txt;save();}}
   }catch(e){}
-  if(exam&&exam.explaining)delete exam.explaining[q.id];
+  if(exam&&exam.explaining)delete exam.explaining[slot];
   if(exam)renderExamQ();
 }
-function toggleFlag(){var q=exam.questions[exam.idx];exam.flags[q.id]=!exam.flags[q.id];renderExamQ();}
+function toggleFlag(){if(!exam)return;exam.flags[exam.idx]=!exam.flags[exam.idx];renderExamQ();}
 function moveQ(d){exam.idx=Math.min(exam.questions.length-1,Math.max(0,exam.idx+d));renderExamQ();}
 function submitExam(auto){
   if(!exam)return;
   if(!auto&&Object.keys(exam.answers).length<exam.questions.length&&!confirm(t("unansweredConfirm")))return;
   clearInterval(timerInt);document.body.classList.remove("focus");
-  var items=exam.questions.map(function(q){var a=exam.answers[q.id];
+  var items=exam.questions.map(function(q,i){var a=exam.answers[i];
     return{questionId:q.id,text:q.text,type:q.type==="truefalse"?"truefalse":"mcq",options:q.options,correct:q.correct,answer:a==null?null:a,
       topic:q.topic,explanation:q.explanation||"",visual:normalizeVisual(q.visual),sourceRef:normalizeSourceRef(q.sourceRef),disputed:!!q.disputed,answerReviewedAt:q.answerReviewedAt||0};});
   var correct=items.filter(function(x){return x.answer===x.correct;}).length,
