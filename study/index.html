@@ -5482,29 +5482,43 @@ function downloadPlan(){if(!state.plan.length)return toast(t("makePlanFirst"));
 
 /* ---- exam ---- */
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function validExamQuestion(q){
+  return !!(q&&String(q.text||"").trim()&&Array.isArray(q.options)&&q.options.length>=2);
+}
 function startExam(){
-  var sid=document.getElementById("eSubject").value,diff=document.getElementById("eDiff").value,
-      count=Math.max(1,+document.getElementById("eCount").value||10),mins=Math.max(1,+document.getElementById("eMinutes").value||15);
-  if(!sid)return toast(t("chooseSubjectExam"));
-  var pool=state.questions.filter(function(q){return q.subjectId===sid&&(diff==="all"||q.difficulty===diff);});
-  if(!pool.length)return toast(t("noExamQuestions"));
-  if(!state.examSeen||typeof state.examSeen!=="object")state.examSeen=deriveExamSeen(state.results,state.questions);
-  var pick=pickExamQuestions(pool,count,state.examSeen[sid]||[]);
-  var poolIds={};pool.forEach(function(q){poolIds[q.id]=1;});
-  state.examSeen[sid]=(state.examSeen[sid]||[]).filter(function(id){return !poolIds[id];}).concat(pick.seen);
-  save();
-  beginExam(sid,pick.questions,mins,document.getElementById("eInstant").checked);
+  try{
+    var sid=document.getElementById("eSubject").value,diff=document.getElementById("eDiff").value,
+        count=Math.max(1,+document.getElementById("eCount").value||10),mins=Math.max(1,+document.getElementById("eMinutes").value||15);
+    if(!sid)return toast(t("chooseSubjectExam"));
+    var pool=(state.questions||[]).filter(function(q){return q&&String(q.subjectId)===String(sid)&&(diff==="all"||q.difficulty===diff)&&validExamQuestion(q);});
+    if(!pool.length)return toast(t("noExamQuestions"));
+    if(!state.examSeen||typeof state.examSeen!=="object"||Array.isArray(state.examSeen))state.examSeen=deriveExamSeen(state.results,state.questions);
+    if(!Array.isArray(state.examSeen[sid]))state.examSeen[sid]=[];
+    var pick=pickExamQuestions(pool,count,state.examSeen[sid]);
+    var poolIds={};pool.forEach(function(q){poolIds[q.id]=1;});
+    state.examSeen[sid]=state.examSeen[sid].filter(function(id){return !poolIds[id];}).concat(pick.seen);
+    try{save();}catch(e){}
+    beginExam(sid,pick.questions,mins,document.getElementById("eInstant").checked);
+  }catch(e){
+    try{console.error("startExam",e);}catch(_){}
+    toast(isEn()?"Could not start the exam — refresh the page and try again.":"مش قادر أبدأ الامتحان — حدّث الصفحة وجرّب تاني.");
+  }
 }
 function beginExam(sid,questions,mins,instant){
   mins=Math.max(1,+mins||15);
   /* Always start clean: clone questions without any carried answer/feedback
      fields, and key answers/locked/flags by exam slot (not question id,
      which may repeat in the bank) so nothing leaks between exams/questions. */
-  exam={subjectId:sid,questions:(questions||[]).map(function(q){var c=Object.assign({},q);
-        delete c.answer;delete c.userAnswer;delete c.selected;delete c.locked;delete c.feedback;return c;}),
+  exam={subjectId:sid,questions:(questions||[]).filter(validExamQuestion).map(function(q){var c=Object.assign({},q);
+        delete c.answer;delete c.userAnswer;delete c.selected;delete c.locked;delete c.feedback;
+        c.options=c.options.slice(0,c.type==="truefalse"?2:4);
+        c.correct=Math.min(Math.max(0,+c.correct||0),c.options.length-1);return c;}),
         answers:{},flags:{},idx:0,startedAt:Date.now(),
         instant:!!instant,endsAt:Date.now()+mins*60000,locked:{},explaining:{}};
-  go("exam");
+  if(!exam.questions.length){exam=null;return toast(t("noExamQuestions"));}
+  /* Show the exam FIRST: a broken unrelated section in renderAll must
+     never leave the start button looking dead on the setup screen. */
+  document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-exam");});
   document.getElementById("examQuestion").innerHTML="";
   document.getElementById("examFeedback").innerHTML="";
   document.getElementById("examNav").innerHTML="";
@@ -5512,6 +5526,7 @@ function beginExam(sid,questions,mins,instant){
   document.body.classList.add("focus");
   document.getElementById("examSetup").style.display="none";document.getElementById("examArea").style.display="block";
   clearInterval(timerInt);timerInt=setInterval(tickTimer,500);tickTimer();renderExamQ();
+  try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
 }
 function tickTimer(){if(!exam)return;var left=Math.max(0,exam.endsAt-Date.now()),s=Math.ceil(left/1000);
   var el=document.getElementById("examTimer");el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
@@ -5673,7 +5688,15 @@ function clearData(){if(!confirm(t("clearDataConfirm")))return;
   pendingFiles=[];pendingSourceIds=[];pendingSourcePromise=null;sourceViewCache={};
   deleteSourcesWhere(function(){return true;});
   save();renderAll();renderDrafts();renderChat();toast(t("dataCleared"));}
-function renderAll(){if(typeof renderHomeToday==="function")renderHomeToday();fillSubjectSelects();renderDashboard();renderReviewDue();renderMyAccount();renderLibrary();renderReport();renderNotes();renderGeminiStatus();if(typeof renderPrediction==="function")renderPrediction();renderAuthUser();if(typeof renderChat==="function")renderChat();
+function renderAll(){
+  /* Isolate each section: one malformed record must not kill navigation
+     or the exam start button. */
+  ["renderHomeToday","fillSubjectSelects","renderDashboard","renderReviewDue","renderMyAccount",
+   "renderLibrary","renderReport","renderNotes","renderGeminiStatus","renderPrediction",
+   "renderAuthUser","renderChat"].forEach(function(name){
+     var fn=window[name];if(typeof fn!=="function")return;
+     try{fn();}catch(e){try{console.error("renderAll",fn.name,e);}catch(_){}}
+   });
   var p=document.getElementById("profileName");if(p&&document.activeElement!==p)p.value=currentDisplayName()||"";}
 
 /* ---------- auth (Firebase email link + Google) ---------- */
